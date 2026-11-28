@@ -131,3 +131,9 @@ msgstr "Läuft. Klick holt es nach vorn, Mittelklick öffnet ein neues Fenster."
 
 msgid "Week %1"
 msgstr "Kalenderwoche %1"
+
+msgid "Remove Main Application"
+msgstr "Hauptprogramm entfernen"
+
+msgid "Click opens %1"
+msgstr "Klick öffnet %1"

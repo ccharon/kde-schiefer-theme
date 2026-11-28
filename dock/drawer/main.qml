@@ -24,8 +24,10 @@ PlasmoidItem {
     readonly property string mainUrl: Plasmoid.configuration.mainUrl
     readonly property var drawerUrls: Plasmoid.configuration.drawerUrls
     readonly property var mainData: mainUrl ? helper.launcherData(mainUrl) : ({})
+    // clock and calendar page are named after themselves, not after a main application
+    // that may still be set from an earlier face
     readonly property string drawerTitle: Plasmoid.configuration.title
-        || (mainData.name ?? "")
+        || (showsTime ? "" : (mainData.name ?? ""))
         || (isFolder ? folder.folderName : "")
         || (face === "clock" || face === "digital" ? i18n("Clock") : face === "date" ? i18n("Calendar") : face === "system" ? i18n("System") : i18n("Drawer"))
     readonly property bool isSystem: face === "system"
@@ -132,6 +134,13 @@ PlasmoidItem {
         if (mainUrl) list[index] = mainUrl; else list.splice(index, 1);
         Plasmoid.configuration.drawerUrls = list;
         Plasmoid.configuration.mainUrl = u;
+    }
+    // the main application goes back into the drawer (first place) and the face has none
+    function demoteMain() {
+        if (!mainUrl) return;
+        const u = mainUrl;
+        Plasmoid.configuration.mainUrl = "";
+        addToDrawer(u, 0);
     }
     function closeDrawer() { popup.visible = false; }
 
@@ -300,6 +309,12 @@ PlasmoidItem {
             onTriggered: helper.chooseLauncher("main")
         },
         PlasmaCore.Action {
+            text: i18n("Remove Main Application")
+            visible: !root.isFolder && root.face !== "launcher" && root.mainUrl.length > 0
+            icon.name: "edit-clear"
+            onTriggered: root.demoteMain()
+        },
+        PlasmaCore.Action {
             text: i18n("New Window")
             icon.name: "window-new"
             visible: !root.isFolder && root.mainUrl.length > 0 && root.runningCount(root.mainUrl) > 0
@@ -435,9 +450,9 @@ PlasmoidItem {
                     : (root.face === "clock" || root.face === "digital") ? Qt.formatTime(root.now, Qt.locale().timeFormat(Locale.ShortFormat))
                     : root.face === "date" ? Qt.formatDate(root.now, Qt.locale().dateFormat(Locale.LongFormat))
                     : (root.mainData.name ?? i18n("No application"))
-            subText: (root.face === "clock" || root.face === "digital")
-                   ? [Qt.formatDate(root.now, Qt.locale().dateFormat(Locale.LongFormat)), i18n("Week %1", root.isoWeek(root.now)),
-                      root.mainUrl ? (root.mainData.name ?? "") : ""].filter(t => t).join("\n")
+            subText: root.showsTime
+                   ? [root.face === "date" ? "" : Qt.formatDate(root.now, Qt.locale().dateFormat(Locale.LongFormat)), i18n("Week %1", root.isoWeek(root.now)),
+                      root.mainUrl && root.mainData.name ? i18n("Click opens %1", root.mainData.name) : ""].filter(t => t).join("\n")
                    : root.isFolder ? (root.folderUrl ? i18np("%1 entry. Click to open the folder.", "%1 entries. Click to open the folder.", folder.count) : i18n("Click to choose a folder"))
                    : root.mainUrl ? [root.mainData.genericName ?? "",
                                      root.runningCount(root.mainUrl) > 0 ? i18n("Running. Click brings it forward, middle click opens a new window.") : ""].filter(t => t).join("\n")
