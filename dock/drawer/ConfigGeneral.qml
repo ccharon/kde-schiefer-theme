@@ -21,7 +21,8 @@ KCM.SimpleKCM {
             valueRole: "value"
             model: [
                 { text: i18n("Icon of the main application"), value: "launcher" },
-                { text: i18n("Digital clock"), value: "clock" },
+                { text: i18n("Analog clock"), value: "clock" },
+                { text: i18n("Digital clock"), value: "digital" },
                 { text: i18n("Calendar page"), value: "date" },
                 { text: i18n("System tray (status icons)"), value: "system" },
                 { text: i18n("Folder (contents in the drawer)"), value: "folder" }
