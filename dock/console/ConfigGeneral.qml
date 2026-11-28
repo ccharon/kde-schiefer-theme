@@ -7,6 +7,19 @@ import org.kde.kirigami as Kirigami
 import org.kde.kcmutils as KCM
 
 KCM.SimpleKCM {
+    // Plasma sets cfg_<entry> and cfg_<entry>Default for every config entry; declared so
+    // it does not warn about the ones this page does not edit
+    property var cfg_rowsDefault
+    property var cfg_desktopButtonWidthDefault
+    property var cfg_taskButtonWidthDefault
+    property var cfg_minTaskColumnsDefault
+    property var cfg_minTaskButtonWidthDefault
+    property var cfg_maxTaskColumnsDefault
+    property var cfg_showTasksDefault
+    property var cfg_showLockButtonDefault
+    property var cfg_showExitButtonDefault
+    property var cfg_onlyCurrentDesktopDefault
+    property var cfg_desktopColorsFromSchemeDefault
     property alias cfg_rows: rows.value
     property alias cfg_desktopButtonWidth: deskWidth.value
     property alias cfg_taskButtonWidth: taskWidth.value

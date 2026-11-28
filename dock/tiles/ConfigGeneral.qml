@@ -7,6 +7,11 @@ import org.kde.kirigami as Kirigami
 import org.kde.kcmutils as KCM
 
 KCM.SimpleKCM {
+    // Plasma sets cfg_<entry> and cfg_<entry>Default for every config entry; declared so
+    // it does not warn about the ones this page does not edit
+    property var cfg_hideTrayDefault
+    property var cfg_maxTilesDefault
+    property var cfg_iconScaleDefault
     property alias cfg_hideTray: hideTray.checked
     property alias cfg_iconScale: iconScale.value
     property alias cfg_maxTiles: maxTiles.value
