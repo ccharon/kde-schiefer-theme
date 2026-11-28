@@ -6,6 +6,9 @@ import org.kde.kirigami as Kirigami
 import org.kde.kcmutils as KCM
 
 KCM.SimpleKCM {
+    // Plasma sets cfg_<entry> and cfg_<entry>Default for every config entry; declared so
+    // it does not warn about the ones this page does not edit
+    property var cfg_sideDefault
     property string cfg_side
 
     Kirigami.FormLayout {

@@ -7,6 +7,16 @@ import org.kde.kirigami as Kirigami
 import org.kde.kcmutils as KCM
 
 KCM.SimpleKCM {
+    // Plasma sets cfg_<entry> and cfg_<entry>Default for every config entry; declared so
+    // it does not warn about the ones this page does not edit
+    property var cfg_onlyCurrentDesktopDefault
+    property var cfg_sortModeDefault
+    property var cfg_showNormalWindowsDefault
+    property var cfg_displayDefault
+    property var cfg_groupWindowsDefault
+    property var cfg_desktopColorsFromSchemeDefault
+    property var cfg_showTitleDefault
+    property var cfg_columnsDefault
     property alias cfg_onlyCurrentDesktop: onlyCurrent.checked
     property alias cfg_showNormalWindows: showNormal.checked
     property alias cfg_showTitle: showTitle.checked
