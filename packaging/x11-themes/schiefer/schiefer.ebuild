@@ -60,6 +60,11 @@ src_install() {
 	doins greeter/schiefer-lockscreen.sh
 
 	python_doscript tools/schiefer-config
+	# Motif color formula, used by schiefer-config for the exact GTK colors
+	python_domodule common/schiefercolors.py
+	# appends the exact GTK colors after kde-gtk-config rewrote colors.css at login
+	insinto /etc/xdg/autostart
+	doins tools/schiefer-gtk-colors.desktop
 }
 
 pkg_postinst() {

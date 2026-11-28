@@ -92,6 +92,7 @@ Except for `system-palette` the command affects only the calling user. German co
 | `double-click-close` | on | double click on the window menu button closes the window; a single click opens the menu after the double-click interval | `schieferrc [Decoration] DoubleClickClose` |
 | `corner-grips` | on | frame corners up to the notches resize diagonally | `schieferrc [Decoration] MotifCorners` |
 | `headerbar` | on | Motif header bar for GTK applications with client-side decorations | GTK overlay |
+| `gtk-motif-colors` | on | exact Motif edge and select colors in GTK, appended to `~/.config/gtk-{3,4}.0/colors.css` by `palette` and at login (autostart `schiefer-gtk-colors.desktop`) | `schieferrc [GTK] MotifColors` |
 | `desktop-menu` | on | right click on the desktop opens the application menu | appletsrc `[ActionPlugins][0]` |
 | `window-list` | on | middle click on the desktop shows the window list | appletsrc `[ActionPlugins][0]` |
 | `window-switcher` | on | Alt+Tab in Motif style | `kwinrc [TabBox] LayoutName` |
@@ -144,8 +145,12 @@ Releases: set `VERSION`, run `tools/make-dist.sh`, attach `dist/schiefer-<versio
 
 - Plasma 6 cannot tile image wallpapers; the backdrop plugin does it with a shader. The image wallpaper and
   `schiefer-wallpaper` remain as a fallback.
-- GTK approximates the Motif formula with fixed fractions; `gtk/tools/retro_colors.py` reports the deviation
-  per palette. CSS cannot draw the notches of the KWin frame.
+- CSS cannot compute the Motif formula, so the GTK theme itself uses fixed fractions
+  (`gtk/tools/retro_colors.py` reports the deviation per palette). `gtk-motif-colors` replaces them with the
+  exact colors. kde-gtk-config rewrites `colors.css` on every color scheme change, so after a change in
+  System Settings the approximation applies until the next login or `schiefer-config palette`. GTK3
+  applications pick up the exact colors right away, GTK4 applications at their next start.
+  CSS cannot draw the notches of the KWin frame.
 - Firefox and Thunderbird draw their own toolbars and forms; they follow the colors but not the Motif edges.
 - The dock's system tray features rely on Plasma internals; see "Plasma internals used by the dock" in `UPSTREAM.md`.
 - The lock screen is a copy of the Plasma shell package, because Plasma 6 loads the lock screen only from the
