@@ -22,7 +22,7 @@ FILES=(
     wallpaper/plugin/CMakeLists.txt wallpaper/plugin/package wallpaper/plugin/shaders
     cursors/make_cursors.py
     kwin/tabbox
-    tools/schiefer-config
+    tools/schiefer-config tools/schiefer-gtk-colors.desktop
     dock
     greeter
     plymouth

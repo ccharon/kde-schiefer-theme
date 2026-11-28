@@ -310,6 +310,137 @@ def gtk_reload():
             "GTK: laufende Programme werden neu gezeichnet. Falls nicht, Programm neu starten."))
 
 
+# ---------------------------------------------------------------- Exact Motif colors for GTK
+# retro.css approximates the Motif light, shadow and select colors with fixed mix() fractions, because CSS
+# cannot compute the formula. kde-gtk-config writes the color scheme to ~/.config/gtk-{3,4}.0/colors.css,
+# which GTK loads at user priority, above the theme. schiefer-config appends the exact colors there, so
+# they win over the approximations. GTK3 applications reload colors.css when it changes
+# (colorreload-gtk-module), GTK4 applications at the next start.
+# kde-gtk-config rewrites the whole file at login and on every color scheme change, which drops the block.
+# GTK then falls back to the approximation, so stale colors cannot remain. The block comes back after
+# "schiefer-config palette" and at login (autostart entry schiefer-gtk-colors.desktop).
+
+GTK_COLORS_BEGIN = "/* schiefer-config: exact Motif colors (begin). Generated, do not edit. */"
+GTK_COLORS_END = "/* schiefer-config: exact Motif colors (end) */"
+# retro.css name: (colors.css name of the background, Motif color derived from it)
+GTK_MOTIF_COLORS = {
+    "retro_light": ("theme_bg_color_breeze", "top"),
+    "retro_dark": ("theme_bg_color_breeze", "bottom"),
+    "retro_select": ("theme_bg_color_breeze", "select"),
+    "retro_pressed": ("theme_button_background_normal_breeze", "select"),
+    "retro_title_light": ("theme_titlebar_background_breeze", "top"),
+    "retro_title_dark": ("theme_titlebar_background_breeze", "bottom"),
+}
+
+
+def motif_module():
+    try:
+        import schiefercolors
+    except ImportError:
+        # running from the source tree
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "common"))
+        import schiefercolors
+    return schiefercolors
+
+
+def gtk_colors_files():
+    return [os.path.join(CONFIG_HOME, v, "colors.css") for v in ("gtk-3.0", "gtk-4.0")]
+
+
+def gtk_colors_strip(text):
+    """colors.css without our block"""
+    out, inside = [], False
+    for line in text.splitlines(keepends=True):
+        if line.startswith(GTK_COLORS_BEGIN):
+            inside = True
+        elif inside and line.startswith(GTK_COLORS_END):
+            inside = False
+        elif not inside:
+            out.append(line)
+    return "".join(out)
+
+
+def gtk_colors_block(text):
+    """Block with the exact colors for the colors.css text, or "" if a base color is missing."""
+    sc = motif_module()
+    defined = dict(re.findall(r"@define-color\s+(\w+)\s+(#[0-9a-fA-F]{6})\s*;", text))
+    lines = [GTK_COLORS_BEGIN + "\n"]
+    for name, (base, role) in GTK_MOTIF_COLORS.items():
+        if base not in defined:
+            return ""
+        rgb = sc.motif_colors(sc.parse(defined[base]))[role]
+        lines.append(f"@define-color {name} {sc.hexcolor(rgb)};\n")
+    lines.append(GTK_COLORS_END + "\n")
+    return "".join(lines)
+
+
+def gtk_colors_write(on):
+    """Add (on) or remove (off) the block in both colors.css files; writes only on a change.
+    Returns the number of files that have the block."""
+    count = 0
+    for path in gtk_colors_files():
+        try:
+            with open(path, encoding="utf-8") as f:
+                text = f.read()
+        except OSError:
+            continue
+        base = gtk_colors_strip(text)
+        block = gtk_colors_block(base) if on else ""
+        new = base + ("\n" if block and base and not base.endswith("\n") else "") + block
+        if block:
+            count += 1
+        if new != text:
+            # in place like kde-gtk-config, so the file monitor in GTK3 applications sees the change
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(new)
+    return count
+
+
+def gtk_colors_mtimes():
+    out = []
+    for path in gtk_colors_files():
+        try:
+            out.append(os.stat(path).st_mtime_ns)
+        except OSError:
+            out.append(None)
+    return out
+
+
+def gtk_colors_settle(before=None, wait=3.0, watch=1.5):
+    """Append the block once kde-gtk-config is done. It writes colors.css about 200 ms after the color
+    scheme changes (and at login when kded starts). With before (mtimes from gtk_colors_mtimes()) wait up
+    to `wait` seconds for that write; then keep appending for `watch` seconds in case it writes again."""
+    if before is not None:
+        end = time.monotonic() + wait
+        while gtk_colors_mtimes() == before and time.monotonic() < end:
+            time.sleep(0.1)
+    end = time.monotonic() + watch
+    count = gtk_colors_write(True)
+    while time.monotonic() < end:
+        time.sleep(0.25)
+        count = gtk_colors_write(True)
+    return count
+
+
+def gtk_colors_read():
+    return as_bool(kread("schieferrc", ["GTK"], "MotifColors"), True)
+
+
+def gtk_colors_set(on):
+    kwrite("schieferrc", ["GTK"], "MotifColors", on)
+    if gtk_colors_write(on) == 0 and on:
+        warn(tr("no colors.css from kde-gtk-config in ~/.config/gtk-3.0 or gtk-4.0 yet. "
+                "The exact colors are added at the next login.",
+                "noch keine colors.css von kde-gtk-config in ~/.config/gtk-3.0 oder gtk-4.0. "
+                "Die exakten Farben kommen beim nächsten Anmelden dazu."))
+
+
+def gtk_colors_refresh():
+    """At login (autostart): kded rewrites colors.css at its start, so wait for that a few seconds."""
+    if gtk_colors_read():
+        gtk_colors_settle(watch=8.0)
+
+
 # ---------------------------------------------------------------- Option registry
 
 class Option:
@@ -593,6 +724,12 @@ OPTIONS = [
            "Motif header bar for GTK applications with client-side decorations",
            "Motif-Kopfleiste für GTK-Programme mit eigener Titelleiste (CSD)",
            True, headerbar_read, headerbar_write),
+    Option("gtk-motif-colors", "gtk-motif-farben", "GTK",
+           "exact Motif edge and select colors in GTK, set by 'palette' and at login "
+           "(otherwise and when off: fixed approximation from the theme)",
+           "exakte Motif-Kanten- und Auswahlfarben in GTK, gesetzt von 'palette' und beim Anmelden "
+           "(sonst und wenn aus: feste Näherung aus dem Theme)",
+           True, gtk_colors_read, gtk_colors_set),
     Option("desktop-menu", "arbeitsbereichsmenue", "Plasma",
            "right click on the desktop opens the application menu (off: context menu)",
            "Rechtsklick auf die Arbeitsfläche öffnet das Programmmenü (aus: Kontextmenü)",
@@ -717,6 +854,7 @@ def palette(name):
         return
     short = palette_short(name, available)
     scheme, path = available[short]
+    gtk_before = gtk_colors_mtimes()
     r = run(["plasma-apply-colorscheme", scheme]) if have("plasma-apply-colorscheme") else None
     if r is None or r.returncode != 0:
         raise Error(tr("plasma-apply-colorscheme failed", "plasma-apply-colorscheme fehlgeschlagen")
@@ -727,7 +865,12 @@ def palette(name):
                 "Plasma läuft nicht. Arbeitsflächenfarben nicht übernommen."))
     elif apply_desktop_colors(path):
         print(tr("Desktop colors applied", "Arbeitsflächenfarben übernommen"))
-    # The dock reads its colors from the scheme itself; GTK follows through kde-gtk-config.
+    # The dock reads its colors from the scheme itself; GTK follows through kde-gtk-config,
+    # the exact Motif colors are appended once kde-gtk-config has rewritten colors.css.
+    if gtk_colors_read() and scheme != current:
+        gtk_colors_settle(gtk_before)
+    elif gtk_colors_read():
+        gtk_colors_write(True)
     system = system_palette_read()
     if system != short:
         print(tr(f"Login and boot screen keep the system palette {system} "
@@ -1034,6 +1177,10 @@ def main(argv):
             return 0
         elif cmd in ("lockscreen-refresh", "sperrbildschirm-auffrischen"):
             lock_refresh()
+            return 0
+        elif cmd == "gtk-colors-refresh":
+            # autostart entry schiefer-gtk-colors.desktop at login
+            gtk_colors_refresh()
             return 0
         elif cmd in ("defaults", "standard"):
             n = defaults()
