@@ -27,7 +27,7 @@ PlasmoidItem {
     readonly property string drawerTitle: Plasmoid.configuration.title
         || (mainData.name ?? "")
         || (isFolder ? folder.folderName : "")
-        || (face === "clock" ? i18n("Clock") : face === "date" ? i18n("Calendar") : face === "system" ? i18n("System") : i18n("Drawer"))
+        || (face === "clock" || face === "digital" ? i18n("Clock") : face === "date" ? i18n("Calendar") : face === "system" ? i18n("System") : i18n("Drawer"))
     readonly property bool isSystem: face === "system"
     readonly property bool isFolder: face === "folder"
     readonly property string folderUrl: Plasmoid.configuration.folderUrl
@@ -39,20 +39,29 @@ PlasmoidItem {
     readonly property int faceSize: vertical ? width - 2 * pad : height - tabSize - row.raiseBelow - row.ledgeOverlap - 2 * pad
     readonly property bool drawerOpen: popup.visible
 
-    // shared time for clock, calendar page and tooltip; ticks exactly on the full minute
+    // shared time for the clocks, calendar page and tooltip. Checked every second and changed
+    // as soon as the minute differs, so the hands are right within a second, also after
+    // suspend, hibernation or a clock change (no drifting single-shot minute timer)
+    readonly property bool showsTime: face === "clock" || face === "digital" || face === "date"
     property date now: new Date()
     function refreshNow() {
         const d = new Date();
-        root.now = d;
-        minuteTimer.interval = (60 - d.getSeconds()) * 1000 - d.getMilliseconds() + 50;
-        minuteTimer.restart();
+        if (d.getMinutes() !== root.now.getMinutes() || Math.abs(d - root.now) >= 60000)
+            root.now = d;
     }
     Timer {
-        id: minuteTimer
-        running: root.face === "clock" || root.face === "date"
+        running: root.showsTime
         interval: 1000
+        repeat: true
+        triggeredOnStart: true
         onTriggered: root.refreshNow()
-        Component.onCompleted: if (running) root.refreshNow()
+    }
+    // ISO 8601 week number
+    function isoWeek(d) {
+        const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+        const day = t.getUTCDay() || 7;
+        t.setUTCDate(t.getUTCDate() + 4 - day);
+        return Math.ceil(((t - Date.UTC(t.getUTCFullYear(), 0, 1)) / 86400000 + 1) / 7);
     }
 
     preferredRepresentation: fullRepresentation
@@ -363,7 +372,7 @@ PlasmoidItem {
             anchors.centerIn: parent
             width: Math.min(parent.width, parent.height) - 2 * root.pad
             height: width
-            sourceComponent: root.face === "clock" ? clockFace : root.face === "date" ? dateFace : root.isSystem ? systemFace : iconFace
+            sourceComponent: root.face === "clock" ? analogFace : root.face === "digital" ? clockFace : root.face === "date" ? dateFace : root.isSystem ? systemFace : iconFace
         }
         Component {
             id: iconFace
@@ -388,6 +397,7 @@ PlasmoidItem {
             anchors { left: parent.left; bottom: parent.bottom; margins: 3 }
             visible: !root.isFolder && root.runningCount(root.mainUrl) > 0
         }
+        Component { id: analogFace; AnalogClockFace { now: root.now } }
         Component { id: clockFace; ClockFace { now: root.now } }
         Component { id: dateFace; DateFace { today: root.now } }
         Component {
@@ -420,11 +430,15 @@ PlasmoidItem {
             anchors.fill: parent
             active: !root.isSystem
             // after hibernation or similar the minute tick can lag behind
-            onContainsMouseChanged: if (containsMouse && (root.face === "clock" || root.face === "date")) root.refreshNow()
+            onContainsMouseChanged: if (containsMouse && root.showsTime) root.refreshNow()
             mainText: root.isFolder ? (root.folderUrl ? folder.folderName : i18n("No folder chosen"))
-                    : (root.face === "date" || root.face === "clock") ? Qt.formatDate(root.now, Qt.locale().dateFormat(Locale.LongFormat))
+                    : (root.face === "clock" || root.face === "digital") ? Qt.formatTime(root.now, Qt.locale().timeFormat(Locale.ShortFormat))
+                    : root.face === "date" ? Qt.formatDate(root.now, Qt.locale().dateFormat(Locale.LongFormat))
                     : (root.mainData.name ?? i18n("No application"))
-            subText: root.isFolder ? (root.folderUrl ? i18np("%1 entry. Click to open the folder.", "%1 entries. Click to open the folder.", folder.count) : i18n("Click to choose a folder"))
+            subText: (root.face === "clock" || root.face === "digital")
+                   ? [Qt.formatDate(root.now, Qt.locale().dateFormat(Locale.LongFormat)), i18n("Week %1", root.isoWeek(root.now)),
+                      root.mainUrl ? (root.mainData.name ?? "") : ""].filter(t => t).join("\n")
+                   : root.isFolder ? (root.folderUrl ? i18np("%1 entry. Click to open the folder.", "%1 entries. Click to open the folder.", folder.count) : i18n("Click to choose a folder"))
                    : root.mainUrl ? [root.mainData.genericName ?? "",
                                      root.runningCount(root.mainUrl) > 0 ? i18n("Running. Click brings it forward, middle click opens a new window.") : ""].filter(t => t).join("\n")
                    : i18n("Click or drag an application here")

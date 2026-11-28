@@ -13,6 +13,9 @@ msgstr "Im Panel zeigen:"
 msgid "Icon of the main application"
 msgstr "Symbol des Hauptprogramms"
 
+msgid "Analog clock"
+msgstr "Analoguhr"
+
 msgid "Digital clock"
 msgstr "Digitaluhr"
 
@@ -125,3 +128,6 @@ msgstr "Neues Fenster"
 
 msgid "Running. Click brings it forward, middle click opens a new window."
 msgstr "Läuft. Klick holt es nach vorn, Mittelklick öffnet ein neues Fenster."
+
+msgid "Week %1"
+msgstr "Kalenderwoche %1"
