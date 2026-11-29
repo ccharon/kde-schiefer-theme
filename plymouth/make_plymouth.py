@@ -7,7 +7,8 @@
 Plymouth 22 cannot draw text inside the initramfs (the label plugin and the fonts are not copied
 there), so the text comes from glyph atlases rendered here: Noto Sans Mono for the log and Noto Sans
 Bold for the host name, each in five sizes for UI scale 1, 1.5, 2, 2.5 and 3. The script crops single glyphs
-from the atlas. The machine details are filled in later by schiefer-plymouth-info (see README).
+from the atlas. The emblem and the dialog pictograms (lock, warning) come from the QML kit of the
+login screens. The machine details are filled in later by schiefer-plymouth-info (see README).
 
 Every palette in colors/ gets its own image set with the roles of the login screens
 (schiefercolors.login_roles). schiefer-plymouth-info copies the set of the system palette
@@ -83,14 +84,20 @@ def script_string(s):
     return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
-def render_emblems(out, roles):
+def render_icon(png, size, kind, roles):
+    r = subprocess.run(["qml6", "-platform", "offscreen", os.path.join(HERE, "render_icon.qml"),
+                        "--", png, str(size), kind, sc.hexcolor(roles["bg"]), sc.hexcolor(roles["active"])],
+                       capture_output=True, text=True, timeout=60)
+    if r.returncode != 0 or not os.path.exists(png):
+        sys.exit(f"{kind} rendering failed: {r.stderr}")
+
+
+def render_icons(out, roles, line_h):
+    """Emblem and dialog lock at tile size, warning sign at the height of a log line."""
     for k in SCALES:
-        png = os.path.join(out, f"emblem-{k:g}.png")
-        r = subprocess.run(["qml6", "-platform", "offscreen", os.path.join(HERE, "render_emblem.qml"),
-                            "--", png, str(round(EMBLEM_PX * k)), sc.hexcolor(roles["bg"]),
-                            sc.hexcolor(roles["active"])], capture_output=True, text=True, timeout=60)
-        if r.returncode != 0 or not os.path.exists(png):
-            sys.exit(f"emblem rendering failed: {r.stderr}")
+        for kind in ("emblem", "lock"):
+            render_icon(os.path.join(out, f"{kind}-{k:g}.png"), round(EMBLEM_PX * k), kind, roles)
+        render_icon(os.path.join(out, f"warning-{k:g}.png"), line_h[k], "warning", roles)
 
 
 def screen_color(roles):
@@ -110,16 +117,19 @@ def render_palette(short, roles, mono, bold):
     lit = mix(mix(dialog, (255, 255, 255), 0.8), active, 0.2)          # lit segments of the clock
 
     tables = []
+    line_h = {}
     for k in SCALES:
         for name, ttf, px, color, is_mono in (
                 (f"mono-lit-{k:g}", mono, round(MONO_PX * k), lit, True),
                 (f"mono-dark-{k:g}", mono, round(MONO_PX * k), ink, True),
                 (f"host-{k:g}", bold, round(HOST_PX * k), ink, False)):
             xs, ws, advs, h = atlas(out, name, ttf, px, color, is_mono)
+            if name.startswith("mono-dark"):
+                line_h[k] = h
             tables.append(f'MakeFont({script_string(name)}, {h}, '
                           f'[{", ".join(map(str, xs))}], [{", ".join(map(str, ws))}], '
                           f'[{", ".join(map(str, advs))}]);')
-    render_emblems(out, roles)
+    render_icons(out, roles, line_h)
 
     panel = sc.motif_colors(dialog)
     bar = sc.motif_colors(active)

@@ -8,21 +8,20 @@ screen_mm = 0;     # unknown unless schiefer-plymouth-info sets it below
 #@INFO@
 
 # ------------------------------------------------------------------ texts
-if (lang == "de") {
-    T.start = "starte";
-    T.stop = "beende";
-    T.device = "Startgerät";
-    T.memory = "Speicher";
-    T.rootfs = "Wurzeldateisystem eingehängt";
-    T.message = "Meldung";
-} else {
-    T.start = "starting";
-    T.stop = "stopping";
-    T.device = "Boot device";
-    T.memory = "memory";
-    T.rootfs = "root file system mounted";
-    T.message = "message";
-}
+T.start = "starting";
+T.stop = "stopping";
+T.device = "Boot device";
+T.memory = "memory";
+T.rootfs = "root file system mounted";
+T.message = "message";
+T.dlgTitle = "Disk Locked";
+T.dlgLocked = "is locked.";
+T.dlgBody = "Enter passphrase to unlock.";
+T.password = "Passphrase:";
+T.invalid = "Passphrase incorrect; please try again.";
+T.question = "Question";
+T.answer = "Answer";
+T.ok = "OK";
 
 # globals written by functions must exist before (otherwise the function creates a local)
 Fonts = [];
@@ -31,10 +30,12 @@ GlyphLen = 1;
 Trough = 0;
 BarFill = 0;
 PercentText = 0;
-PromptText = 0;
-PromptField = 0;
-PromptBullets = 0;
+Dlg = 0;
+DlgEntry = 0;
 PromptActive = 0;
+PressFrames = 0;   # frames left of the pressed OK button after Enter
+PwPrompt = "";     # prompt of the last password dialog
+PwAnswered = 0;    # that dialog was answered; the same prompt again means the password was rejected
 ProgLast = 0;      # last fraction from Plymouth
 ProgShown = 0;     # last fraction on the bar
 ProgBase = 0;      # bar fraction when the last prompt closed
@@ -214,6 +215,8 @@ Mode = Plymouth.GetMode();
 Booting = (Mode == "boot");
 Edge = Math.Int(2 * K + 0.5);
 Emblem = Image("emblem-" + KName + ".png");
+LockImg = Image("lock-" + KName + ".png");
+WarnImg = Image("warning-" + KName + ".png");
 BannerH = Emblem.GetHeight() + 4 * U;
 Banner = Bevel(Img.panel, Img.panelTop, Img.panelBottom, Left, Top, ColW, BannerH, Edge, 10, 0);
 EmblemSprite = Sprite(Emblem);
@@ -268,8 +271,7 @@ fun ShowProgress(l_frac) {
 LogTop = Top + BannerH + 2 * U + 2 * LineH;
 LogBottom = BarY - 2 * U;
 if (!Trough) LogBottom = Y0 + H - Math.Int(H * 0.07);
-# one row stays free below the log for a password or question prompt
-Rows = Math.Int((LogBottom - LogTop) / LineH) - 1;
+Rows = Math.Int((LogBottom - LogTop) / LineH);
 if (Rows < 3) Rows = 3;
 NLines = 0;
 Now = 0;
@@ -285,7 +287,7 @@ fun Stamp() {
 }
 
 fun PlaceCursor() {
-    if (NLines == 0) return;
+    if (NLines == 0 || PromptActive) return;
     l_last = Lines[NLines - 1];
     Cursor.SetX(Left + l_last.w + CharW);
     Cursor.SetY(l_last.y);
@@ -335,40 +337,257 @@ fun Unescape(l_s) {
     return l_out;
 }
 
-# ------------------------------------------------------------------ password and question prompt
-fun HidePrompt() {
-    PromptField = NULL;
-    PromptText = NULL;
-    PromptBullets = NULL;
-    Cursor.SetOpacity(0);
-    PromptActive = 0;
-    PlaceCursor();
+# ------------------------------------------------------------------ password and question dialog
+fun Width(l_font, l_s) {
+    l_w = 0;
+    l_p = 0;
+    while (l_s.CharAt(l_p) != "") {
+        l_idx = GlyphAt(l_font, l_s, l_p);
+        l_p = l_p + GlyphLen;
+        l_w = l_w + Fonts[l_font].adv[l_idx - 1];
+    }
+    return l_w;
 }
 
-# l_entry: visible text (question) or NULL; l_bullets: number of hidden characters (password)
-fun ShowPrompt(l_label, l_entry, l_bullets) {
-    # directly below the last log line, like a prompt on the console
-    l_y = LogTop + NLines * LineH + Math.Int(U / 2);
-    PromptText = Text(FMono, l_label, Left, l_y, 40, COLS - 32);
-    l_fx = Left + PromptText.w + CharW;
-    l_fw = 30 * CharW;
-    PromptField = Bevel(Img.field, Img.panelTop, Img.panelBottom, l_fx, l_y - Math.Int(U / 2), l_fw, LineH + U, Edge, 40, 1);
-    l_s = "";
-    if (l_entry) {
-        l_s = l_entry;
-    } else {
+# word wrap to l_maxw pixels. Result: .line[], .n
+fun Wrap(l_font, l_s, l_maxw) {
+    l_r.n = 0;
+    l_line = "";
+    l_word = "";
+    l_p = 0;
+    l_end = 0;
+    while (!l_end) {
+        l_c = l_s.CharAt(l_p);
+        if (l_c == " " || l_c == "") {
+            if (l_word != "") {
+                if (l_line == "") l_try = l_word;
+                else l_try = l_line + " " + l_word;
+                if (l_line != "" && Width(l_font, l_try) > l_maxw) {
+                    l_r.line[l_r.n] = Fit(l_font, l_line, l_maxw);
+                    l_r.n = l_r.n + 1;
+                    l_line = l_word;
+                } else {
+                    l_line = l_try;
+                }
+                l_word = "";
+            }
+            if (l_c == "") l_end = 1;
+        } else {
+            l_word = l_word + l_c;
+        }
+        l_p = l_p + 1;
+    }
+    if (l_line != "") {
+        l_r.line[l_r.n] = Fit(l_font, l_line, l_maxw);
+        l_r.n = l_r.n + 1;
+    }
+    return l_r;
+}
+
+# l_s cut to l_maxw pixels; "…" marks the cut
+fun Fit(l_font, l_s, l_maxw) {
+    if (Width(l_font, l_s) <= l_maxw) return l_s;
+    l_room = l_maxw - Width(l_font, "…");
+    l_w = 0;
+    l_p = 0;
+    while (l_s.CharAt(l_p) != "") {
+        l_adv = Fonts[l_font].adv[GlyphAt(l_font, l_s, l_p) - 1];
+        if (l_w + l_adv > l_room) return l_s.SubString(0, l_p) + "…";
+        l_w = l_w + l_adv;
+        l_p = l_p + GlyphLen;
+    }
+    return l_s;
+}
+
+fun Len(l_s) {
+    l_n = 0;
+    while (l_s.CharAt(l_n) != "") l_n = l_n + 1;
+    return l_n;
+}
+
+# byte position of l_sub in l_s, -1 if absent
+fun Find(l_s, l_sub) {
+    l_n = Len(l_sub);
+    l_p = 0;
+    while (l_s.CharAt(l_p) != "") {
+        if (l_s.SubString(l_p, l_p + l_n) == l_sub) return l_p;
+        l_p = l_p + 1;
+    }
+    return -1;
+}
+
+fun IsUuidChar(l_c, l_i) {
+    if (l_i == 8 || l_i == 13 || l_i == 18 || l_i == 23) return l_c == "-";
+    return l_c != "" && Find("0123456789abcdefABCDEF", l_c) >= 0;
+}
+
+# every UUID shortened to its first 8 digits
+fun ShortUuid(l_s) {
+    l_r = "";
+    l_p = 0;
+    while (l_s.CharAt(l_p) != "") {
         l_i = 0;
-        while (l_i < l_bullets && l_i < 28) {
-            l_s = l_s + "*";
+        while (l_i < 36 && IsUuidChar(l_s.CharAt(l_p + l_i), l_i)) l_i = l_i + 1;
+        if (l_i == 36) {
+            l_r = l_r + l_s.SubString(l_p, l_p + 8) + "…";
+            l_p = l_p + 36;
+        } else {
+            l_r = l_r + l_s.CharAt(l_p);
+            l_p = l_p + 1;
+        }
+    }
+    return l_r;
+}
+
+# disk named by systemd-cryptsetup ("... for disk NAME:") or ZFS ("... for 'NAME':"); "" if none
+fun DiskName(l_prompt) {
+    l_key = " for disk ";
+    l_p = Find(l_prompt, l_key);
+    if (l_p < 0) {
+        l_key = " for ";
+        l_p = Find(l_prompt, l_key);
+    }
+    if (l_p < 0) return "";
+    l_s = l_prompt.SubString(l_p + Len(l_key), Len(l_prompt));
+    l_n = Len(l_s);
+    l_c = l_s.CharAt(l_n - 1);
+    while (l_n > 0 && (l_c == ":" || l_c == "!" || l_c == " " || l_c == "'" || l_c == "\"")) {
+        l_n = l_n - 1;
+        l_c = l_s.CharAt(l_n - 1);
+    }
+    l_s = l_s.SubString(0, l_n);
+    if (l_s.CharAt(0) == "'" || l_s.CharAt(0) == "\"") l_s = l_s.SubString(1, l_n);
+    return ShortUuid(l_s);
+}
+
+DlgCols = 58;
+if (DlgCols > COLS) DlgCols = COLS;
+DlgPwTextW = DlgCols * CharW - 2 * U - LockImg.GetWidth();     # body width beside the lock
+
+# centered Motif dialog over the dimmed log; l_password shows the lock instead of the emblem,
+# l_error: "" or a warning below the field
+fun ShowDialog(l_title, l_body, l_password, l_label, l_error) {
+    l_w = DlgCols * CharW + 4 * U;
+    l_x = X0 + Math.Int((W - l_w) / 2);
+    l_titleH = LineH + U;
+    l_icon = Emblem;
+    if (l_password) l_icon = LockImg;
+    l_textX = l_x + 2 * U + l_icon.GetWidth() + 2 * U;
+    l_body = Wrap(FDark, l_body, l_x + l_w - 2 * U - l_textX);
+    l_bodyH = l_body.n * LineH;
+    if (l_bodyH < l_icon.GetHeight()) l_bodyH = l_icon.GetHeight();
+
+    l_labW = Width(FDark, l_label) + 2 * CharW;
+
+    l_warnW = WarnImg.GetWidth() + U;
+    l_err.n = 0;
+    if (l_error != "") l_err = Wrap(FDark, l_error, l_w - 4 * U - l_warnW);
+
+    l_okW = Width(FDark, T.ok) + 6 * U;
+    l_btnH = LineH + 2 * U;
+    l_ring = Edge + Math.Int(U / 2);
+
+    l_h = 2 * Edge + l_titleH + 2 * U + l_bodyH + 2 * U;
+    l_h = l_h + LineH + U;
+    if (l_err.n > 0) l_h = l_h + U + l_err.n * LineH;
+    l_h = l_h + 2 * U + 2 * Edge + 2 * U + l_btnH + 2 * l_ring + 2 * U;
+    l_y = Y0 + Math.Int((H - l_h) / 2);
+
+    l_d.dim = Rect(Img.trough, X0, Y0, W, H, 50);
+    l_d.dim.SetOpacity(0.6);
+    l_d.win = Bevel(Img.panel, Img.panelTop, Img.panelBottom, l_x, l_y, l_w, l_h, Edge, 60, 0);
+    l_d.bar = Bevel(Img.bar, Img.barTop, Img.barBottom, l_x + 2 * Edge, l_y + 2 * Edge, l_w - 4 * Edge, l_titleH, Edge, 63, 0);
+    l_tw = Width(FDark, l_title);
+    l_d.title = Text(FDark, l_title, l_x + Math.Int((l_w - l_tw) / 2), l_y + 2 * Edge + Math.Int(U / 2), 66, DlgCols);
+
+    l_cy = l_y + 2 * Edge + l_titleH + 2 * U;
+    l_d.emblem = Sprite(l_icon);
+    l_d.emblem.SetPosition(l_x + 2 * U, l_cy, 64);
+    l_i = 0;
+    while (l_i < l_body.n) {
+        l_d.body[l_i] = Text(FDark, l_body.line[l_i], l_textX, l_cy + l_i * LineH, 64, 0);
+        l_i = l_i + 1;
+    }
+    l_cy = l_cy + l_bodyH + 2 * U;
+
+    l_rx = l_x + 2 * U;
+    l_d.label = Text(FDark, l_label, l_rx, l_cy, 64, 0);
+    l_d.fx = l_rx + l_labW;
+    l_d.fy = l_cy;
+    l_fw = l_x + l_w - 2 * U - l_d.fx;
+    l_d.field = Bevel(Img.field, Img.panelTop, Img.panelBottom, l_d.fx, l_cy - Math.Int(U / 2), l_fw, LineH + U, Edge, 64, 1);
+    l_d.fmax = Math.Int((l_fw - 2 * Edge - 2 * U) / CharW) - 1;
+    l_cy = l_cy + LineH + U;
+
+    if (l_err.n > 0) {
+        l_cy = l_cy + U;
+        l_d.warn = Sprite(WarnImg);
+        l_d.warn.SetPosition(l_rx, l_cy + Math.Int((LineH - WarnImg.GetHeight()) / 2), 64);
+        l_i = 0;
+        while (l_i < l_err.n) {
+            l_d.err[l_i] = Text(FDark, l_err.line[l_i], l_rx + l_warnW, l_cy, 64, 0);
+            l_cy = l_cy + LineH;
             l_i = l_i + 1;
         }
     }
-    PromptBullets = Text(FDark, l_s, l_fx + Edge + U, l_y, 45, 28);
-    Cursor.SetImage(Img.ink.Scale(Math.Int(CharW / 2), LineH));
-    Cursor.SetX(l_fx + Edge + U + PromptBullets.w);
-    Cursor.SetY(l_y);
-    Cursor.SetZ(46);
+
+    l_cy = l_cy + 2 * U;
+    l_d.sep = Bevel(Img.panel, Img.panelTop, Img.panelBottom, l_x + Edge, l_cy, l_w - 2 * Edge, 2 * Edge, Edge, 62, 1);
+    l_cy = l_cy + 2 * Edge + 2 * U;
+
+    # default button: raised button in a sunken ring
+    l_bx = l_x + Math.Int((l_w - l_okW) / 2);
+    l_d.ring = Bevel(Img.panel, Img.panelTop, Img.panelBottom, l_bx - l_ring, l_cy, l_okW + 2 * l_ring, l_btnH + 2 * l_ring, Edge, 62, 1);
+    l_d.btn = Bevel(Img.panel, Img.panelTop, Img.panelBottom, l_bx, l_cy + l_ring, l_okW, l_btnH, Edge, 64, 0);
+    l_d.ok = Text(FDark, T.ok, l_bx + 3 * U, l_cy + l_ring + U, 66, 0);
+    l_d.bx = l_bx;
+    l_d.by = l_cy + l_ring;
+    l_d.bw = l_okW;
+    l_d.bh = l_btnH;
+
+    l_d.password = l_password;
+    Dlg = l_d;
     PromptActive = 1;
+}
+
+# l_entry: visible answer (question); l_bullets: number of hidden characters (password)
+fun ShowEntry(l_entry, l_bullets) {
+    l_s = l_entry;
+    if (!Dlg.password) {
+        # keep the end of a long answer visible
+        l_n = 0;
+        while (l_s.CharAt(l_n) != "") l_n = l_n + 1;
+        if (l_n > Dlg.fmax) l_s = l_s.SubString(l_n - Dlg.fmax, l_n);
+    } else {
+        l_s = "";
+        l_i = 0;
+        while (l_i < l_bullets && l_i < Dlg.fmax) {
+            l_s = l_s + "•";
+            l_i = l_i + 1;
+        }
+    }
+    l_x = Dlg.fx + Edge + U;
+    DlgEntry = Text(FDark, l_s, l_x, Dlg.fy, 66, Dlg.fmax);
+    Cursor.SetImage(Img.ink.Scale(Math.Int(CharW / 2), LineH));
+    Cursor.SetX(l_x + DlgEntry.w);
+    Cursor.SetY(Dlg.fy);
+    Cursor.SetZ(67);
+}
+
+# armed Motif push button: shadows swapped, face a little darker
+fun PressButton() {
+    Dlg.btn = Bevel(Img.panel, Img.panelTop, Img.panelBottom, Dlg.bx, Dlg.by, Dlg.bw, Dlg.bh, Edge, 64, 1);
+    Dlg.arm = Rect(Img.ink, Dlg.bx + Edge, Dlg.by + Edge, Dlg.bw - 2 * Edge, Dlg.bh - 2 * Edge, 64);
+    Dlg.arm.SetOpacity(0.12);
+    Cursor.SetOpacity(0);
+}
+
+fun HidePrompt() {
+    Dlg = NULL;
+    DlgEntry = NULL;
+    Cursor.SetOpacity(0);
+    PromptActive = 0;
+    PlaceCursor();
 }
 
 # ------------------------------------------------------------------ callbacks
@@ -376,7 +595,10 @@ Blink = 0;
 fun OnRefresh() {
     Blink = Blink + 1;
     if (Blink >= 30) Blink = 0;
-    if (PromptActive) Cursor.SetOpacity(1);
+    if (PressFrames > 0) {
+        PressFrames = PressFrames - 1;
+        if (PressFrames == 0) ClosePrompt();
+    } else if (PromptActive) Cursor.SetOpacity(1);
     else if (NLines > 0) {
         if (Blink < 18) Cursor.SetOpacity(1); else Cursor.SetOpacity(0);
     }
@@ -399,6 +621,7 @@ Plymouth.SetBootProgressFunction(OnProgress);
 
 # Plymouth sends 100 % only when it quits; the last frame shows it
 fun OnQuit() {
+    if (PressFrames > 0) ClosePrompt();
     if (Booting) ShowProgress(1);
 }
 Plymouth.SetQuitFunction(OnQuit);
@@ -425,22 +648,44 @@ fun OnMessage(l_text) {
 Plymouth.SetDisplayMessageFunction(OnMessage);
 
 fun OnPassword(l_prompt, l_bullets) {
-    ShowPrompt(l_prompt, NULL, l_bullets);
+    if (PressFrames > 0) ClosePrompt();
+    if (!PromptActive) {
+        l_failed = (PwAnswered && l_prompt == PwPrompt);
+        PwPrompt = l_prompt;
+        PwAnswered = 0;
+        l_err = "";
+        if (l_failed) l_err = T.invalid;
+        l_body = T.dlgBody;
+        l_name = DiskName(l_prompt);
+        if (l_name != "") l_body = Fit(FDark, l_name, DlgPwTextW) + " " + T.dlgLocked + " " + T.dlgBody;
+        ShowDialog(T.dlgTitle, l_body, 1, T.password, l_err);
+    }
+    ShowEntry("", l_bullets);
 }
 Plymouth.SetDisplayPasswordFunction(OnPassword);
 
 fun OnQuestion(l_prompt, l_entry) {
-    ShowPrompt(l_prompt, l_entry, 0);
+    if (PressFrames > 0) ClosePrompt();
+    if (!PromptActive) ShowDialog(T.question, l_prompt, 0, T.answer, "");
+    ShowEntry(l_entry, 0);
 }
 Plymouth.SetDisplayQuestionFunction(OnQuestion);
 
+fun ClosePrompt() {
+    PressFrames = 0;
+    if (Dlg.password) PwAnswered = 1;
+    ProgBase = ProgShown;
+    ProgFrom = ProgLast;
+    HidePrompt();
+    Cursor.SetImage(Img.lit.Scale(CharW, LineH));
+    Cursor.SetZ(30);
+}
+
+# Plymouth calls this right after Enter: show the pressed OK button for 0.15 s (50 refreshes/s)
 fun OnNormal() {
-    if (PromptActive) {
-        ProgBase = ProgShown;
-        ProgFrom = ProgLast;
-        HidePrompt();
-        Cursor.SetImage(Img.lit.Scale(CharW, LineH));
-        Cursor.SetZ(30);
+    if (PromptActive && PressFrames == 0) {
+        PressButton();
+        PressFrames = 8;
     }
 }
 Plymouth.SetDisplayNormalFunction(OnNormal);
