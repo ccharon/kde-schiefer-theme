@@ -107,7 +107,17 @@ Except for `system-palette` the command affects only the calling user. German co
 
 The system palette is stored in `/etc/schiefer/palette` (default `schiefer`). `system-palette` writes its
 colors into `/usr/share/sddm/themes/schiefer/theme.conf.user`; other keys there and a background image
-chosen in System Settings stay. The boot screen takes the palette at the next initramfs build (dracut).
+chosen in System Settings stay.
+
+`sudo schiefer-config system-backdrop <value>` sets the twill backdrop of the login screen. The value is
+stored in `/etc/schiefer/backdrop`; schiefer-config writes the tile to `/var/lib/schiefer/sddm-backdrop.png`.
+
+| Value | Default | Effect |
+|---|---|---|
+| `1`-`8` | `1` | desktop color of the system palette; follows `system-palette` |
+| `#rrggbb` | | this color for every system palette |
+
+`system-backdrop` replaces a background image chosen in System Settings. The boot screen takes the palette at the next initramfs build (dracut).
 The lock screen always follows the palette of the user.
 
 The SDDM theme reads `/usr/share/sddm/themes/schiefer/theme.conf`, overridden by `theme.conf.user`:
