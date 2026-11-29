@@ -67,11 +67,16 @@ src_install() {
 	doins konsole/Schiefer{,Broica}.{colorscheme,profile}
 	insinto /usr/share/mc/skins
 	newins konsole/mc-schiefer.ini schiefer.ini
+	# the same colors for kmscon; kmscon has no include, the user appends one to /etc/kmscon/kmscon.conf
+	insinto /usr/share/schiefer/kmscon
+	newins konsole/kmscon-Schiefer.conf schiefer.conf
+	newins konsole/kmscon-SchieferBroica.conf broica.conf
 }
 
 pkg_postinst() {
 	elog "GTK theme: System Settings > Application Style > GTK Theme > Schiefer"
 	elog "Cursors: System Settings > Cursors > Schiefer"
+	elog "kmscon: append /usr/share/schiefer/kmscon/<palette>.conf to /etc/kmscon/kmscon.conf"
 	elog "Window switcher: System Settings > Window Management > Task Switcher > Schiefer"
 	elog "Konsole: Settings > Configure Konsole > Profiles > Schiefer (or Schiefer Broica) > Set as Default,"
 	elog "  or only the colors: Edit Profile > Appearance > Color scheme Schiefer or Schiefer Broica"

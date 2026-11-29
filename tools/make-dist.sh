@@ -28,6 +28,7 @@ FILES=(
     plymouth
     konsole/Schiefer.colorscheme konsole/Schiefer.profile
     konsole/SchieferBroica.colorscheme konsole/SchieferBroica.profile konsole/mc-schiefer.ini konsole/make_konsole.py
+    konsole/kmscon-Schiefer.conf konsole/kmscon-SchieferBroica.conf
 )
 # check first, then delete dist/
 for f in "${FILES[@]}" packaging/x11-themes tools/install-overlay.sh; do
