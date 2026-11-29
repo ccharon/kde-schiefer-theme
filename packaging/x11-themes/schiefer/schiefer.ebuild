@@ -81,4 +81,5 @@ pkg_postinst() {
 	elog "Login (SDDM, all users):   System Settings > Login Screen (SDDM) > Schiefer"
 	elog "  or /etc/sddm.conf.d/...: [Theme] Current=schiefer"
 	elog "Palette of login and boot screen: sudo schiefer-config system-palette broica"
+	elog "Backdrop of the login screen:     sudo schiefer-config system-backdrop 3   (or '#7fa39a')"
 }

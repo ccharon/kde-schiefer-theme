@@ -5,7 +5,7 @@ drawing changes: bevels as in CDE (light top left, dark bottom right; 1 px on co
 frames), sunken fields, raised buttons and a light slate blue palette. Every Motif feature that can
 reasonably be switched off has an option in `schiefer-config`; the default is the CDE behavior.
 
-The user interface is available in English and German.
+The user interface is available in English and German. The boot screen is English only.
 
 ## Parts
 
@@ -108,7 +108,17 @@ Except for `system-palette` the command affects only the calling user. German co
 
 The system palette is stored in `/etc/schiefer/palette` (default `schiefer`). `system-palette` writes its
 colors into `/usr/share/sddm/themes/schiefer/theme.conf.user`; other keys there and a background image
-chosen in System Settings stay. The boot screen takes the palette at the next initramfs build (dracut).
+chosen in System Settings stay.
+
+`sudo schiefer-config system-backdrop <value>` sets the twill backdrop of the login screen. The value is
+stored in `/etc/schiefer/backdrop`; schiefer-config writes the tile to `/var/lib/schiefer/sddm-backdrop.png`.
+
+| Value | Default | Effect |
+|---|---|---|
+| `1`-`8` | `1` | desktop color of the system palette; follows `system-palette` |
+| `#rrggbb` | | this color for every system palette |
+
+`system-backdrop` replaces a background image chosen in System Settings. The boot screen takes the palette at the next initramfs build (dracut).
 The lock screen always follows the palette of the user.
 
 The SDDM theme reads `/usr/share/sddm/themes/schiefer/theme.conf`, overridden by `theme.conf.user`:
@@ -118,7 +128,7 @@ The SDDM theme reads `/usr/share/sddm/themes/schiefer/theme.conf`, overridden by
 | `hostName` | text | system host name | large name on the panel |
 | `subtitle` | text | `PRETTY_NAME` from `/etc/os-release` | line below the host name |
 | `fontSize` | points | system font, at least 10 | text size |
-| `logo` | file | empty: emblem (three slate plates) | image in the picture panel on the right, path relative to the theme or absolute |
+| `logo` | file | empty: emblem (workstation with a globe) | image in the picture panel on the right, path relative to the theme or absolute |
 | `background`, `backgroundColor`, `dialogColor`, `textColor`, `fieldColor`, `fieldTextColor`, `activeColor`, `activeTextColor`, `alertColor` | file, colors | system palette | appearance |
 
 ## Development

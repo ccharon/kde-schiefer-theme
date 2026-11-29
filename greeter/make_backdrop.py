@@ -2,8 +2,9 @@
 """Twill tile in a desktop color, colored exactly like the backdrop plugin does it
 (index tile + RAMP_DELTA from wallpaper/plugin/package/contents/ui/Palette.js).
    python3 greeter/make_backdrop.py '#8fa3bf' out.png [pattern]
-   python3 greeter/make_backdrop.py --palettes   -> greeter/sddm/schiefer/backdrops/<palette>.png
-The splash screen tile is the one of the Schiefer palette (first desktop color)."""
+   python3 greeter/make_backdrop.py --palettes   -> greeter/sddm/schiefer/backdrops/<palette>.png, koeper.pgm
+The splash screen tile is the one of the Schiefer palette (first desktop color). koeper.pgm holds the ramp
+level (0-5) per pixel; schiefer-config system-backdrop colors it without PIL."""
 import os, sys
 from PIL import Image
 
@@ -20,12 +21,23 @@ def ramp(hexcolor):
         shift.append(255 - hi if hi > 255 else -lo if lo < 0 else 0)
     return [tuple(base[k] + d[k] + shift[k] for k in range(3)) for d in RAMP_DELTA]
 
-def tile(color, out, pattern="koeper"):
+def levels(pattern="koeper"):
     idx = Image.open(os.path.join(HERE, "..", "wallpaper", "plugin", "package", "contents", "patterns", pattern + ".png")).convert("L")
+    return idx.size, [min(5, int(v / 255 * 5 + 0.5)) for v in idx.get_flattened_data()]
+
+def tile(color, out, pattern="koeper"):
+    size, lv = levels(pattern)
     r = ramp(color)
-    img = Image.new("RGB", idx.size)
-    img.putdata([r[min(5, int(v / 255 * 5 + 0.5))] for v in idx.get_flattened_data()])
+    img = Image.new("RGB", size)
+    img.putdata([r[v] for v in lv])
     img.save(out, optimize=True)
+
+def index_pgm(out, pattern="koeper"):
+    (w, h), lv = levels(pattern)
+    with open(out, "w", encoding="ascii") as f:
+        f.write(f"P2\n{w} {h}\n5\n")
+        for y in range(h):
+            f.write(" ".join(str(v) for v in lv[y * w:(y + 1) * w]) + "\n")
 
 def palettes():
     """One tile per palette in the first desktop color, for the SDDM theme (schiefer-config system-palette)."""
@@ -37,6 +49,8 @@ def palettes():
             short = (fn[len("Schiefer"):-len(".colors")] or "Schiefer").lower()
             tile(sc.hexcolor(sc.login_roles(os.path.join(colors, fn))["desktop"]), os.path.join(out, short + ".png"))
             print(os.path.join(out, short + ".png"))
+    index_pgm(os.path.join(out, "koeper.pgm"))
+    print(os.path.join(out, "koeper.pgm"))
 
 def main():
     if sys.argv[1:] == ["--palettes"]:
