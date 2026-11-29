@@ -39,10 +39,6 @@ src_prepare() {
 		rm "${d}/kit" || die
 		cp -r greeter/kit "${d}/kit" || die
 	done
-	# line below the host name on the login screen: name of the system
-	local os
-	os=$(. /etc/os-release 2>/dev/null && echo "${PRETTY_NAME}")
-	sed -i "s|^subtitle=.*|subtitle=${os//|/}|" greeter/sddm/schiefer/theme.conf || die
 }
 
 src_install() {
