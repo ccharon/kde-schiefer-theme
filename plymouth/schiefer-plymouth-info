@@ -2,7 +2,7 @@
 # Writes the Schiefer boot screen script with the details of this machine (host name, system,
 # kernel, machine, CPU, memory, boot device). Plymouth cannot read them itself at boot time.
 # Also copies the images of the system palette (/etc/schiefer/palette, set by
-# "schiefer-config system-palette") into the image directory, images/ next to the script.
+# the Login page of the Schiefer settings module) into the image directory, images/ next to the script.
 #   schiefer-plymouth-info [--kernel VERSION] [--template FILE] [--out FILE] [--screen-mm MM]
 #                          [--palette NAME] [--palettes DIR]
 # --screen-mm: screen height in mm for the UI scale (default: from the EDID, 0 = by pixel height)

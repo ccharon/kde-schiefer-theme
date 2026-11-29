@@ -1,0 +1,42 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+import QtQuick
+import QtQuick.Controls as QQC2
+import QtQuick.Layouts
+import org.kde.kirigami as Kirigami
+import org.kde.kcmutils as KCM
+
+Kirigami.FormLayout {
+    OptionCheck {
+        Kirigami.FormData.label: i18n("Colors:")
+        key: "frontpanelColor"
+        text: i18n("Front panel color of the palette")
+        description: i18n("For the dock, its panels and drawers. Off: window color.")
+    }
+
+    OptionCheck {
+        Kirigami.FormData.label: i18n("Shape:")
+        key: "dockLedge"
+        text: i18n("Raised ledge along the bottom")
+        description: i18n("As on the CDE front panel, only under Schiefer widgets.")
+    }
+
+    RowLayout {
+        Kirigami.FormData.label: i18n("Tab height:")
+        QQC2.SpinBox {
+            id: spin
+            from: 0
+            to: 16
+            value: kcm.values.tabRaise === undefined ? 3 : kcm.values.tabRaise
+            onValueModified: kcm.values.tabRaise = value
+            KCM.SettingHighlighter { highlight: spin.value !== kcm.defaults.tabRaise }
+        }
+        QQC2.Label { text: i18nc("unit after a number", "pixels") }
+    }
+    QQC2.Label {
+        Layout.maximumWidth: Kirigami.Units.gridUnit * 26
+        text: i18n("How far the drawer tabs and the end piece buttons grow upward. What does not fit above the widget makes the tab taller downward.")
+        wrapMode: Text.Wrap
+        font: Kirigami.Theme.smallFont
+        opacity: 0.75
+    }
+}

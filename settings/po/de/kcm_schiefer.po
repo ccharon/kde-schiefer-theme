@@ -1,0 +1,353 @@
+# German translation of the Schiefer settings.
+# SPDX-License-Identifier: GPL-2.0-or-later
+msgid ""
+msgstr ""
+"Project-Id-Version: kcm_schiefer\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "%1 is not installed"
+msgstr "%1 ist nicht installiert"
+
+msgid "%1 did not finish"
+msgstr "%1 wurde nicht fertig"
+
+msgid "cannot write %1: %2"
+msgstr "%1 kann nicht geschrieben werden: %2"
+
+msgid "cannot write %1"
+msgstr "%1 kann nicht geschrieben werden"
+
+msgid "Plasma is not running. This setting needs a running Plasma session."
+msgstr "Plasma läuft nicht. Diese Einstellung braucht eine laufende Plasma-Sitzung."
+
+msgid "Plasma script failed: %1"
+msgstr "Plasma-Skript fehlgeschlagen: %1"
+
+msgid "GTK theme Schiefer with options.txt not found"
+msgstr "GTK-Theme Schiefer mit options.txt nicht gefunden"
+
+msgid "%1 was not created by Schiefer. Remove or rename it first."
+msgstr "%1 wurde nicht von Schiefer angelegt. Bitte zuerst entfernen oder umbenennen."
+
+msgid "cannot create %1"
+msgstr "%1 kann nicht angelegt werden"
+
+msgid "GTK applications pick up the change after a restart."
+msgstr "GTK-Programme übernehmen die Änderung nach einem Neustart."
+
+msgid "The GTK theme is not Schiefer. The GTK change applies once Schiefer is selected."
+msgstr "Das GTK-Theme ist nicht Schiefer. Die GTK-Änderung wirkt, sobald Schiefer gewählt ist."
+
+msgid "GTK unchanged: %1"
+msgstr "GTK nicht geändert: %1"
+
+msgid "No application launcher found in the panels. The menu type is unchanged."
+msgstr "Kein Programmstarter in den Leisten gefunden. Die Menüart bleibt unverändert."
+
+msgid "No desktop uses the Schiefer pattern backdrop. Turn on the pattern backdrop first."
+msgstr "Keine Arbeitsfläche nutzt den Schiefer-Musterhintergrund. Bitte zuerst den Musterhintergrund einschalten."
+
+msgid "The cursor theme %1 is not installed."
+msgstr "Das Zeigerthema %1 ist nicht installiert."
+
+msgid "Running applications use the new cursor after a restart."
+msgstr "Laufende Programme zeigen den neuen Mauszeiger nach einem Neustart."
+
+msgid "Plasma shell %1 not found."
+msgstr "Plasma-Shell %1 nicht gefunden."
+
+msgid "The Schiefer lock screen is not installed."
+msgstr "Der Schiefer-Sperrbildschirm ist nicht installiert."
+
+msgid "%1 does not belong to Schiefer and was left untouched."
+msgstr "%1 gehört nicht zu Schiefer und wurde nicht angefasst."
+
+msgid "Cannot copy the Plasma shell to %1."
+msgstr "Die Plasma-Shell kann nicht nach %1 kopiert werden."
+
+msgid "Cannot copy the Schiefer lock screen to %1."
+msgstr "Der Schiefer-Sperrbildschirm kann nicht nach %1 kopiert werden."
+
+msgid "Cannot create %1."
+msgstr "%1 kann nicht angelegt werden."
+
+msgid "There is no colors.css from kde-gtk-config yet. The exact GTK colors are added at the next login."
+msgstr "Es gibt noch keine colors.css von kde-gtk-config. Die exakten GTK-Farben kommen beim nächsten Anmelden dazu."
+
+msgid "plasma-apply-colorscheme failed: %1"
+msgstr "plasma-apply-colorscheme fehlgeschlagen: %1"
+
+msgid "Plasma is not running. The desktop colors were not applied."
+msgstr "Plasma läuft nicht. Die Arbeitsflächenfarben wurden nicht übernommen."
+
+msgid "Login backdrop: 1 to 8 or #rrggbb, not %1"
+msgstr "Hintergrund der Anmeldung: 1 bis 8 oder #rrggbb, nicht %1"
+
+msgid "%1 has no desktop color %2"
+msgstr "%1 hat keine Arbeitsflächenfarbe %2"
+
+msgid "koeper.pgm is missing or broken"
+msgstr "koeper.pgm fehlt oder ist beschädigt"
+
+msgid "cannot encode the backdrop tile"
+msgstr "die Hintergrundkachel kann nicht erzeugt werden"
+
+msgid "the color scheme lacks a color"
+msgstr "dem Farbschema fehlt eine Farbe"
+
+msgid "No backdrop tile (%1). The login screen shows %2."
+msgstr "Keine Hintergrundkachel (%1). Die Anmeldung zeigt %2."
+
+msgid "Unknown palette %1"
+msgstr "Unbekannte Palette %1"
+
+msgid "The SDDM theme or the system palette %1 is not installed."
+msgstr "Das SDDM-Theme oder die Systempalette %1 ist nicht installiert."
+
+msgid "The login screen uses the new settings from the next time it starts."
+msgstr "Die Anmeldung zeigt die neuen Einstellungen ab ihrem nächsten Start."
+
+msgid "The boot screen uses the new palette after the next initramfs build (dracut, for example with the next kernel)."
+msgstr "Der Bootbildschirm zeigt die neue Palette nach dem nächsten Bau des initramfs (dracut, zum Beispiel mit dem nächsten Kernel)."
+
+msgid "The login screen settings were not changed."
+msgstr "Die Einstellungen der Anmeldung wurden nicht geändert."
+
+msgid "Palette:"
+msgstr "Palette:"
+
+msgid "No Schiefer color schemes are installed."
+msgstr "Es sind keine Schiefer-Farbschemata installiert."
+
+msgid "Sets the color scheme and the desktop colors of the pattern backdrop. The login and boot screens have their own palette on the Login page."
+msgstr "Setzt das Farbschema und die Arbeitsflächenfarben des Musterhintergrunds. Anmeldung und Bootbildschirm haben ihre eigene Palette auf der Seite Anmeldung."
+
+msgid "GTK:"
+msgstr "GTK:"
+
+msgid "Exact Motif edge and select colors"
+msgstr "Exakte Motif-Kanten- und Auswahlfarben"
+
+msgid "Off: GTK applications use a fixed approximation from the theme."
+msgstr "Aus: GTK-Programme nutzen eine feste Näherung aus dem Theme."
+
+msgid "Radio buttons:"
+msgstr "Optionsfelder:"
+
+msgid "Round as in CDE"
+msgstr "Rund wie in CDE"
+
+msgid "Sunken diamond as in Motif 1.2"
+msgstr "Versenkte Raute wie in Motif 1.2"
+
+msgid "Edges:"
+msgstr "Kanten:"
+
+msgid "1 pixel as in CDE"
+msgstr "1 Pixel wie in CDE"
+
+msgid "2 pixels as in Motif 1.2"
+msgstr "2 Pixel wie in Motif 1.2"
+
+msgid "Qt and GTK differ. Choosing a value sets both."
+msgstr "Qt und GTK sind verschieden eingestellt. Eine Auswahl setzt beide."
+
+msgid "Buttons, fields, lists and scroll bars in Qt and GTK applications."
+msgstr "Knöpfe, Felder, Listen und Rollbalken in Qt- und GTK-Programmen."
+
+msgid "Qt style:"
+msgstr "Qt-Stil:"
+
+msgid "Animated transitions"
+msgstr "Animierte Übergänge"
+
+msgid "Breeze animations in the widget style. Motif reacts instantly."
+msgstr "Breeze-Animationen im Bedienelemente-Stil. Motif reagiert sofort."
+
+msgid "Motif header bar"
+msgstr "Motif-Kopfleiste"
+
+msgid "For GTK applications that draw their own title bar."
+msgstr "Für GTK-Programme, die ihre Titelleiste selbst zeichnen."
+
+msgid "Backdrop:"
+msgstr "Hintergrund:"
+
+msgid "Schiefer pattern backdrop"
+msgstr "Schiefer-Musterhintergrund"
+
+msgid "Tiled pattern in the colors of the palette. Off: image wallpaper."
+msgstr "Gekacheltes Muster in den Farben der Palette. Aus: Bild als Hintergrund."
+
+msgid "Own pattern and color for each virtual desktop"
+msgstr "Eigenes Muster und eigene Farbe je virtueller Arbeitsfläche"
+
+msgid "As in CDE."
+msgstr "Wie in CDE."
+
+msgid "Crossfade when switching desktops"
+msgstr "Beim Wechsel der Arbeitsfläche überblenden"
+
+msgid "Off: the backdrop changes instantly."
+msgstr "Aus: der Hintergrund wechselt sofort."
+
+msgid "Mouse on the desktop:"
+msgstr "Maus auf der Arbeitsfläche:"
+
+msgid "Right click opens the application menu"
+msgstr "Rechtsklick öffnet das Programmmenü"
+
+msgid "Off: context menu."
+msgstr "Aus: Kontextmenü."
+
+msgid "Middle click shows the window list"
+msgstr "Mittelklick zeigt die Fensterliste"
+
+msgid "Off: paste."
+msgstr "Aus: Einfügen."
+
+msgid "Application menu:"
+msgstr "Programmmenü:"
+
+msgid "Menu with submenus (Kicker)"
+msgstr "Menü mit Untermenüs (Kicker)"
+
+msgid "Off: Kickoff."
+msgstr "Aus: Kickoff."
+
+msgid "There is no application launcher in the panels."
+msgstr "In den Leisten gibt es keinen Programmstarter."
+
+msgid "Needs a running Plasma session."
+msgstr "Braucht eine laufende Plasma-Sitzung."
+
+msgid "Colors:"
+msgstr "Farben:"
+
+msgid "Front panel color of the palette"
+msgstr "Frontpanel-Farbe der Palette"
+
+msgid "For the dock, its panels and drawers. Off: window color."
+msgstr "Für das Dock, seine Leisten und Schubladen. Aus: Fensterfarbe."
+
+msgid "Shape:"
+msgstr "Form:"
+
+msgid "Raised ledge along the bottom"
+msgstr "Erhabene Kante an der Unterseite"
+
+msgid "As on the CDE front panel, only under Schiefer widgets."
+msgstr "Wie am CDE-Frontpanel, nur unter Schiefer-Widgets."
+
+msgid "Tab height:"
+msgstr "Laschenhöhe:"
+
+msgctxt "unit after a number"
+msgid "pixels"
+msgstr "Pixel"
+
+msgid "How far the drawer tabs and the end piece buttons grow upward. What does not fit above the widget makes the tab taller downward."
+msgstr "Wie weit die Schubladen-Laschen und die Knöpfe der Endstücke nach oben wachsen. Was über dem Widget keinen Platz hat, macht die Lasche nach unten höher."
+
+msgid "Lock screen:"
+msgstr "Sperrbildschirm:"
+
+msgid "Schiefer lock screen"
+msgstr "Schiefer-Sperrbildschirm"
+
+msgid "Uses your own palette. Off: Plasma lock screen."
+msgstr "Nutzt deine eigene Palette. Aus: Plasma-Sperrbildschirm."
+
+msgid "For all users"
+msgstr "Für alle Benutzer"
+
+msgid "Login screen (SDDM) and boot screen (Plymouth). Applying these settings asks for the administrator password."
+msgstr "Anmeldung (SDDM) und Bootbildschirm (Plymouth). Beim Anwenden dieser Einstellungen wird das Administrator-Passwort abgefragt."
+
+msgid "Desktop color of the palette"
+msgstr "Arbeitsflächenfarbe der Palette"
+
+msgid "Desktop color %1"
+msgstr "Arbeitsflächenfarbe %1"
+
+msgid "Own color:"
+msgstr "Eigene Farbe:"
+
+msgid "Login screen backdrop"
+msgstr "Hintergrund der Anmeldung"
+
+msgid "The boot screen takes the palette at the next initramfs build (dracut). A background image chosen on the SDDM settings page stays until the backdrop is changed here."
+msgstr "Der Bootbildschirm übernimmt die Palette beim nächsten Bau des initramfs (dracut). Ein auf der SDDM-Einstellungsseite gewähltes Hintergrundbild bleibt, bis der Hintergrund hier geändert wird."
+
+msgid "Plasma is not running. Settings for the desktop, the panels and the backdrop cannot be read or changed."
+msgstr "Plasma läuft nicht. Einstellungen für Arbeitsfläche, Leisten und Hintergrund lassen sich nicht lesen oder ändern."
+
+msgid "Dismiss"
+msgstr "Ausblenden"
+
+msgid "Colors"
+msgstr "Farben"
+
+msgid "Controls"
+msgstr "Bedienelemente"
+
+msgid "Windows"
+msgstr "Fenster"
+
+msgid "Desktop"
+msgstr "Arbeitsfläche"
+
+msgid "Dock"
+msgstr "Dock"
+
+msgid "Login"
+msgstr "Anmeldung"
+
+msgid "Mixed or unknown state. Choosing a value sets it everywhere."
+msgstr "Gemischter oder unbekannter Zustand. Eine Auswahl setzt den Wert überall."
+
+msgid "Window frame:"
+msgstr "Fensterrahmen:"
+
+msgid "Double-click on the window menu button closes the window"
+msgstr "Doppelklick auf den Fenstermenüknopf schließt das Fenster"
+
+msgid "A single click then opens the menu after the double-click interval."
+msgstr "Ein einfacher Klick öffnet das Menü dann erst nach der Doppelklickzeit."
+
+msgid "Corners resize diagonally"
+msgstr "Ecken ziehen diagonal"
+
+msgid "The frame corners up to the notches act as Motif corner grips."
+msgstr "Die Rahmenecken bis zu den Kerben wirken als Motif-Eckgriffe."
+
+msgid "Window switcher:"
+msgstr "Fensterwechsler:"
+
+msgid "Alt+Tab in Motif style"
+msgstr "Alt+Tab im Motif-Stil"
+
+msgid "Narrow list with a raised frame."
+msgstr "Schmale Liste mit erhabenem Rahmen."
+
+msgid "Effects:"
+msgstr "Effekte:"
+
+msgid "KWin and Plasma animations"
+msgstr "Animationen von KWin und Plasma"
+
+msgid "Off sets the animation speed to instant."
+msgstr "Aus setzt die Animationsgeschwindigkeit auf sofort."
+
+msgid "Mouse cursor:"
+msgstr "Mauszeiger:"
+
+msgid "Schiefer cursors"
+msgstr "Schiefer-Mauszeiger"
+
+msgid "Off: Breeze cursors."
+msgstr "Aus: Breeze-Mauszeiger."

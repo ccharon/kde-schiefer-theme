@@ -1,0 +1,12 @@
+[Domain]
+Name=Schiefer
+Name[de]=Schiefer
+Icon=preferences-desktop-color
+
+[org.kde.schiefer.system.apply]
+Name=Change the Schiefer login screen
+Name[de]=Schiefer-Anmeldung ändern
+Description=Palette and backdrop of the login screen and the boot screen for all users
+Description[de]=Palette und Hintergrund der Anmeldung und des Bootbildschirms für alle Benutzer
+Policy=auth_admin
+Persistence=session

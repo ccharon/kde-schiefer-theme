@@ -158,7 +158,7 @@ void SchieferScheme::reload()
     // kdeglobals itself too (scheme changes without a D-Bus notification, for example kwriteconfig6 without --notify)
     const QString configDir = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
     m_files.addPath(configDir + QStringLiteral("/kdeglobals"));
-    // schieferrc edited by hand; schiefer-config notifies through m_dockWatcher, which also covers a new file
+    // schieferrc edited by hand; the settings module notifies through m_dockWatcher, which also covers a new file
     const QString rcFile = configDir + QStringLiteral("/schieferrc");
     if (QFile::exists(rcFile)) {
         m_files.addPath(rcFile);

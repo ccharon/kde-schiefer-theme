@@ -22,7 +22,7 @@ FILES=(
     wallpaper/plugin/CMakeLists.txt wallpaper/plugin/package wallpaper/plugin/shaders
     cursors/make_cursors.py
     kwin/tabbox
-    tools/schiefer-config tools/schiefer-gtk-colors.desktop
+    settings
     dock
     greeter
     plymouth
@@ -52,5 +52,5 @@ done
 # self-contained: dist/ can be copied to another machine and installed there
 cp "$ROOT/VERSION" "$DIST/"
 install -m 0755 "$ROOT/tools/install-overlay.sh" "$DIST/"
-echo "Tarball: $DIST/schiefer-$V.tar.xz ($(du -h "$DIST/schiefer-$V.tar.xz" | cut -f1))"
+echo "Tarball: $DIST/schiefer-$V.tar.xz ($(du -h --apparent-size "$DIST/schiefer-$V.tar.xz" | cut -f1))"
 echo "Ebuilds: $(cd "$DIST/overlay" && find . -name '*.ebuild' | sort | tr '\n' ' ')"

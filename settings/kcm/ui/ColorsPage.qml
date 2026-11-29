@@ -1,0 +1,54 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+import QtQuick
+import QtQuick.Controls as QQC2
+import QtQuick.Layouts
+import org.kde.kirigami as Kirigami
+import org.kde.kcmutils as KCM
+
+Kirigami.FormLayout {
+    Flow {
+        Kirigami.FormData.label: i18n("Palette:")
+        Layout.fillWidth: true
+        Layout.maximumWidth: Kirigami.Units.gridUnit * 29
+        spacing: Kirigami.Units.largeSpacing
+
+        QQC2.ButtonGroup { id: paletteGroup }
+
+        Repeater {
+            model: kcm.palettes
+            PaletteTile {
+                required property var modelData
+                scheme: modelData
+                checkable: true
+                checked: kcm.values.palette === modelData.id
+                QQC2.ButtonGroup.group: paletteGroup
+                onClicked: kcm.values.palette = modelData.id
+            }
+        }
+    }
+
+    QQC2.Label {
+        Layout.fillWidth: true
+        Layout.maximumWidth: Kirigami.Units.gridUnit * 26
+        visible: kcm.palettes.length === 0
+        text: i18n("No Schiefer color schemes are installed.")
+    }
+
+    QQC2.Label {
+        Layout.fillWidth: true
+        Layout.maximumWidth: Kirigami.Units.gridUnit * 26
+        text: i18n("Sets the color scheme and the desktop colors of the pattern backdrop. The login and boot screens have their own palette on the Login page.")
+        wrapMode: Text.Wrap
+        font: Kirigami.Theme.smallFont
+        opacity: 0.75
+    }
+
+    Item { Kirigami.FormData.isSection: true }
+
+    OptionCheck {
+        Kirigami.FormData.label: i18n("GTK:")
+        key: "gtkMotifColors"
+        text: i18n("Exact Motif edge and select colors")
+        description: i18n("Off: GTK applications use a fixed approximation from the theme.")
+    }
+}

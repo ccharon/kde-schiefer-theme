@@ -1,0 +1,11 @@
+{
+    "KPlugin": {
+        "Description": "Keeps the exact Motif colors in the GTK color files of the Schiefer theme",
+        "Description[de]": "Hält die exakten Motif-Farben in den GTK-Farbdateien des Schiefer-Designs",
+        "Name": "Schiefer GTK colors",
+        "Name[de]": "Schiefer-GTK-Farben"
+    },
+    "X-KDE-Kded-autoload": true,
+    "X-KDE-Kded-load-on-demand": false,
+    "X-KDE-Kded-phase": 1
+}

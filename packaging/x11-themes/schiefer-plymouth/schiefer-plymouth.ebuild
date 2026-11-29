@@ -45,7 +45,7 @@ pkg_postinst() {
 	elog "  plymouth-set-default-theme -R schiefer"
 	elog "The kernel command line needs \"splash\" (and usually \"quiet\")."
 	elog "Back to a previous theme, for example: plymouth-set-default-theme -R bgrt"
-	elog "Colors: the system palette (schiefer-config system-palette), after the next initramfs build"
+	elog "Colors: the system palette (System Settings > Colors & Themes > Schiefer > Login), after the next initramfs build"
 }
 
 pkg_postrm() {

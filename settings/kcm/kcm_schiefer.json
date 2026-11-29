@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Description": "Motif features, palettes and login screen of the Schiefer theme",
+        "Description[de]": "Motif-Merkmale, Paletten und Anmeldung des Schiefer-Designs",
+        "Icon": "preferences-desktop-theme-global",
+        "Name": "Schiefer",
+        "Name[de]": "Schiefer"
+    },
+    "X-KDE-Keywords": "Motif,CDE,Schiefer,Palette,Theme,Bevel,Dock,Front Panel,Lock Screen,SDDM",
+    "X-KDE-Keywords[de]": "Motif,CDE,Schiefer,Palette,Design,Kanten,Dock,Frontpanel,Sperrbildschirm,Anmeldung,SDDM",
+    "X-KDE-System-Settings-Parent-Category": "themes",
+    "X-KDE-Weight": 15
+}

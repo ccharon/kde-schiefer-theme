@@ -3,7 +3,8 @@
 A Motif/CDE look for KDE Plasma 6, derived from Breeze. Spacing and behavior stay as in Breeze; only the
 drawing changes: bevels as in CDE (light top left, dark bottom right; 1 px on controls, 2 px on window
 frames), sunken fields, raised buttons and a light slate blue palette. Every Motif feature that can
-reasonably be switched off has an option in `schiefer-config`; the default is the CDE behavior.
+reasonably be switched off has an option in **System Settings > Colors & Themes > Schiefer**; the default is
+the CDE behavior.
 
 The user interface is available in English and German. The boot screen is English only.
 
@@ -25,7 +26,7 @@ The user interface is available in English and German. The boot screen is Englis
 | `lookandfeel/` | global theme `Schiefer` including splash screen and logout dialog |
 | `plymouth/` | boot screen: Plymouth script theme with machine banner, systemd units as they start, progress bar and passphrase prompt; generator, dracut module, test tools |
 | `konsole/` | Konsole color schemes and profiles `Schiefer` and `Schiefer Broica` (black on the light text field of the palette, contrast-checked by `make_konsole.py`) and the Midnight Commander skin shared by both |
-| `tools/schiefer-config` | command line tool for options and palettes |
+| `settings/` | System Settings module `kcm_schiefer` for options, palettes and the login screen; kded module for the exact GTK colors; KAuth helper for the settings of all users; lock screen refresh at login |
 | `packaging/` | ebuild templates for `x11-themes/schiefer{,-kde,-themes,-dock,-backdrop,-plymouth}` |
 
 ## Installation (Gentoo)
@@ -40,8 +41,8 @@ emerge -av x11-themes/schiefer
 
 Then select **System Settings > Global Theme > Schiefer** with **Desktop and window layout**
 checked (this builds the dock, icon box and status tiles and replaces the existing panels),
-choose the GTK theme under **Application Style > GTK Theme**, and run `schiefer-config defaults`
-once per user. To rebuild only the panels later: **Add Panel > Schiefer Front Panel**, or
+choose the GTK theme under **Application Style > GTK Theme**, and press **Defaults** once in
+**Colors & Themes > Schiefer**. To rebuild only the panels later: **Add Panel > Schiefer Front Panel**, or
 `qdbus6 org.kde.plasmashell /PlasmaShell evaluateScript "$(cat /usr/share/schiefer/dock/layout.js)"`.
 
 | Package | Content |
@@ -51,7 +52,7 @@ once per user. To rebuild only the panels later: **Add Panel > Schiefer Front Pa
 | `schiefer-dock` | dock widgets |
 | `schiefer-backdrop` | backdrop plugin |
 | `schiefer-plymouth` | boot screen (Plymouth theme and dracut module) |
-| `schiefer` | global theme, lock screen, SDDM theme, `schiefer-config`; pulls in all of the above |
+| `schiefer` | global theme, lock screen, SDDM theme, settings module; pulls in all of the above |
 
 Each part comes with a USE flag of `x11-themes/schiefer`, all enabled by default: `backdrop`, `dock`,
 `kde` (schiefer-kde), `plymouth` and `themes`. To leave a part out, for example the boot screen and the dock:
@@ -68,56 +69,44 @@ rebuilds the initramfs with dracut. The kernel command line needs `splash`. The 
 
 Other distributions: each part builds with CMake or a Python generator; the ebuilds show the steps.
 
-## Configuration: `schiefer-config`
+## Configuration
 
-```bash
-schiefer-config                   # list options with state and default
-schiefer-config diamond on        # set an option; takes effect immediately where possible
-schiefer-config defaults          # all options to the Motif defaults
-schiefer-config palette basalt    # color scheme and desktop colors
-sudo schiefer-config system-palette broica   # login screen and boot screen for all users
-```
+**System Settings > Colors & Themes > Schiefer**, or `systemsettings kcm_schiefer [page]` with the page
+`colors`, `controls`, `windows`, `desktop`, `dock` or `login`. **Defaults** sets all options to the Motif
+defaults and leaves the palettes alone. Everything except the Login page section "For all users" affects only
+the current user. Options for the desktop, the panels and the backdrop need a running Plasma session.
 
-Except for `system-palette` the command affects only the calling user. German command names (`liste`, `standard`, `an`, `aus`,
-`raute`, ...) are accepted as well.
+| Page | Option | Type | Default | Effect | Stored in |
+|---|---|---|---|---|---|
+| Colors | Palette | choice | Schiefer | color scheme and desktop colors of the pattern backdrop | `kdeglobals [General] ColorScheme`, backdrop plugin |
+| Colors | Exact Motif colors | on/off | on | exact Motif edge and select colors in GTK, appended to `~/.config/gtk-{3,4}.0/colors.css` by the kded module `kded_schiefer` whenever kde-gtk-config rewrites the file | `schieferrc [GTK] MotifColors` |
+| Controls | Radio buttons | round/diamond | round | sunken diamond as in Motif 1.2 or round as in CDE (Qt and GTK) | `schieferrc [Style] RadioDiamond`, GTK overlay |
+| Controls | Edges | 1 px/2 px | 1 px | edges on buttons, fields, lists and scroll bars: 1 px as in CDE, 2 px as in Motif 1.2 (Qt and GTK) | `schieferrc [Style] ThinBevels`, GTK overlay |
+| Controls | Animated transitions | on/off | off | Breeze transitions in the Qt style | `schieferrc [Style] AnimationsEnabled` |
+| Controls | Motif header bar | on/off | on | header bar for GTK applications with client-side decorations | GTK overlay |
+| Windows | Double-click closes | on/off | on | double click on the window menu button closes the window; a single click opens the menu after the double-click interval | `schieferrc [Decoration] DoubleClickClose` |
+| Windows | Corner grips | on/off | on | frame corners up to the notches resize diagonally | `schieferrc [Decoration] MotifCorners` |
+| Windows | Window switcher | on/off | on | Alt+Tab in Motif style | `kwinrc [TabBox] LayoutName` |
+| Windows | KWin and Plasma animations | on/off | on | off sets the animation speed to instant | `kdeglobals [KDE] AnimationDurationFactor` |
+| Windows | Schiefer cursors | on/off | on | Schiefer cursors instead of Breeze | `kcminputrc [Mouse] cursorTheme` |
+| Desktop | Pattern backdrop | on/off | on | backdrop plugin instead of an image wallpaper | desktops |
+| Desktop | Per desktop | on/off | on | own pattern and color per virtual desktop | plugin `PerDesktop` |
+| Desktop | Crossfade | on/off | off | crossfade when switching desktops | plugin `Crossfade` |
+| Desktop | Right click | on/off | on | right click on the desktop opens the application menu | appletsrc `[ActionPlugins][0]` |
+| Desktop | Middle click | on/off | on | middle click on the desktop shows the window list | appletsrc `[ActionPlugins][0]` |
+| Desktop | Kicker | on/off | on | application menu with submenus (Kicker) instead of Kickoff | panel |
+| Dock | Front panel color | on/off | on | dock, its panels and drawers in the CDE front panel color of the palette | `schieferrc [Dock] FrontPanelColor` |
+| Dock | Ledge | on/off | on | raised ledge along the bottom of the dock, only under Schiefer widgets | `schieferrc [Dock] Ledge` |
+| Dock | Tab height | 0-16 px | 3 | how far the drawer tabs and end piece buttons grow upward; what does not fit above the widget makes the tab taller downward | `schieferrc [Dock] TabRaise` |
+| Login | Schiefer lock screen | on/off | on | copy of the Plasma shell with the Schiefer lock screen; follows the palette of the user | `~/.local/share/plasma/shells/` |
+| Login | System palette | choice | Schiefer | palette of the login screen and the boot screen for all users | `/etc/schiefer/palette` |
+| Login | Login backdrop | `1`-`8` or `#rrggbb` | `1` | twill backdrop of the login screen: desktop color of the system palette or a fixed color | `/etc/schiefer/backdrop` |
 
-| Option | Default | Effect | Stored in |
-|---|---|---|---|
-| `diamond` | off | radio buttons as a sunken diamond as in Motif 1.2 (Qt and GTK); off: round as in CDE | `schieferrc [Style] RadioDiamond`, GTK overlay |
-| `thin-bevels` | on | 1 px edges on buttons, fields, lists and scroll bars as in CDE (Qt and GTK); off: 2 px as in Motif 1.2 | `schieferrc [Style] ThinBevels`, GTK overlay |
-| `animations` | off | Breeze transitions in the Qt style | `schieferrc [Style] AnimationsEnabled` |
-| `plasma-animations` | on | KWin and Plasma animations | `kdeglobals [KDE] AnimationDurationFactor` |
-| `double-click-close` | on | double click on the window menu button closes the window; a single click opens the menu after the double-click interval | `schieferrc [Decoration] DoubleClickClose` |
-| `corner-grips` | on | frame corners up to the notches resize diagonally | `schieferrc [Decoration] MotifCorners` |
-| `headerbar` | on | Motif header bar for GTK applications with client-side decorations | GTK overlay |
-| `gtk-motif-colors` | on | exact Motif edge and select colors in GTK, appended to `~/.config/gtk-{3,4}.0/colors.css` by `palette` and at login (autostart `schiefer-gtk-colors.desktop`) | `schieferrc [GTK] MotifColors` |
-| `desktop-menu` | on | right click on the desktop opens the application menu | appletsrc `[ActionPlugins][0]` |
-| `window-list` | on | middle click on the desktop shows the window list | appletsrc `[ActionPlugins][0]` |
-| `window-switcher` | on | Alt+Tab in Motif style | `kwinrc [TabBox] LayoutName` |
-| `kicker` | on | application menu with submenus (Kicker) instead of Kickoff | panel |
-| `pattern-backdrop` | on | backdrop plugin instead of an image wallpaper | desktops |
-| `per-desktop` | on | own pattern and color per virtual desktop | plugin `PerDesktop` |
-| `crossfade` | off | crossfade when switching desktops | plugin `Crossfade` |
-| `cursor` | on | Schiefer cursors instead of Breeze | `kcminputrc [Mouse] cursorTheme` |
-| `lockscreen` | on | Schiefer lock screen | copy of the Plasma shell in `~/.local/share/plasma/shells/` |
-| `frontpanel-color` | on | dock, its panels and drawers in the CDE front panel color of the palette | `schieferrc [Dock] FrontPanelColor` |
-| `dock-ledge` | on | raised ledge along the bottom of the dock, only under Schiefer widgets | `schieferrc [Dock] Ledge` |
-| `tab-raise` | 3 | pixels (0-16) the drawer tabs and end piece buttons grow upward; what does not fit above the widget makes the tab taller downward | `schieferrc [Dock] TabRaise` |
-
-The system palette is stored in `/etc/schiefer/palette` (default `schiefer`). `system-palette` writes its
-colors into `/usr/share/sddm/themes/schiefer/theme.conf.user`; other keys there and a background image
-chosen in System Settings stay.
-
-`sudo schiefer-config system-backdrop <value>` sets the twill backdrop of the login screen. The value is
-stored in `/etc/schiefer/backdrop`; schiefer-config writes the tile to `/var/lib/schiefer/sddm-backdrop.png`.
-
-| Value | Default | Effect |
-|---|---|---|
-| `1`-`8` | `1` | desktop color of the system palette; follows `system-palette` |
-| `#rrggbb` | | this color for every system palette |
-
-`system-backdrop` replaces a background image chosen in System Settings. The boot screen takes the palette at the next initramfs build (dracut).
-The lock screen always follows the palette of the user.
+The two settings for all users ask for the administrator password (polkit action
+`org.kde.schiefer.system.apply`). They write the colors and the backdrop into
+`/usr/share/sddm/themes/schiefer/theme.conf.user` and the tile to `/var/lib/schiefer/sddm-backdrop.png`. Other
+keys in `theme.conf.user` stay. A background image chosen on the SDDM settings page stays until the backdrop is
+changed. The boot screen takes the system palette at the next initramfs build (dracut).
 
 The SDDM theme reads `/usr/share/sddm/themes/schiefer/theme.conf`, overridden by `theme.conf.user`:
 
@@ -141,6 +130,7 @@ plymouth/make_plymouth.py                  # boot screen images and script templ
 python3 konsole/make_konsole.py            # Konsole schemes and profiles; fails if a color pair is hard to read
 PLY_PREFIX=... plymouth/test-plymouth.sh out.png [boot|password|shutdown]   # see plymouth/README.md
 tools/make-dist.sh                         # release tarball and ebuilds in dist/
+QT_PLUGIN_PATH=settings/build/bin kcmshell6 kcm_schiefer   # settings module from the build directory
 ```
 
 `tools/screenshot.sh` documents its environment variables (`BR_WIDTH`, `BR_SCALE`, `BR_DATA_DIRS`,
@@ -156,8 +146,8 @@ Releases: set `VERSION`, run `tools/make-dist.sh`, attach `dist/schiefer-<versio
 - CSS cannot compute the Motif formula, so the GTK theme itself uses fixed fractions
   (`gtk/tools/retro_colors.py` reports the deviation per palette). `gtk-motif-colors` replaces them with the
   exact colors. kde-gtk-config rewrites `colors.css` on every color scheme change, so after a change in
-  System Settings the approximation applies until the next login or `schiefer-config palette`. GTK3
-  applications pick up the exact colors right away, GTK4 applications at their next start.
+  System Settings the kded module appends the exact colors again. GTK3 applications pick them up right away,
+  GTK4 applications at their next start.
   CSS cannot draw the notches of the KWin frame.
 - Firefox and Thunderbird draw their own toolbars and forms; they follow the colors but not the Motif edges.
 - The dock's system tray features rely on Plasma internals; see "Plasma internals used by the dock" in `UPSTREAM.md`.
