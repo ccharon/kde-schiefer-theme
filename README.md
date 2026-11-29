@@ -5,7 +5,7 @@ drawing changes: bevels as in CDE (light top left, dark bottom right; 1 px on co
 frames), sunken fields, raised buttons and a light slate blue palette. Every Motif feature that can
 reasonably be switched off has an option in `schiefer-config`; the default is the CDE behavior.
 
-The user interface is available in English and German.
+The user interface is available in English and German. The boot screen is English only.
 
 ## Parts
 

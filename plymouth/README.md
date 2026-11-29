@@ -3,7 +3,8 @@
 Plymouth script theme in the style of a workstation console. A raised banner shows the host name, system,
 kernel, machine, CPU and memory. Below it, every unit that systemd starts appears as a log line with the time
 since Plymouth started. A sunken bar at the bottom shows the boot progress. Passphrase prompts (for example
-for an encrypted ZFS pool) appear as a Motif text field below the last log line. At shutdown the lines read
+for an encrypted ZFS pool) appear as a centered Motif dialog with a padlock over the dimmed screen; Enter shows the OK button
+pressed for a moment, a rejected key shows a warning in the next dialog. The screen texts are English. At shutdown the lines read
 "stopping" and the bar is hidden.
 
 ## Files
@@ -12,12 +13,12 @@ for an encrypted ZFS pool) appear as a Motif text field below the last log line.
 |---|---|
 | `make_plymouth.py` | renders the glyph atlases (Noto Sans Mono, Noto Sans Bold; UI scale 1, 1.5, 2, 2.5 and 3), the emblem and the 1 px colors for every palette in `colors/` into `palettes/<palette>/`, and fills the glyph tables into `schiefer/schiefer.script.in` |
 | `schiefer.script.tmpl` | the Plymouth script; source of `schiefer.script.in` |
-| `render_emblem.qml` | renders the emblem of the login screens (`greeter/kit/Emblem.qml`) |
+| `render_icon.qml` | renders the emblem (`greeter/kit/Emblem.qml`) and the dialog pictograms lock and warning (`greeter/kit/Pictogram.qml`) |
 | `schiefer-plymouth-info` | writes `/var/lib/schiefer/plymouth/schiefer.script` from the template with the details of this machine, and copies the images of the system palette (`/etc/schiefer/palette`) to `/var/lib/schiefer/plymouth/images` |
 | `dracut/90schiefer-plymouth/` | runs `schiefer-plymouth-info` for the kernel being built and copies the script into the initramfs; active only while `schiefer` is the default Plymouth theme |
 | `build-test-plymouth.sh`, `test-plymouth.sh` | test tools, see below |
 
-Run `make_plymouth.py` after changing the template or a palette. Its output in `schiefer/` and `palettes/` is committed.
+Run `make_plymouth.py` after changing the template, a palette, `Emblem.qml` or `Pictogram.qml`. Its output in `schiefer/` and `palettes/` is committed.
 
 ## How it works
 
@@ -50,6 +51,8 @@ the graphics card nor the consoles. The status feed is the list of units active 
 plymouth/build-test-plymouth.sh ~/plytest          # once: Plymouth 22 with tracing and a fixed x11 renderer
 PLY_PREFIX=~/plytest plymouth/test-plymouth.sh out.png            # boot
 PLY_PREFIX=~/plytest plymouth/test-plymouth.sh out.png password   # passphrase prompt
+PLY_PREFIX=~/plytest plymouth/test-plymouth.sh out.png password-retry   # prompt after a rejected key
+PLY_PREFIX=~/plytest plymouth/test-plymouth.sh out.png password-enter   # OK button pressed
 PLY_PREFIX=~/plytest plymouth/test-plymouth.sh out.png shutdown
 BR_WIDTH=3840 BR_HEIGHT=2160 BR_MM=336 PLY_PREFIX=~/plytest plymouth/test-plymouth.sh out.png
 PLYMOUTH_FORCE_SCALE=2 BR_WIDTH=2560 BR_HEIGHT=1600 PLY_PREFIX=~/plytest plymouth/test-plymouth.sh out.png
