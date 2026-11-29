@@ -17,7 +17,6 @@ The user interface is available in English and German. The boot screen is Englis
 | `palettes/`, `colors/` | six palettes (Schiefer, Broica, Sandstein, Jade, Granit, Basalt) and the KDE color schemes generated from them; Broica is the CDE default palette, lightened, with menu bar and menus in its own color as in CDE |
 | `plasma/` | generator for the Plasma style `schiefer` |
 | `gtk/Schiefer/` | GTK 3/4 theme on top of Breeze GTK; optional parts are `opt-*.css`, listed in `options.txt` |
-| `make_theme.py` | generates the icon theme `schiefer` from breeze-icons |
 | `cursors/` | generator for the cursor theme `Schiefer` (vector versions of the X11 core cursors) |
 | `kwin/tabbox/` | window switcher (Alt+Tab) |
 | `wallpaper/` | tiled patterns, wallpaper package generator, `schiefer-wallpaper`, and the backdrop plugin `org.kde.schiefer.backdrop` with a pattern and color per virtual desktop |
@@ -27,7 +26,7 @@ The user interface is available in English and German. The boot screen is Englis
 | `plymouth/` | boot screen: Plymouth script theme with machine banner, systemd units as they start, progress bar and passphrase prompt; generator, dracut module, test tools |
 | `konsole/` | Konsole color schemes and profiles `Schiefer` and `Schiefer Broica` (black on the light text field of the palette, contrast-checked by `make_konsole.py`) and the Midnight Commander skin shared by both |
 | `tools/schiefer-config` | command line tool for options and palettes |
-| `packaging/` | ebuild templates for `x11-themes/schiefer{,-kde,-icons,-themes,-dock,-backdrop,-plymouth}` |
+| `packaging/` | ebuild templates for `x11-themes/schiefer{,-kde,-themes,-dock,-backdrop,-plymouth}` |
 
 ## Installation (Gentoo)
 
@@ -48,14 +47,13 @@ once per user. To rebuild only the panels later: **Add Panel > Schiefer Front Pa
 | Package | Content |
 |---|---|
 | `schiefer-kde` | window decoration and Qt style |
-| `schiefer-icons` | icons, generated from the installed breeze-icons at build time |
 | `schiefer-themes` | color schemes, Plasma style, GTK theme, cursors, window switcher, image wallpaper, `schiefer-wallpaper`, Konsole schemes and profiles, mc skin |
 | `schiefer-dock` | dock widgets |
 | `schiefer-backdrop` | backdrop plugin |
 | `schiefer-plymouth` | boot screen (Plymouth theme and dracut module) |
 | `schiefer` | global theme, lock screen, SDDM theme, `schiefer-config`; pulls in all of the above |
 
-Each part comes with a USE flag of `x11-themes/schiefer`, all enabled by default: `backdrop`, `dock`, `icons`,
+Each part comes with a USE flag of `x11-themes/schiefer`, all enabled by default: `backdrop`, `dock`,
 `kde` (schiefer-kde), `plymouth` and `themes`. To leave a part out, for example the boot screen and the dock:
 
 ```bash
@@ -172,5 +170,5 @@ Releases: set `VERSION`, run `tools/make-dist.sh`, attach `dist/schiefer-<versio
 ## License
 
 GPL-2.0-or-later, except the color formula (LGPL-2.1-or-later, Motif) and the files taken from Breeze and
-KDecoration, which keep their SPDX headers. Generated icons are LGPL-3 like breeze-icons. The glyph images of the boot screen are rendered from Noto Sans
+KDecoration, which keep their SPDX headers. The glyph images of the boot screen are rendered from Noto Sans
 and Noto Sans Mono (SIL Open Font License 1.1).

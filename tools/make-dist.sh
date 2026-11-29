@@ -11,7 +11,7 @@ V="$(tr -d '[:space:]' < "$ROOT/VERSION")"
 DIST="$ROOT/dist"
 
 FILES=(
-    VERSION README.md UPSTREAM.md LICENSE LICENSES make_theme.py dither.py
+    VERSION README.md UPSTREAM.md LICENSE LICENSES dither.py
     colors common palettes
     gtk/Schiefer
     kdecoration/CMakeLists.txt kdecoration/schiefer.json kdecoration/retrodecoration.cpp kdecoration/retrodecoration.h

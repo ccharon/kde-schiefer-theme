@@ -14,7 +14,7 @@ LICENSE="GPL-2+"
 SLOT="0"
 KEYWORDS="amd64 arm64"
 RESTRICT="test"
-IUSE="+backdrop +dock +icons +kde +plymouth +themes"
+IUSE="+backdrop +dock +kde +plymouth +themes"
 REQUIRED_USE="${PYTHON_REQUIRED_USE}"
 
 # schiefer-config calls kreadconfig6/kwriteconfig6, qdbus6 and plasma-apply-*
@@ -25,7 +25,6 @@ RDEPEND="
 	kde-plasma/plasma-workspace:6
 	backdrop? ( ~x11-themes/schiefer-backdrop-${PV} )
 	dock? ( ~x11-themes/schiefer-dock-${PV} )
-	icons? ( ~x11-themes/schiefer-icons-${PV} )
 	kde? ( ~x11-themes/schiefer-kde-${PV} )
 	plymouth? ( ~x11-themes/schiefer-plymouth-${PV} )
 	themes? ( ~x11-themes/schiefer-themes-${PV} )
@@ -69,7 +68,7 @@ src_install() {
 
 pkg_postinst() {
 	elog "Everything at once: System Settings > Global Theme > Schiefer"
-	elog "(sets colors, Plasma style, icons, application style, window decoration and wallpaper)."
+	elog "(sets colors, Plasma style, application style, window decoration and wallpaper)."
 	elog "Select the GTK theme separately: Application Style > GTK Theme > Schiefer"
 	elog
 	elog "Toggle single Motif features and switch palettes:"
