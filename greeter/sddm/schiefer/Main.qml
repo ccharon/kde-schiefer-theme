@@ -8,6 +8,7 @@
  */
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Window
 import "kit"
 import "kit/T.js" as T
 
@@ -106,10 +107,16 @@ Item {
         function onLoginSucceeded() { root.message = ""; }
     }
 
-    // pattern backdrop like the desktop (twill), tiled pixel-exact
+    // pattern backdrop like the desktop (twill): one tile texel is round(dpr) device pixels,
+    // as in the backdrop plugin; a plain Image.Tile would stretch it to the fractional dpr.
     Rectangle { anchors.fill: parent; color: config.backgroundColor || "#8fa3bf" }
     Image {
-        anchors.fill: parent
+        readonly property real dpr: Window.window?.devicePixelRatio ?? Screen.devicePixelRatio
+        readonly property real k: dpr / Math.max(1, Math.round(dpr))
+        width: parent.width * k
+        height: parent.height * k
+        scale: 1 / k
+        transformOrigin: Item.TopLeft
         source: config.background ? Qt.resolvedUrl(config.background) : ""
         onStatusChanged: if (status === Image.Error) console.warn("Schiefer: backdrop missing:", source)
         fillMode: Image.Tile

@@ -61,11 +61,7 @@ fi
 n="$(nproc 2>/dev/null || grep -c ^processor /proc/cpuinfo)"
 cpu="${cpu:-CPU}, $n CPUs"
 
-mem="$(awk '/^MemTotal:/ { printf "%.1f GiB", $2 / 1048576 }' /proc/meminfo)"
-
-lang=en
-loc="$( . /etc/locale.conf 2>/dev/null; echo "${LC_MESSAGES:-${LANG:-}}")"
-case "$loc" in de*) lang=de; mem="${mem/./,}" ;; esac
+mem="$(LC_ALL=C awk '/^MemTotal:/ { printf "%.1f GiB", $2 / 1048576 }' /proc/meminfo)"
 
 root="$(tr ' ' '\n' < /proc/cmdline | sed -n 's/^root=//p' | tail -n1)"
 if [ "${root#zfs}" != "$root" ] && command -v zpool >/dev/null; then
@@ -123,7 +119,6 @@ tmp="$(mktemp "$OUT.XXXXXX")" || exit 1
     printf 'cpu = "%s";\n' "$(printf %s "$cpu" | clean)"
     printf 'mem = "%s";\n' "$(printf %s "$mem" | clean)"
     printf 'root = "%s";\n' "$(printf %s "${root:-?}" | clean)"
-    printf 'lang = "%s";\n' "$lang"
     printf 'screen_mm = %d;\n' "$SCREEN_MM"
     printf 'palette = "%s";\n' "$PALETTE"
     cat "$PALETTES/$PALETTE/palette.script"

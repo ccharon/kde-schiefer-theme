@@ -3,9 +3,12 @@
 # as namespace root (bwrap) with a private /dev, /run and network, so neither the real Plymouth,
 # the graphics card nor the consoles are touched.
 #   PLY_PREFIX=<plymouth 22 build with --enable-tracing> plymouth/test-plymouth.sh out.png [scene]
-#   scenes: boot (default: units of this machine), password (ZFS passphrase prompt), shutdown
+#   scenes: boot (default: units of this machine), password (ZFS passphrase prompt),
+#           password-retry (the same prompt after a rejected key),
+#           password-enter (OK button pressed, as right after Enter), shutdown
 #   BR_WIDTH/BR_HEIGHT: screen size (default 1600x1000), BR_MM: its height in mm (default 0: scale by pixels)
 #   PALETTE: palette of the images (default: schiefer)
+#   PROMPT: password prompt (default: a ZFS one)
 # The distribution build of Plymouth works too but logs nothing; PLY_PREFIX=/usr for that.
 set -eu
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -15,6 +18,12 @@ T="$(mktemp -d)"; trap '[ -n "${KEEP:-}" ] && echo "$T" >&2 || rm -rf "$T"' EXIT
 TH="$T/themes/schiefer"; mkdir -p "$TH"
 "$HERE/schiefer-plymouth-info" --template "$HERE/schiefer/schiefer.script.in" --out "$TH/schiefer.script" \
     --screen-mm "${BR_MM:-0}" --palettes "$HERE/palettes" --palette "${PALETTE:-schiefer}"
+PROMPT="${PROMPT:-Enter passphrase for 'coyote':}"
+# no one types in the test, so the script starts as if this prompt had already been answered once
+[ "$SCENE" = password-retry ] && sed -i -e 's|^PwPrompt = "";|PwPrompt = "'"$PROMPT"'";|' \
+    -e 's|^PwAnswered = 0;|PwAnswered = 1;|' "$TH/schiefer.script"
+# Enter cannot be typed here; the scene shows the pressed button with a few bullets and keeps it
+[ "$SCENE" = password-enter ] && sed -i 's|^    ShowEntry("", l_bullets);|    ShowEntry("", 7); PressButton(); PressFrames = 100000;|' "$TH/schiefer.script"
 sed -e "s|^ImageDir=.*|ImageDir=$TH/images|" -e "s|^ScriptFile=.*|ScriptFile=$TH/schiefer.script|" \
     "$HERE/schiefer/schiefer.plymouth" > "$TH/schiefer.plymouth"
 MODE=boot; [ "$SCENE" = shutdown ] && MODE=shutdown
@@ -26,7 +35,7 @@ C="$P/bin/plymouth"
 n=0
 while read -r u; do
     "\$C" update --status="\$u"; sleep 0.04; n=\$((n + 1))
-    [ "$SCENE" = password ] && [ \$n = 14 ] && { "\$C" ask-for-password --prompt="Enter passphrase for 'coyote':" --command=true & sleep 1.5; break; }
+    case "$SCENE" in password*) [ \$n = 14 ] && { "\$C" ask-for-password --prompt="$PROMPT" --command=true & sleep 1.5; break; };; esac
     [ \$n = 20 ] && [ "$SCENE" = boot ] && "\$C" update-root-fs --new-root-dir=/sysroot
 done < "$T/units"
 FEED
