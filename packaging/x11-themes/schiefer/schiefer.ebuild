@@ -2,26 +2,35 @@
 # Distributed under the terms of the GNU General Public License v2
 EAPI=8
 
-PYTHON_COMPAT=( python3_{11..14} )
-inherit python-single-r1
+inherit cmake
 
-DESCRIPTION="Schiefer: global theme (splash, logout), lock screen, SDDM login, schiefer-config, meta package"
+DESCRIPTION="Schiefer: global theme (splash, logout), lock screen, SDDM login, settings module, meta package"
 SRC_URI="https://github.com/ccharon/kde-schiefer-theme/releases/download/v${PV}/schiefer-${PV}.tar.xz"
 HOMEPAGE="https://github.com/ccharon/kde-schiefer-theme"
 S="${WORKDIR}/schiefer-${PV}"
+CMAKE_USE_DIR="${S}/settings"
 
 LICENSE="GPL-2+"
 SLOT="0"
 KEYWORDS="amd64 arm64"
 RESTRICT="test"
 IUSE="+backdrop +dock +kde +plymouth +themes"
-REQUIRED_USE="${PYTHON_REQUIRED_USE}"
 
-# schiefer-config calls kreadconfig6/kwriteconfig6, qdbus6 and plasma-apply-*
-RDEPEND="
-	${PYTHON_DEPS}
-	dev-qt/qttools:6[qdbus]
+DEPEND="
+	dev-qt/qtbase:6=[dbus,gui]
+	dev-qt/qtdeclarative:6
+	kde-frameworks/kauth:6[policykit]
+	kde-frameworks/kcmutils:6
 	kde-frameworks/kconfig:6
+	kde-frameworks/kcoreaddons:6
+	kde-frameworks/kdbusaddons:6
+	kde-frameworks/ki18n:6
+"
+# The settings module runs plasma-apply-colorscheme/-cursortheme and gsettings, and its pages use Kirigami.
+RDEPEND="${DEPEND}
+	dev-libs/glib:2
+	kde-frameworks/kded:6
+	kde-frameworks/kirigami:6
 	kde-plasma/plasma-workspace:6
 	backdrop? ( ~x11-themes/schiefer-backdrop-${PV} )
 	dock? ( ~x11-themes/schiefer-dock-${PV} )
@@ -29,37 +38,42 @@ RDEPEND="
 	plymouth? ( ~x11-themes/schiefer-plymouth-${PV} )
 	themes? ( ~x11-themes/schiefer-themes-${PV} )
 "
+BDEPEND="
+	kde-frameworks/extra-cmake-modules:0
+	sys-devel/gettext
+"
 
 src_prepare() {
-	default
+	cmake_src_prepare
 	# The shared Motif kit is a symlink in the source tree; each package gets a copy
 	# because KPackage and SDDM only read inside their own directory.
 	local d
 	for d in lookandfeel/schiefer.desktop/contents greeter/sddm/schiefer greeter/lockscreen; do
-		rm "${d}/kit" || die
-		cp -r greeter/kit "${d}/kit" || die
+		rm "${S}/${d}/kit" || die
+		cp -r "${S}/greeter/kit" "${S}/${d}/kit" || die
 	done
 }
 
+src_configure() {
+	local mycmakeargs=(
+		-DKDE_INSTALL_USE_QT_SYS_PATHS=ON
+		-DKDE_INSTALL_LIBEXECDIR=libexec
+		-DBUILD_TESTING=OFF
+	)
+	cmake_src_configure
+}
+
 src_install() {
+	cmake_src_install
+
 	insinto /usr/share/plasma/look-and-feel
-	doins -r lookandfeel/schiefer.desktop
+	doins -r "${S}"/lookandfeel/schiefer.desktop
 
 	insinto /usr/share/sddm/themes
-	doins -r greeter/sddm/schiefer
+	doins -r "${S}"/greeter/sddm/schiefer
 
 	insinto /usr/share/schiefer
-	doins -r greeter/lockscreen
-
-	insinto /etc/xdg/plasma-workspace/env
-	doins greeter/schiefer-lockscreen.sh
-
-	python_doscript tools/schiefer-config
-	# Motif color formula, used by schiefer-config for the exact GTK colors
-	python_domodule common/schiefercolors.py
-	# appends the exact GTK colors after kde-gtk-config rewrote colors.css at login
-	insinto /etc/xdg/autostart
-	doins tools/schiefer-gtk-colors.desktop
+	doins -r "${S}"/greeter/lockscreen
 }
 
 pkg_postinst() {
@@ -67,14 +81,10 @@ pkg_postinst() {
 	elog "(sets colors, Plasma style, application style, window decoration and wallpaper)."
 	elog "Select the GTK theme separately: Application Style > GTK Theme > Schiefer"
 	elog
-	elog "Toggle single Motif features and switch palettes:"
-	elog "  schiefer-config list"
-	elog "  schiefer-config defaults        (all options to the Schiefer defaults, for example after the global theme)"
-	elog "  schiefer-config palette basalt  (palettes: schiefer, broica, sandstein, jade, granit, basalt)"
+	elog "Motif features, palettes, lock screen and login screen:"
+	elog "  System Settings > Colors & Themes > Schiefer"
+	elog "  (\"Defaults\" there sets all options to the Schiefer defaults, for example after the global theme)"
 	elog
-	elog "Lock screen (per user):    schiefer-config lockscreen on"
 	elog "Login (SDDM, all users):   System Settings > Login Screen (SDDM) > Schiefer"
 	elog "  or /etc/sddm.conf.d/...: [Theme] Current=schiefer"
-	elog "Palette of login and boot screen: sudo schiefer-config system-palette broica"
-	elog "Backdrop of the login screen:     sudo schiefer-config system-backdrop 3   (or '#7fa39a')"
 }

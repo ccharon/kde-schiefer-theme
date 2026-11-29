@@ -38,6 +38,6 @@ src_configure() {
 
 pkg_postinst() {
 	elog "Select it: right click on the desktop > Desktop and Wallpaper > Wallpaper type \"Schiefer Patterns\","
-	elog "or run: schiefer-config pattern-backdrop on"
+	elog "or turn on: System Settings > Colors & Themes > Schiefer > Desktop > Schiefer pattern backdrop"
 	elog "After installing or updating: systemctl --user restart plasma-plasmashell"
 }

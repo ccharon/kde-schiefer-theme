@@ -9,7 +9,7 @@
  *   title    96,114,158 (brightness 47 %): top mix(white, 0.54), bottom mix(black, 0.51)
  * The select color is exact in the medium Motif branch; deviations per palette: gtk/tools/retro_colors.py.
  * The colors themselves come from colors.css (kde-gtk-config) at runtime and follow the color scheme.
- * schiefer-config (option gtk-motif-colors) appends the exact retro_light/_dark/_select/_pressed/_title_*
+ * The Schiefer settings (option gtk-motif-colors) append the exact retro_light/_dark/_select/_pressed/_title_*
  * to colors.css; GTK loads that file at user priority, so those definitions replace the ones below.
  */
 

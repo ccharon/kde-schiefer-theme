@@ -1,4 +1,4 @@
-# Schiefer GTK options, read by schiefer-config.
+# Schiefer GTK options, read by the Schiefer settings module.
 # Columns separated by "|": name | file (in gtk-3.0/ and gtk-4.0/) | description | default (on|off)
 # gtk.css imports Breeze GTK, retro.css, then the option files in the order of this list.
 # The theme stays complete with any subset of options.

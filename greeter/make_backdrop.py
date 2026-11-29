@@ -4,7 +4,7 @@
    python3 greeter/make_backdrop.py '#8fa3bf' out.png [pattern]
    python3 greeter/make_backdrop.py --palettes   -> greeter/sddm/schiefer/backdrops/<palette>.png, koeper.pgm
 The splash screen tile is the one of the Schiefer palette (first desktop color). koeper.pgm holds the ramp
-level (0-5) per pixel; schiefer-config system-backdrop colors it without PIL."""
+level (0-5) per pixel; the settings module colors it for the login backdrop."""
 import os, sys
 from PIL import Image
 
@@ -40,7 +40,7 @@ def index_pgm(out, pattern="koeper"):
             f.write(" ".join(str(v) for v in lv[y * w:(y + 1) * w]) + "\n")
 
 def palettes():
-    """One tile per palette in the first desktop color, for the SDDM theme (schiefer-config system-palette)."""
+    """One tile per palette in the first desktop color, for the SDDM theme (system palette of the settings module)."""
     colors = os.path.join(HERE, "..", "colors")
     out = os.path.join(HERE, "sddm", "schiefer", "backdrops")
     os.makedirs(out, exist_ok=True)

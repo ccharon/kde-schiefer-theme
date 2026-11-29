@@ -35,7 +35,7 @@ src_compile() {
 }
 
 src_install() {
-	# palettes Schiefer, Broica, Sandstein, Jade, Granit, Basalt (switch with: schiefer-config palette <name>)
+	# palettes Schiefer, Broica, Sandstein, Jade, Granit, Basalt (switch in System Settings > Colors & Themes > Schiefer)
 	insinto /usr/share/color-schemes
 	doins colors/*.colors
 
