@@ -36,14 +36,12 @@ Item {
     readonly property string host: (config.hostName && config.hostName !== "") ? config.hostName : (sddm.hostName || sysHost)
     property string sysHost: ""
 
-    // operating system from KCoreAddons if present (SDDM must not fail without KDE modules)
-    property string osName: ""
+    // host name from KCoreAddons if present (SDDM must not fail without KDE modules)
     Component.onCompleted: {
         try {
             const u = Qt.createQmlObject('import org.kde.coreaddons as K; K.KUser {}', root);
-            osName = u.os || "";
             sysHost = u.host || "";
-        } catch (e) { osName = ""; }
+        } catch (e) {}
         Qt.callLater(() => askName(userModel.lastUser || (users.length === 1 ? users[0] : "")));
     }
 
@@ -146,7 +144,7 @@ Item {
                     Layout.topMargin: Math.round(pal.u * 0.5)
                     horizontalAlignment: Text.AlignHCenter
                     elide: Text.ElideRight
-                    text: T.t("Willkommen auf ", "Welcome to ") + root.host
+                    text: T.t("Willkommen auf Rechner ", "Welcome to ") + root.host
                     color: pal.fg
                     font.family: pal.font.family
                     font.pixelSize: Math.round(pal.u * 1.3)
@@ -157,7 +155,7 @@ Item {
                     horizontalAlignment: Text.AlignHCenter
                     elide: Text.ElideRight
                     visible: text !== ""
-                    text: config.subtitle || root.osName
+                    text: config.subtitle || ""
                     font: pal.font
                     color: pal.fg
                     opacity: 0.8
