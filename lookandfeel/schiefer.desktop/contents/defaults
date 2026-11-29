@@ -4,9 +4,6 @@ widgetStyle=Schiefer
 [kdeglobals][General]
 ColorScheme=Schiefer
 
-[kdeglobals][Icons]
-Theme=schiefer
-
 [plasmarc][Theme]
 name=schiefer
 
