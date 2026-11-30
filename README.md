@@ -25,7 +25,7 @@ The user interface is available in English and German. The boot screen is Englis
 | `greeter/` | SDDM login, lock screen, and the shared Motif QML kit used by splash and logout |
 | `lookandfeel/` | global theme `Schiefer` including splash screen and logout dialog |
 | `plymouth/` | boot screen: Plymouth script theme with machine banner, systemd units as they start, progress bar and passphrase prompt; generator, dracut module, test tools |
-| `konsole/` | Konsole color schemes and profiles `Schiefer` and `Schiefer Broica` (black on the light text field of the palette, contrast-checked by `make_konsole.py`) the Midnight Commander skin shared by both, and the same colors as kmscon palettes (`kmscon-*.conf`) |
+| `konsole/` | Konsole color schemes and profiles `Schiefer` and `Schiefer Broica` (black on the light text field of the palette, contrast-checked by `make_konsole.py`) the Midnight Commander skin shared by both, and kmscon palettes in the colors of the boot screen, one per palette (`kmscon/<palette>.conf`) |
 | `settings/` | System Settings module `kcm_schiefer` for options, palettes and the login screen; kded module for the exact GTK colors; KAuth helper for the settings of all users; lock screen refresh at login |
 | `packaging/` | ebuild templates for `x11-themes/schiefer{,-kde,-themes,-dock,-backdrop,-plymouth}` |
 

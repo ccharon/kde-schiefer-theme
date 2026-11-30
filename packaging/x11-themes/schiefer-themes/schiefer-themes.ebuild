@@ -67,10 +67,10 @@ src_install() {
 	doins konsole/Schiefer{,Broica}.{colorscheme,profile}
 	insinto /usr/share/mc/skins
 	newins konsole/mc-schiefer.ini schiefer.ini
-	# the same colors for kmscon; kmscon has no include, the user appends one to /etc/kmscon/kmscon.conf
+	# kmscon in the colors of the boot screen, one file per palette; kmscon has no include, the user
+	# appends one to /etc/kmscon/kmscon.conf
 	insinto /usr/share/schiefer/kmscon
-	newins konsole/kmscon-Schiefer.conf schiefer.conf
-	newins konsole/kmscon-SchieferBroica.conf broica.conf
+	doins konsole/kmscon/*.conf
 }
 
 pkg_postinst() {

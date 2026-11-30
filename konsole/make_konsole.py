@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Konsole color schemes and profiles "Schiefer" and "Schiefer Broica", a matching Midnight Commander skin,
-and the same colors as kmscon palettes for the text console.
+and kmscon palettes for the text console in the colors of the boot screen.
 
-   python3 konsole/make_konsole.py          -> <id>.colorscheme, <id>.profile, kmscon-<id>.conf per scheme;
-                                               checks mc-schiefer.ini
+   python3 konsole/make_konsole.py          -> <id>.colorscheme, <id>.profile per scheme; checks mc-schiefer.ini;
+                                               kmscon/<palette>.conf for every palette in colors/
 
 Black text on the light text field color of the palette, like a dtterm. Both schemes share the skin, which
 names only ANSI colors: light gray is the dialog and menu color of each palette. The script checks the WCAG
@@ -14,16 +14,27 @@ contrast of every color pair that matters, for each scheme, and fails if one is 
     black and white on cyan), for example when run as root without our skin
   - Midnight Commander with mc-schiefer.ini, which the profile selects through MC_SKIN, including the
     mcedit syntax colors on the dark editor background of that skin
+
+kmscon is not a dtterm but the console after the boot screen, so it takes the colors of the Plymouth
+theme of the same palette: the dark screen color as background and the light log text as foreground
+(plymouth/make_plymouth.py). The ANSI colors keep the hues of the Schiefer scheme and are lightened until
+they reach their contrast on that background. kmscon does not set MC_SKIN, so only the shell and mc's
+default skin are checked there.
 """
+import colorsys
 import configparser
 import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+sys.path.insert(0, os.path.join(ROOT, "common"))
+import schiefercolors as sc  # noqa: E402
 
 class Scheme:
-    def __init__(self, id, name, background, normal, intense):
+    def __init__(self, id, name, background, normal, intense, foreground=(0x00, 0x00, 0x00), dtterm=True):
         self.id, self.name, self.background, self.normal, self.intense = id, name, background, normal, intense
+        self.foreground, self.dtterm = foreground, dtterm
 
 
 SCHEMES = [
@@ -70,9 +81,8 @@ SCHEMES = [
         (0xff, 0xff, 0xff),   # 15 white
     ]),
 ]
-FOREGROUND = (0x00, 0x00, 0x00)
-# ANSI colors 0-7, their intense variants 8-15 and the background of the scheme being checked
-NORMAL = INTENSE = BACKGROUND = None
+# ANSI colors 0-7, their intense variants 8-15, background and foreground of the scheme being checked
+NORMAL = INTENSE = BACKGROUND = FOREGROUND = None
 
 FAINT_MIX = 0.45
 
@@ -123,13 +133,20 @@ KNOWN_WEAK = {
     "[core] markselect", "[error] errdhotnormal", "[error] errdtitle", "[filehighlight] special",
     "[menu] menuhot", "[popupmenu] menutitle", "[viewer] viewselected",
 }
+# kmscon: red must reach 4.5 as text on the dark background, which leaves white on red (error dialog)
+# and red on light gray (help) weak; yellow and light gray are both light
+KMSCON_KNOWN_WEAK = KNOWN_WEAK | {"[error] _default_", "[error] errdhotfocus", "[help] helpitalic"}
+known_weak = KNOWN_WEAK
+# kmscon: blue is pinned between the background and light gray, so mc's pairs on blue may fall this
+# little below Breeze
+breeze_margin = 0.0
 
 
 def check(label, fg, bg, need, ref=None):
     c = contrast(fg, bg)
     if ref is not None:
-        need = min(need, ref)
-    known = " ".join(label.split(" ")[:2]) in KNOWN_WEAK and ref is not None
+        need = min(need, ref - breeze_margin)
+    known = " ".join(label.split(" ")[:2]) in known_weak and ref is not None
     flag = "" if c >= need - 0.005 else ("   (known, see KNOWN_WEAK)" if known else "   <-- below %.2f" % need)
     print("  %-50s %5.2f%s%s" % (label, c, "" if ref is None else "  (Breeze %.2f)" % ref, flag))
     if c < need - 0.005 and not known:
@@ -173,13 +190,16 @@ def check_skin(path, need, editor_need, skip_sections=(), against_breeze=False):
 
 
 def check_scheme(scheme):
-    global NORMAL, INTENSE, BACKGROUND, core_bg
-    NORMAL, INTENSE, BACKGROUND = scheme.normal, scheme.intense, scheme.background
+    global NORMAL, INTENSE, BACKGROUND, FOREGROUND, core_bg, known_weak, breeze_margin
+    NORMAL, INTENSE, BACKGROUND, FOREGROUND = scheme.normal, scheme.intense, scheme.background, scheme.foreground
+    known_weak = KNOWN_WEAK if scheme.dtterm else KMSCON_KNOWN_WEAK
+    breeze_margin = 0.0 if scheme.dtterm else 0.1
     print(f"===== {scheme.name}")
     print("Shell: normal colors on the background (need 4.5)")
     for i in range(1, 7):
-        check(f"color {i}", NORMAL[i], BACKGROUND, 4.5)
-    check("color 8 (gray, comments)", INTENSE[0], BACKGROUND, 4.5)
+        # kmscon: blue sits halfway between the dark background and light gray, the text of mc's panels
+        check(f"color {i}", NORMAL[i], BACKGROUND, 4.5 if scheme.dtterm or i != 4 else 2.9)
+    check("color 8 (gray, comments)", INTENSE[0], BACKGROUND, 4.5 if scheme.dtterm else 4.0)
     check("foreground", FOREGROUND, BACKGROUND, 7)
     print("Shell: intense colors as bold text on the background (need 3.0)")
     for i in range(9, 15):
@@ -189,6 +209,8 @@ def check_scheme(scheme):
     core_bg = "blue"
     check_skin("/usr/share/mc/skins/default.ini", 3.0, 3.0,
                skip_sections=("editor", "diffviewer"), against_breeze=True)
+    if not scheme.dtterm:
+        return
 
     print("Midnight Commander, mc-schiefer.ini (need 4.5, editor syntax on black 3.5)")
     # mcedit syntax colors: normal colors stay dark for the light shell background, so they reach
@@ -204,6 +226,12 @@ def main():
     for scheme in SCHEMES:
         check_scheme(scheme)
         write_scheme(scheme)
+    os.makedirs(os.path.join(HERE, "kmscon"), exist_ok=True)
+    for fn in sorted(os.listdir(os.path.join(ROOT, "colors"))):
+        if fn.startswith("Schiefer") and fn.endswith(".colors"):
+            scheme = kmscon_scheme(fn)
+            check_scheme(scheme)
+            write_kmscon(scheme)
     if problems:
         print(f"\n{len(problems)} pair(s) below the target", file=sys.stderr)
         sys.exit(1)
@@ -221,9 +249,10 @@ def write_scheme(scheme):
         out += block(f"Color{i}", scheme.normal[i])
         out += block(f"Color{i}Faint", mix(scheme.normal[i], bg, FAINT_MIX))
         out += block(f"Color{i}Intense", scheme.intense[i])
-    out += block("Foreground", FOREGROUND)
-    out += block("ForegroundFaint", mix(FOREGROUND, bg, FAINT_MIX))
-    out += block("ForegroundIntense", FOREGROUND)
+    fg = scheme.foreground
+    out += block("Foreground", fg)
+    out += block("ForegroundFaint", mix(fg, bg, FAINT_MIX))
+    out += block("ForegroundIntense", fg)
     out += ("[General]\nAnchor=0.5,0.5\nBlur=false\nColorRandomization=false\n"
             f"Description={scheme.name}\nFillStyle=Tile\nOpacity=1\nWallpaper=\nWallpaperFlipType=NoFlip\n"
             "WallpaperOpacity=1\n")
@@ -237,28 +266,64 @@ def write_scheme(scheme):
                 "[General]\nEnvironment=TERM=xterm-256color,COLORTERM=truecolor,MC_SKIN=schiefer\n"
                 f"Name={scheme.name}\nParent=FALLBACK/\n\n"
                 "[Scrolling]\nScrollBarPosition=0\n")
-    write_kmscon(scheme)
 
+
+# ---------------------------------------------------------------- kmscon
 
 # kmscon (libtsm) draws bold text in colors 0-7 with 8-15, like Konsole, so the checks above hold there too
 KMSCON_NAMES = ["black", "red", "green", "yellow", "blue", "magenta", "cyan", "light-grey",
                 "dark-grey", "light-red", "light-green", "light-yellow", "light-blue", "light-magenta",
                 "light-cyan", "white"]
+SLATE = (20, 26, 41)            # as in make_plymouth.py
+GRAY = (0x55, 0x5b, 0x6b)      # hue of color 8 in the Schiefer scheme
+
+
+def plymouth_colors(roles):
+    """(screen, lit) of the boot screen: background and log text, the formulas of make_plymouth.py."""
+    screen = mix(roles["bg"], SLATE, 0.86)
+    lit = mix(mix(roles["bg"], (255, 255, 255), 0.8), roles["active"], 0.2)
+    return screen, lit
+
+
+def lighten(rgb, bg, need):
+    """The hue and saturation of rgb at the lowest HLS lightness that reaches the contrast need on bg."""
+    h, _, s = colorsys.rgb_to_hls(*(c / 255 for c in rgb))
+    lo, hi = 0.0, 1.0
+    for _ in range(30):
+        m = (lo + hi) / 2
+        c = tuple(round(v * 255) for v in colorsys.hls_to_rgb(h, m, s))
+        if contrast(c, bg) >= need + 0.01:
+            hi = m
+        else:
+            lo = m
+    return tuple(round(v * 255) for v in colorsys.hls_to_rgb(h, hi, s))
+
+
+def kmscon_scheme(fn):
+    """Dark scheme of one palette: Plymouth background and text, hues of the Schiefer scheme."""
+    short = (fn[len("Schiefer"):-len(".colors")] or "Schiefer").lower()
+    screen, lit = plymouth_colors(sc.login_roles(os.path.join(ROOT, "colors", fn)))
+    hues = SCHEMES[0].normal
+    blue = contrast(lit, screen) ** 0.5            # the same contrast to the background and to light gray
+    normal = ([(0, 0, 0)] + [lighten(hues[i], screen, blue if i == 4 else 4.5) for i in range(1, 7)]
+              + [lit])
+    intense = [lighten(GRAY, screen, 4.0)] + [lighten(hues[i], screen, 7.0) for i in range(1, 7)] + [(255, 255, 255)]
+    return Scheme(short, f"kmscon {short}", screen, normal, intense, foreground=lit, dtterm=False)
 
 
 def write_kmscon(scheme):
     """Lines for /etc/kmscon/kmscon.conf; kmscon has no include, so they are appended to that file."""
     def line(name, rgb):
         return f"palette-{name}={rgb[0]},{rgb[1]},{rgb[2]}\n"
-    out = (f"# {scheme.name} colors for kmscon. Generated by make_konsole.py.\n"
+    out = (f"# Schiefer colors for kmscon, palette {scheme.id}, like the boot screen. Generated by make_konsole.py.\n"
            "# Append to /etc/kmscon/kmscon.conf, then restart kmsconvt@ttyN.\n"
            "palette=custom\n")
     for i, name in enumerate(KMSCON_NAMES):
         out += line(name, color_of(scheme, i))
-    out += line("foreground", FOREGROUND)
+    out += line("foreground", scheme.foreground)
     out += line("background", scheme.background)
     out += "font-name=Noto Sans Mono\n"
-    with open(os.path.join(HERE, f"kmscon-{scheme.id}.conf"), "w") as f:
+    with open(os.path.join(HERE, "kmscon", f"{scheme.id}.conf"), "w") as f:
         f.write(out)
 
 
