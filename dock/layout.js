@@ -113,10 +113,15 @@ restore(box.addWidget("org.kde.schiefer.iconbox"));
 // hidden in the same panel and hosts the entries
 var tiles = new Panel;
 tiles.location = "right";
+// first thickness for one column; the tiles applet sets it to its grid (columns x tile) itself
 tiles.height = Math.round(gridUnit * 3.4);   // 61 px at an 18 px grid unit
 tiles.floating = false;
 tiles.alignment = "left";
-tiles.lengthMode = "fit";
+// "custom" as for the icon box: with "fit" the panel never gets shorter than its thickness,
+// and a grid of several columns is wider than one row of tiles is high
+tiles.lengthMode = "custom";
+tiles.maximumLength = screenGeometry(tiles.screen).height;
+tiles.minimumLength = 1;
 tiles.hiding = "dodgewindows";
 restore(tiles.addWidget("org.kde.plasma.systemtray"));
 restore(tiles.addWidget("org.kde.schiefer.tiles"));

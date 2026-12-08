@@ -13,17 +13,26 @@ msgstr "Systemabschnitt:"
 msgid "Hide the Plasma system tray in the same panel"
 msgstr "Plasma-Systemabschnitt im selben Panel ausblenden"
 
-msgid "Maximum tiles:"
-msgstr "Kacheln höchstens:"
+msgid "Tiles per row:"
+msgstr "Kacheln pro Zeile:"
 
-msgid "all active"
-msgstr "alle aktiven"
+msgid "Rows:"
+msgstr "Zeilen:"
+
+msgid "Tile size:"
+msgstr "Kachelgröße:"
+
+msgid "automatic"
+msgstr "automatisch"
+
+msgid "%1 px"
+msgstr "%1 px"
 
 msgid "Icon size (% of the tile):"
 msgstr "Symbolgröße (% der Kachel):"
 
-msgid "The tiles show the entries of a Plasma system tray, which must be in the same panel. Which entries appear as tiles and which in the list behind the arrow is set in its settings (right click on the arrow tile). If there are more active entries than tiles, the rest move to the top of the list."
-msgstr "Die Kacheln zeigen die Einträge eines Plasma-Systemabschnitts, der im selben Panel stecken muss. Welche Einträge als Kachel erscheinen und welche in der Liste hinter dem Pfeil, legt man in dessen Einstellungen fest (Rechtsklick auf die Pfeilkachel). Gibt es mehr aktive Einträge als Kacheln, rutschen die übrigen oben in die Liste."
+msgid "The tiles show the entries of a Plasma system tray, which must be in the same panel. Which entries appear as tiles and which in the list behind the arrow is set in its settings (right click on the arrow tile). The tiles fill the grid row by row. If there are more active entries than places, the arrow tile takes the last place and the rest move to the top of the list. With a panel to themselves the tiles set its thickness to fit the grid; in a shared panel they shrink to its thickness."
+msgstr "Die Kacheln zeigen die Einträge eines Plasma-Systemabschnitts, der im selben Panel stecken muss. Welche Einträge als Kachel erscheinen und welche in der Liste hinter dem Pfeil, legt man in dessen Einstellungen fest (Rechtsklick auf die Pfeilkachel). Die Kacheln füllen das Raster zeilenweise. Gibt es mehr aktive Einträge als Plätze, belegt die Pfeilkachel den letzten Platz und die übrigen rutschen oben in die Liste. Haben die Kacheln ein Panel für sich, passen sie dessen Dicke an das Raster an; in einem geteilten Panel werden sie so klein, dass sie hineinpassen."
 
 msgctxt "@title"
 msgid "General"

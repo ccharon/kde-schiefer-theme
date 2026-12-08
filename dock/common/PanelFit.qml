@@ -26,6 +26,8 @@ Item {
     property int excess: 0
     // the applet is the only visible one in its panel
     property bool alone: true
+    // measure() has seen the panel window at least once (borders and alone are known)
+    property bool measured: false
 
     readonly property int edgeL: (borders & KSvg.FrameSvg.LeftBorder) ? bevel : 0
     readonly property int edgeR: (borders & KSvg.FrameSvg.RightBorder) ? bevel : 0
@@ -72,6 +74,7 @@ Item {
             }
         }
         alone = others === 0;
+        measured = true;
         // Measure the padding only while the window follows the reported length freely. At
         // its minimum or maximum length (panel with a custom length) the difference also
         // contains empty space, and the reported length would run away

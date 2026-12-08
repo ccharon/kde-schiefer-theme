@@ -1,7 +1,10 @@
 /*
  * Schiefer status tiles: the Plasma system tray entries as square
- * Motif tiles like the Window Maker dockapps. Active entries get a tile,
- * the others sit in a list behind the arrow tile.
+ * Motif tiles like the Window Maker dockapps, in a grid of columns x rows
+ * (screen terms, filled row by row). Active entries get a tile, the others
+ * and those that do not fit sit in a list behind the arrow tile.
+ * With the panel to themselves the tiles keep their size and set the panel
+ * thickness to fit the grid; in a shared panel they fit into its thickness.
  * The Plasma system tray must be in the same panel; the bridge hides it.
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
@@ -33,21 +36,44 @@ PlasmoidItem {
     }
     readonly property bool alone: fit.alone
     readonly property int thickness: fit.thickness
-    readonly property int tile: Math.max(Kirigami.Units.iconSizes.small + 8, thickness - 2 * gap)
+
+    // ---------- grid ----------
+    // tiles in a row and rows, in screen terms: across a vertical panel lie the columns,
+    // across a horizontal one the rows; the other count runs along the panel
+    readonly property int acrossWanted: vertical ? Plasmoid.configuration.columns : Plasmoid.configuration.rows
+    readonly property int minTile: Kirigami.Units.iconSizes.small + 8
+    // default tile: what fits a panel of the thickness layout.js gives (3.4 grid units)
+    readonly property int tileWanted: Plasmoid.configuration.tileSize > 0 ? Plasmoid.configuration.tileSize
+                                    : Math.round(Kirigami.Units.gridUnit * 3.4) - fit.bevel - 2 * gap
+    // in a shared panel only as many tiles go across as fit its thickness at the minimum size
+    readonly property int acrossRoom: thickness - 2 * gap
+    readonly property int across: alone ? acrossWanted
+                                        : Math.max(1, Math.min(acrossWanted, Math.floor((acrossRoom + sp) / (minTile + sp))))
+    readonly property int tile: alone ? Math.max(minTile, tileWanted)
+                                      : Math.max(minTile, Math.floor((acrossRoom - (across - 1) * sp) / across))
+    // places as configured; when fewer fit across a shared panel, the grid grows along it
+    readonly property int capacity: Plasmoid.configuration.columns * Plasmoid.configuration.rows
+    readonly property int alongMax: Math.ceil(capacity / across)
+    readonly property int columns: vertical ? across : alongMax
+    readonly property int acrossLength: across * (tile + sp) - sp
     // offset of the tile group from the top left corner of the applet
     // along: from the panel start, or centered in its own space when other applets share the panel
     readonly property int offsetAlong: alone ? (vertical ? fit.innerY : fit.innerX)
                                              : Math.floor(((vertical ? height : width) - contentLength) / 2)
-    readonly property int offsetX: vertical ? fit.edgeL + Math.floor((thickness - tile) / 2) - fit.winPos.x : offsetAlong
-    readonly property int offsetY: vertical ? offsetAlong : fit.edgeT + Math.floor((thickness - tile) / 2) - fit.winPos.y
+    readonly property int offsetX: vertical ? fit.edgeL + Math.floor((thickness - acrossLength) / 2) - fit.winPos.x : offsetAlong
+    readonly property int offsetY: vertical ? offsetAlong : fit.edgeT + Math.floor((thickness - acrossLength) / 2) - fit.winPos.y
 
     readonly property int iconMargin: Math.round(tile * (1 - Plasmoid.configuration.iconScale / 100) / 2)
-    // at most maxTiles tiles (0 = all active); the rest goes into the list behind the arrow
-    readonly property int maxTiles: Plasmoid.configuration.maxTiles
-    readonly property int shownTiles: maxTiles > 0 ? Math.min(maxTiles, trayActive.count) : trayActive.count
+    // arrow tile: passive entries, no tray, or more active entries than grid places;
+    // it takes the last place, so a full grid shows one tile less
+    readonly property bool needMore: !tray.available || trayPassive.count > 0 || trayActive.count > capacity
+    readonly property int shownTiles: needMore ? Math.min(trayActive.count, capacity - 1) : trayActive.count
     readonly property int overflowCount: trayActive.count - shownTiles + trayPassive.count
-    readonly property int tileCount: shownTiles + (moreTile.visible ? 1 : 0)
-    readonly property int contentLength: Math.max(1, tileCount) * (tile + sp) - sp
+    readonly property int tileCount: shownTiles + (needMore ? 1 : 0)
+    // lines along the panel in use: rows of a vertical panel, columns of a horizontal one
+    readonly property int alongCount: vertical ? Math.max(1, Math.ceil(tileCount / columns))
+                                               : Math.max(1, Math.min(columns, tileCount))
+    readonly property int contentLength: alongCount * (tile + sp) - sp
     // wanted window length: edge, margin, tiles, margin, edge, minus the Plasma padding
     readonly property int length: alone ? fit.lengthFor(contentLength)
                                         : contentLength
@@ -69,6 +95,46 @@ PlasmoidItem {
     Layout.preferredWidth: vertical ? -1 : length
     Layout.minimumWidth: vertical ? -1 : length
     Layout.maximumWidth: vertical ? -1 : length
+
+    // ---------- panel size ----------
+    // With the panel to itself the applet sets the thickness to the grid: tiles across, margin
+    // and visible edges. A panel that fits its content never gets shorter than its thickness
+    // (panelview.cpp), so it switches to a custom length that follows the content instead,
+    // as layout.js sets up the icon box. Never while the user edits the panel.
+    readonly property int wantedThickness: acrossLength + 2 * gap + (vertical ? fit.edgeL + fit.edgeR : fit.edgeT + fit.edgeB)
+    function fitPanel() {
+        const w = root.Window.window;
+        if (!w || !fit.measured || !alone || w.thickness === undefined || w.userConfiguring) {
+            return;
+        }
+        // PanelView::LengthMode: 1 = FitContent, 2 = Custom
+        if (w.lengthMode === 1) {
+            w.maximumLength = vertical ? root.Screen.height : root.Screen.width;
+            w.minimumLength = 1;
+            w.lengthMode = 2;
+        }
+        if (w.thickness !== wantedThickness) {
+            w.thickness = wantedThickness;
+        }
+    }
+    Timer {
+        id: panelTimer
+        interval: 300
+        onTriggered: root.fitPanel()
+    }
+    onWantedThicknessChanged: panelTimer.restart()
+    onAloneChanged: panelTimer.restart()
+    Connections {
+        target: fit
+        function onMeasuredChanged() { panelTimer.restart(); }
+    }
+    Connections {
+        target: root.Window.window
+        ignoreUnknownSignals: true
+        function onUserConfiguringChanged() { panelTimer.restart(); }
+        function onThicknessChanged() { panelTimer.restart(); }
+        function onLengthModeChanged() { panelTimer.restart(); }
+    }
 
     TrayBridge {
         id: tray
@@ -110,9 +176,10 @@ PlasmoidItem {
         id: flow
         x: root.offsetX
         y: root.offsetY
-        width: root.vertical ? root.tile : root.contentLength
-        height: root.vertical ? root.contentLength : root.tile
-        flow: root.vertical ? Flow.TopToBottom : Flow.LeftToRight
+        // row by row in screen terms; the width holds exactly one row of the grid
+        width: root.columns * (root.tile + root.sp) - root.sp
+        height: root.vertical ? root.contentLength : root.acrossLength
+        flow: Flow.LeftToRight
         spacing: root.sp
 
         Repeater {
@@ -144,7 +211,7 @@ PlasmoidItem {
         // arrow tile: more entries
         Item {
             id: moreTile
-            visible: root.overflowCount > 0 || !tray.available
+            visible: root.needMore
             width: root.tile
             height: root.tile
             Bevel {

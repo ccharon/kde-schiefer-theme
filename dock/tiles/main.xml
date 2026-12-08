@@ -6,8 +6,13 @@
   <group name="General">
     <!-- hide the Plasma system tray in the same panel (it hosts the entries) -->
     <entry name="hideTray" type="Bool"><default>true</default></entry>
-    <!-- at most this many tiles; the rest goes into the list behind the arrow (0 = all active) -->
-    <entry name="maxTiles" type="Int"><default>0</default><min>0</min><max>30</max></entry>
+    <!-- tile grid in screen terms: tiles side by side in a row, and rows. Entries that do not
+         fit go into the list behind the arrow tile, which then takes the last grid place -->
+    <entry name="columns" type="Int"><default>8</default><min>1</min><max>30</max></entry>
+    <entry name="rows" type="Int"><default>1</default><min>1</min><max>30</max></entry>
+    <!-- tile edge in pixels while the tiles have their panel to themselves (0 = from the grid unit);
+         the applet sets the panel thickness to fit the grid -->
+    <entry name="tileSize" type="Int"><default>0</default><min>0</min><max>256</max></entry>
     <!-- image share of the tile in percent -->
     <entry name="iconScale" type="Int"><default>60</default><min>30</min><max>90</max></entry>
   </group>
