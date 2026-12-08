@@ -5,7 +5,7 @@ EAPI=8
 PYTHON_COMPAT=( python3_{11..14} )
 inherit python-any-r1
 
-DESCRIPTION="Schiefer: color schemes, Plasma style, GTK theme, cursors, window switcher, wallpaper, Konsole colors and mc skin in Motif/CDE style"
+DESCRIPTION="Schiefer: color schemes, Plasma style, GTK theme, cursors, window switcher, wallpaper, Konsole colors, mc skin and kmscon palettes in Motif/CDE style"
 SRC_URI="https://github.com/ccharon/kde-schiefer-theme/releases/download/v${PV}/schiefer-${PV}.tar.xz"
 HOMEPAGE="https://github.com/ccharon/kde-schiefer-theme"
 S="${WORKDIR}/schiefer-${PV}"

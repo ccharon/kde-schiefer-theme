@@ -48,7 +48,7 @@ choose the GTK theme under **Application Style > GTK Theme**, and press **Defaul
 | Package | Content |
 |---|---|
 | `schiefer-kde` | window decoration and Qt style |
-| `schiefer-themes` | color schemes, Plasma style, GTK theme, cursors, window switcher, image wallpaper, `schiefer-wallpaper`, Konsole schemes and profiles, mc skin |
+| `schiefer-themes` | color schemes, Plasma style, GTK theme, cursors, window switcher, image wallpaper, `schiefer-wallpaper`, Konsole schemes and profiles, mc skin, kmscon palettes |
 | `schiefer-dock` | dock widgets |
 | `schiefer-backdrop` | backdrop plugin |
 | `schiefer-plymouth` | boot screen (Plymouth theme and dracut module) |

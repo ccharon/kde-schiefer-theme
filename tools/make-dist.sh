@@ -19,7 +19,7 @@ FILES=(
     lookandfeel
     plasma/make_plasma_theme.py
     wallpaper/apply.sh wallpaper/make_wallpaper_package.py wallpaper/tiles
-    wallpaper/plugin/CMakeLists.txt wallpaper/plugin/package wallpaper/plugin/shaders
+    wallpaper/plugin/CMakeLists.txt wallpaper/plugin/package wallpaper/plugin/shaders wallpaper/plugin/po
     cursors/make_cursors.py
     kwin/tabbox
     settings
@@ -40,7 +40,7 @@ mkdir -p "$DIST/overlay/metadata" "$DIST/overlay/profiles"
 printf 'masters = gentoo\nthin-manifests = true\n' > "$DIST/overlay/metadata/layout.conf"
 echo schiefer-dist > "$DIST/overlay/profiles/repo_name"
 tar -C "$ROOT" --transform "s,^,schiefer-$V/,SH" \
-    --exclude=build --exclude=.upstream-base --exclude=__pycache__ --exclude='preview*.png' --exclude=comparison.png --exclude=test --exclude=render.sh \
+    --exclude=build --exclude=.upstream-base --exclude=__pycache__ --exclude='kstyle/preview*.png' --exclude=comparison.png --exclude=test --exclude=render.sh \
     --sort=name --owner=0 --group=0 --numeric-owner \
     -cJf "$DIST/schiefer-$V.tar.xz" "${FILES[@]}"
 
