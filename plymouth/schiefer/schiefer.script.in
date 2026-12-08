@@ -478,9 +478,9 @@ DlgCols = 58;
 if (DlgCols > COLS) DlgCols = COLS;
 DlgPwTextW = DlgCols * CharW - 2 * U - LockImg.GetWidth();     # body width beside the lock
 
-# centered Motif dialog over the dimmed log; l_password shows the lock instead of the emblem,
-# l_error: "" or a warning below the field
-fun ShowDialog(l_title, l_body, l_password, l_label, l_error) {
+# centered Motif dialog over the dimmed log; l_more: "" or a second paragraph on a new line;
+# l_password shows the lock instead of the emblem; l_error: "" or a warning below the field
+fun ShowDialog(l_title, l_body, l_more, l_password, l_label, l_error) {
     l_w = DlgCols * CharW + 4 * U;
     l_x = X0 + Math.Int((W - l_w) / 2);
     l_titleH = LineH + U;
@@ -488,6 +488,15 @@ fun ShowDialog(l_title, l_body, l_password, l_label, l_error) {
     if (l_password) l_icon = LockImg;
     l_textX = l_x + 2 * U + l_icon.GetWidth() + 2 * U;
     l_body = Wrap(FDark, l_body, l_x + l_w - 2 * U - l_textX);
+    if (l_more != "") {
+        l_more = Wrap(FDark, l_more, l_x + l_w - 2 * U - l_textX);
+        l_i = 0;
+        while (l_i < l_more.n) {
+            l_body.line[l_body.n] = l_more.line[l_i];
+            l_body.n = l_body.n + 1;
+            l_i = l_i + 1;
+        }
+    }
     l_bodyH = l_body.n * LineH;
     if (l_bodyH < l_icon.GetHeight()) l_bodyH = l_icon.GetHeight();
 
@@ -670,9 +679,13 @@ fun OnPassword(l_prompt, l_bullets) {
         l_err = "";
         if (l_failed) l_err = T.invalid;
         l_body = T.dlgBody;
+        l_more = "";
         l_name = DiskName(l_prompt);
-        if (l_name != "") l_body = Fit(FDark, l_name, DlgPwTextW) + " " + T.dlgLocked + " " + T.dlgBody;
-        ShowDialog(T.dlgTitle, l_body, 1, T.password, l_err);
+        if (l_name != "") {
+            l_body = Fit(FDark, l_name, DlgPwTextW) + " " + T.dlgLocked;
+            l_more = T.dlgBody;
+        }
+        ShowDialog(T.dlgTitle, l_body, l_more, 1, T.password, l_err);
     }
     ShowEntry("", l_bullets);
 }
@@ -680,7 +693,7 @@ Plymouth.SetDisplayPasswordFunction(OnPassword);
 
 fun OnQuestion(l_prompt, l_entry) {
     if (PressFrames > 0) ClosePrompt();
-    if (!PromptActive) ShowDialog(T.question, l_prompt, 0, T.answer, "");
+    if (!PromptActive) ShowDialog(T.question, l_prompt, "", 0, T.answer, "");
     ShowEntry(l_entry, 0);
 }
 Plymouth.SetDisplayQuestionFunction(OnQuestion);
