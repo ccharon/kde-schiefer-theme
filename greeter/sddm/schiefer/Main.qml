@@ -1,8 +1,9 @@
 /*
  * Schiefer login (SDDM) after the CDE login (dtlogin): pattern backdrop, dialog with the
  * greeting, one field that first asks for the user name and then for the password, a picture
- * panel with the emblem on the right. The name field starts with the last logged-in user
- * (SDDM RememberLastUser) or the only user; "Start Over" empties it.
+ * panel with the emblem on the left that shows the user picture once the name is known.
+ * The name field starts with the last logged-in user (SDDM RememberLastUser) or the only
+ * user; "Start Over" empties it.
  * Options: session, keyboard layout, sleep, restart, shut down.
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
@@ -11,6 +12,7 @@ import QtQuick.Layouts
 import QtQuick.Window
 import "kit"
 import "kit/T.js" as T
+import "backdrops/twill.js" as Twill
 
 Item {
     id: root
@@ -46,17 +48,43 @@ Item {
     }
 
 
-    // collect user and session names
+    // collect user names, full names and pictures; added in one batch, since directories with
+    // enumeration can list thousands of users
     property var users: []
+    property var userInfo: Object.create(null)
+    property var pendingUsers: []
     Instantiator {
         model: userModel
         delegate: QtObject {
             required property int index
             required property string name
+            required property string realName
+            required property string homeDir
+            required property string icon
             Component.onCompleted: {
-                const u = root.users.slice(); u[index] = name; root.users = u.filter(x => x !== undefined);
+                root.pendingUsers.push({ index: index, name: name, realName: realName,
+                                         icon: root.ownPicture(icon, homeDir) ? icon : "" });
+                Qt.callLater(root.addPendingUsers);
             }
         }
+    }
+    function addPendingUsers() {
+        const u = users.slice();
+        const info = Object.assign(Object.create(null), userInfo);
+        for (const p of pendingUsers) {
+            u[p.index] = p.name;
+            info[p.name] = { realName: p.realName, icon: p.icon };
+        }
+        pendingUsers = [];
+        users = u.filter(x => x !== undefined);
+        userInfo = info;
+    }
+    readonly property var currentInfo: userInfo[userName] ?? ({ realName: "", icon: "" })
+    // SDDM falls back to the generic face <dir>/.face.icon; only ~/.face.icon may carry that file name
+    function ownPicture(icon, homeDir) {
+        if (!icon) return false;
+        const path = icon.replace(/^file:\/\//, "");
+        return !path.endsWith("/.face.icon") || path === homeDir + "/.face.icon" || path === homeDir.replace(/\/+$/, "") + "/.face.icon";
     }
     property var sessions: []
     Instantiator {
@@ -106,18 +134,45 @@ Item {
         function onInformationMessage(msg) { root.message = msg; }
     }
 
+    // An empty or missing background file gives twill in backgroundColor. The SDDM settings page deletes the
+    // previous image when it sets or clears one, even the tile of the Schiefer settings outside the theme.
+    // Built as XPM text: a Canvas resamples at fractional scales.
+    readonly property color backdropColor: {
+        // Qt.color throws on a hand-edited value it cannot parse.
+        try { return Qt.color(config.backgroundColor || "#8fa3bf"); } catch (e) { return "#8fa3bf"; }
+    }
+    function twillUrl() {
+        const c = root.backdropColor;
+        const levels = Twill.ramp8(Math.round(c.r * 255), Math.round(c.g * 255), Math.round(c.b * 255));
+        const lines = [Twill.width + " " + Twill.height + " 6 1"];
+        for (let lv = 0; lv < 6; ++lv) {
+            lines.push(lv + " c #" + levels[lv].map(v => v.toString(16).padStart(2, "0")).join(""));
+        }
+        for (let y = 0; y < Twill.height; ++y) {
+            lines.push(Twill.levels.substr(y * Twill.width, Twill.width));
+        }
+        const xpm = "/* XPM */\nstatic char *twill[] = {\n\"" + lines.join("\",\n\"") + "\"\n};\n";
+        return "data:image/x-xpixmap," + encodeURIComponent(xpm);
+    }
+
     // pattern backdrop like the desktop (twill): one tile texel is round(dpr) device pixels,
     // as in the backdrop plugin; a plain Image.Tile would stretch it to the fractional dpr.
-    Rectangle { anchors.fill: parent; color: config.backgroundColor || "#8fa3bf" }
+    Rectangle { anchors.fill: parent; color: root.backdropColor }
     Image {
+        id: backdrop
         readonly property real dpr: Window.window?.devicePixelRatio ?? Screen.devicePixelRatio
         readonly property real k: dpr / Math.max(1, Math.round(dpr))
+        readonly property url wanted: config.background ? Qt.resolvedUrl(config.background) : ""
+        property bool missing: false
         width: parent.width * k
         height: parent.height * k
         scale: 1 / k
         transformOrigin: Item.TopLeft
-        source: config.background ? Qt.resolvedUrl(config.background) : ""
-        onStatusChanged: if (status === Image.Error) console.warn("Schiefer: backdrop missing:", source)
+        source: missing || wanted.toString() === "" ? root.twillUrl() : wanted
+        onStatusChanged: if (status === Image.Error && !missing) {
+            console.warn("Schiefer: backdrop missing, drawing twill instead:", wanted);
+            missing = true;
+        }
         fillMode: Image.Tile
         smooth: false
         visible: status === Image.Ready
@@ -131,6 +186,17 @@ Item {
 
         RowLayout {
             spacing: Math.round(pal.u * 0.5)
+
+            Logo {
+                pal: pal
+                image: config.logo || ""
+                face: root.stage !== "user" ? root.currentInfo.icon : ""
+                caption: root.stage === "user" ? ""
+                         : (root.currentInfo.realName && root.currentInfo.realName !== root.userName
+                            ? root.currentInfo.realName + " (" + root.userName + ")" : root.userName)
+                Layout.fillHeight: true
+                Layout.preferredWidth: 14 * pal.u
+            }
 
             ColumnLayout {
                 id: body
@@ -221,12 +287,6 @@ Item {
                 }
             }
 
-            Logo {
-                pal: pal
-                image: config.logo || ""
-                Layout.fillHeight: true
-                Layout.preferredWidth: 14 * pal.u
-            }
         }
     }
 

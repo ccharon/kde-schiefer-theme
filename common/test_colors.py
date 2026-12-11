@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Checks that schiefercolors.h (C++) and schiefercolors.py produce the same Motif colors.
+"""Checks that schiefercolors.py, schiefercolors.h (C++) and the JS copies produce the same colors:
+the Motif colors (greeter/kit/Motif.js) and the backdrop ramp (Palette.js of the backdrop plugin and
+backdrops/twill.js of the SDDM theme). Also fails if common/make_tables.py has not been run.
 
     python3 common/test_colors.py [count]      (default: 300 colors including edge cases)
 
-Builds a small Qt program in a throwaway directory (needs g++ and pkg-config Qt6Gui).
+Builds a small Qt program in a throwaway directory (needs g++ and pkg-config Qt6Gui) and runs the
+JS files in node.
 """
+import json
 import os
 import random
 import subprocess
@@ -39,11 +43,62 @@ int main()
     while (std::scanf("%d %d %d", &r, &g, &b) == 3) {
         const auto m = SchieferColors::motifColors(QColor(r, g, b));
         const char *model = m.model == SchieferColors::Model::Dark ? "dark" : m.model == SchieferColors::Model::Light ? "light" : "medium";
-        std::printf("%s %s %s %s %s\n", qPrintable(m.foreground.name()), qPrintable(m.topShadow.name()),
+        std::printf("%s %s %s %s %s", qPrintable(m.foreground.name()), qPrintable(m.topShadow.name()),
                     qPrintable(m.bottomShadow.name()), qPrintable(m.select.name()), model);
+        for (const QColor &c : SchieferColors::ramp(QColor(r, g, b))) {
+            std::printf(" %s", qPrintable(c.name()));
+        }
+        std::printf("\n");
     }
 }
 """
+
+
+ROOT = os.path.dirname(HERE)
+JS_FILES = {
+    "motif": "greeter/kit/Motif.js",
+    "palette": "wallpaper/plugin/package/contents/ui/Palette.js",
+    "twill": "greeter/sddm/schiefer/backdrops/twill.js",
+}
+
+# QML JS libraries as plain scripts: without the .pragma line, the const/function names land in the context.
+NODE = r"""
+const fs = require("fs"), vm = require("vm");
+const [files, cols] = JSON.parse(fs.readFileSync(0, "utf8"));
+const lib = p => {
+    const ctx = vm.createContext({ Qt: {} });
+    vm.runInContext(fs.readFileSync(p, "utf8").replace(/^\.pragma.*$/m, ""), ctx);
+    return ctx;
+};
+const motif = lib(files.motif), palette = lib(files.palette), twill = lib(files.twill);
+const res = cols.map(([r, g, b]) => {
+    const m = vm.runInContext(`colors8(${r}, ${g}, ${b})`, motif);
+    return { motif: [m.fg, m.top, m.bottom, m.select],
+             palette: vm.runInContext(`ramp8(${r}, ${g}, ${b})`, palette),
+             twill: vm.runInContext(`ramp8(${r}, ${g}, ${b})`, twill) };
+});
+process.stdout.write(JSON.stringify(res));
+"""
+
+
+def check_js(cols):
+    """Number of colors where a JS file differs from Python."""
+    files = {k: os.path.join(ROOT, v) for k, v in JS_FILES.items()}
+    try:
+        out = subprocess.run(["node", "-e", NODE], input=json.dumps([files, cols]), capture_output=True,
+                             text=True, check=True).stdout
+    except FileNotFoundError:
+        sys.exit("needs node for the JS files")
+    bad = 0
+    for c, res in zip(cols, json.loads(out)):
+        m = sc.motif_colors(c)
+        want = {"motif": [list(m[k]) for k in ("fg", "top", "bottom", "select")],
+                "palette": [list(v) for v in sc.ramp(c)], "twill": [list(v) for v in sc.ramp(c)]}
+        for key, value in want.items():
+            if res[key] != value:
+                bad += 1
+                print("JS MISMATCH", JS_FILES[key], c, "py:", value, "js:", res[key])
+    return bad
 
 
 def samples(n):
@@ -54,6 +109,8 @@ def samples(n):
     # gray levels across all branches and around the thresholds (20 %, 70 %, 93 %)
     cols += [(v, v, v) for v in range(0, 256, 5)]
     cols += [(v, v, v) for v in (50, 51, 52, 178, 179, 180, 237, 238, 239)]
+    # backdrop ramp edges: the top level hits 255, the bottom level hits 0 per channel
+    cols += [(219, 220, 222), (220, 221, 223), (218, 219, 221), (20, 23, 27), (19, 22, 26), (21, 24, 28)]
     while len(cols) < n:
         cols.append(tuple(rnd.randrange(256) for _ in range(3)))
     return cols
@@ -70,6 +127,7 @@ RADIO = [
 def main():
     n = int(sys.argv[1]) if len(sys.argv) > 1 else 300
     cols = samples(n)
+    bad = subprocess.run([sys.executable, os.path.join(HERE, "make_tables.py"), "--check"]).returncode
     with tempfile.TemporaryDirectory() as tmp:
         src = os.path.join(tmp, "t.cpp")
         exe = os.path.join(tmp, "t")
@@ -81,7 +139,6 @@ def main():
         inp = "%d\n" % len(RADIO) + "".join("%d %d %d %d %d %d\n" % (h + b) for h, b, _ in RADIO)
         inp += "".join("%d %d %d\n" % c for c in cols)
         out = subprocess.run([exe], input=inp, capture_output=True, text=True, check=True).stdout.split("\n")
-    bad = 0
     for (h, b, want), line in zip(RADIO, out):
         fill, ratio = line.split()
         if (want and fill != want) or float(ratio) < 1.5:
@@ -91,13 +148,15 @@ def main():
     models = {}
     for c, line in zip(cols, out):
         m = sc.motif_colors(c)
-        py = " ".join([sc.hexcolor(m[k]) for k in ("fg", "top", "bottom", "select")] + [m["model"]])
+        py = " ".join([sc.hexcolor(m[k]) for k in ("fg", "top", "bottom", "select")] + [m["model"]]
+                      + [sc.hexcolor(v) for v in sc.ramp(c)])
         models[m["model"]] = models.get(m["model"], 0) + 1
         if py != line.strip():
             bad += 1
             print("MISMATCH", c, "py:", py, "c++:", line)
+    bad += check_js(cols)
     print(f"{len(cols)} colors checked ({', '.join(f'{k}: {v}' for k, v in sorted(models.items()))}), "
-          f"{bad} mismatches")
+          f"C++ and JS, {bad} mismatches")
     return 1 if bad else 0
 
 

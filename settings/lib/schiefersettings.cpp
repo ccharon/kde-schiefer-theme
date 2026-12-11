@@ -1148,9 +1148,6 @@ void applyPalette(Changes &changes, const Palette &palette)
 // directory. Plymouth gets it through schiefer-plymouth-info, which reads SYSTEM_PALETTE at every
 // initramfs build.
 
-// Same ramp as greeter/make_backdrop.py and the backdrop plugin (Palette.js).
-static const int RAMP_DELTA[6][3] = {{-20, -23, -27}, {-10, -11, -13}, {0, 0, 0}, {10, 11, 11}, {22, 22, 21}, {36, 35, 33}};
-
 static void writeSystemFile(const QString &path, const QByteArray &data)
 {
     QDir().mkpath(QFileInfo(path).path());
@@ -1226,22 +1223,11 @@ static QByteArray tilePng(const QString &color)
     if (w <= 0 || h <= 0 || tokens.size() < 4 + w * h) {
         throw Error{i18n("koeper.pgm is missing or broken")};
     }
-    const QColor c(color);
-    const int base[3] = {c.red(), c.green(), c.blue()};
-    int shift[3];
-    // Shift the whole ramp so its ends stay within 0..255.
-    for (int k = 0; k < 3; ++k) {
-        shift[k] = base[k] + RAMP_DELTA[5][k] > 255 ? 255 - (base[k] + RAMP_DELTA[5][k]) : base[k] + RAMP_DELTA[0][k] < 0 ? -(base[k] + RAMP_DELTA[0][k]) : 0;
-    }
+    const auto levels = SchieferColors::ramp(QColor(color));
     QImage img(w, h, QImage::Format_RGB888);
     for (int y = 0; y < h; ++y) {
         for (int x = 0; x < w; ++x) {
-            const int level = qBound(0, tokens[4 + y * w + x].toInt(), 5);
-            img.setPixelColor(x,
-                              y,
-                              QColor(base[0] + RAMP_DELTA[level][0] + shift[0],
-                                     base[1] + RAMP_DELTA[level][1] + shift[1],
-                                     base[2] + RAMP_DELTA[level][2] + shift[2]));
+            img.setPixelColor(x, y, levels[qBound(0, tokens[4 + y * w + x].toInt(), 5)]);
         }
     }
     QByteArray png;

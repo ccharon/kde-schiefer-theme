@@ -14,7 +14,7 @@ The user interface is available in English and German. The boot screen is Englis
 |---|---|
 | `kdecoration/` | window decoration (plugin ID `schiefer`) |
 | `kstyle/` | Qt widget style, fork of Breeze 6.7.6 (key `Schiefer`); updating: `UPSTREAM.md` |
-| `common/` | color core: the Motif formula for light, shadow and select colors from Motif 2.3.8 `lib/Xm/Color.c` (LGPL-2.1+), as C++ header and Python module |
+| `common/` | color core: the Motif formula for light, shadow and select colors from Motif 2.3.8 `lib/Xm/Color.c` (LGPL-2.1+) and the backdrop ramp, as C++ header and Python module; `schiefercolors.py` is the source of the generated ramp tables |
 | `palettes/`, `colors/` | six palettes (Schiefer, Broica, Sandstein, Jade, Granit, Basalt) and the KDE color schemes generated from them; Broica is the CDE default palette, lightened, with menu bar and menus in its own color as in CDE |
 | `plasma/` | generator for the Plasma style `schiefer` |
 | `gtk/Schiefer/` | GTK 3/4 theme on top of Breeze GTK; optional parts are `opt-*.css`, listed in `options.txt` |
@@ -106,7 +106,10 @@ The two settings for all users ask for the administrator password (polkit action
 `org.kde.schiefer.system.apply`). They write the colors and the backdrop into
 `/usr/share/sddm/themes/schiefer/theme.conf.user` and the tile to `/var/lib/schiefer/sddm-backdrop.png`. Other
 keys in `theme.conf.user` stay. A background image chosen on the SDDM settings page stays until the backdrop is
-changed. The boot screen takes the system palette at the next initramfs build (dracut).
+changed. The SDDM settings page deletes the previous background file when it sets or clears one, also the tile
+in `/var/lib/schiefer`. It copies the new image into the theme directory and keeps the old setting if a file of
+the same name is already there. An empty or missing background file shows the twill in `backgroundColor`. The
+boot screen takes the system palette at the next initramfs build (dracut).
 
 The SDDM theme reads `/usr/share/sddm/themes/schiefer/theme.conf`, overridden by `theme.conf.user`:
 
@@ -115,16 +118,19 @@ The SDDM theme reads `/usr/share/sddm/themes/schiefer/theme.conf`, overridden by
 | `hostName` | text | system host name | large name on the panel |
 | `subtitle` | text | empty | line below the host name; empty hides the line |
 | `fontSize` | points | system font, at least 10 | text size |
-| `logo` | file | empty: emblem (workstation with a globe) | image in the picture panel on the right, path relative to the theme or absolute |
+| `logo` | file | empty: emblem (workstation with a globe) | image in the picture panel on the left, path relative to the theme or absolute; the user picture replaces it after the user name |
 | `background`, `backgroundColor`, `dialogColor`, `textColor`, `fieldColor`, `fieldTextColor`, `activeColor`, `activeTextColor`, `alertColor` | file, colors | system palette | appearance |
 
 ## Development
 
 ```bash
-python3 common/test_colors.py              # C++ and Python color core agree
+python3 common/make_tables.py              # ramp tables in C++ and JS from common/schiefercolors.py
+python3 common/test_colors.py              # Python, C++ and JS color code agree; tables up to date (needs node)
 tools/screenshot.sh out.png dolphin kwrite # isolated KWin session with all parts from the source tree
 kstyle/render.sh out.png                   # Qt gallery offscreen
 greeter/test-sddm.sh out.png               # SDDM theme offscreen
+SCHIEFER_TEST_STAGE=empty SCHIEFER_TEST_HOST=workstation LC_ALL=C.UTF-8 \
+  greeter/test-sddm.sh greeter/sddm/schiefer/preview.png 1280 800   # preview on the SDDM settings page
 greeter/test-lock.sh out.png dialog        # lock screen in an isolated session
 plymouth/make_plymouth.py                  # boot screen images and script template
 python3 konsole/make_konsole.py            # Konsole schemes and profiles; fails if a color pair is hard to read
@@ -158,6 +164,11 @@ Releases: set `VERSION` and the same version in `greeter/sddm/schiefer/metadata.
   shell package. A login script refreshes the copy after updates. Turn the Schiefer lock screen off before
   uninstalling; otherwise remove `~/.local/share/plasma/shells/org.kde.plasma.desktop` afterwards.
 - The splash screen always uses the Schiefer palette for its pattern.
+- The login screen takes the user picture from SDDM, which looks for `<FacesDir>/<user>.face.icon` (default `/usr/share/sddm/faces`),
+  then `~/.face.icon` (only if the `sddm` user can enter the home directory and read the file), then
+  `/var/lib/AccountsService/icons/<user>`. SDDM's generic face counts as no picture; the emblem stays. Above
+  SDDM's `DisableAvatarsThreshold` users (default 7) only the generic face is offered unless
+  `EnableAvatars=true` is set.
 - Applying the global theme with "Desktop and window layout" sets the title bar buttons to M / IAX as
   System Settings defaults. Other global themes do not reset them; remove `ButtonsOnLeft` and
   `ButtonsOnRight` from `~/.config/kdedefaults/kwinrc` [org.kde.kdecoration2] to get the KWin defaults back.

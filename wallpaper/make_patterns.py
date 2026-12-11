@@ -5,13 +5,16 @@
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 import os
+import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(os.path.dirname(HERE), "common"))
+import schiefercolors as sc  # noqa: E402
 OUT = os.path.join(HERE, "tiles"); os.makedirs(OUT, exist_ok=True)
 
-# muted slate blue, few levels (dark -> light)
-RAMP = np.array([(84,98,128),(94,110,142),(104,121,155),(114,132,166),(126,143,176),(140,156,188)], np.uint8)
+# muted slate blue, few levels (dark -> light): the backdrop ramp around level BASE
 BASE = 2
+RAMP = np.array(sc.ramp((104, 121, 155)), np.uint8)
 
 def quant(v, levels=RAMP):
     """v: field in [0,1] -> palette levels"""

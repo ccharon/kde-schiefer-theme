@@ -8,6 +8,7 @@ Type=sddm-theme
 Version=0.8.9
 Website=
 MainScript=Main.qml
+Screenshot=preview.png
 ConfigFile=theme.conf
 Theme-Id=schiefer
 Theme-API=2.0

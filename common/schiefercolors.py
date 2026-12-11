@@ -8,8 +8,8 @@ Copyright (c) 1987-2012 The Open Group, LGPL-2.1-or-later.
 
 Like Motif it computes with 16 bits per channel (8 bit -> c * 257, as XQueryColor on
 TrueColor screens) and C integer division (truncation toward zero). The way back to 8 bit
-rounds like Qt (QColor::fromRgba64(v).red() = round(v / 257)), so Python and C++
-(schiefercolors.h) give the same values. common/test_colors.py checks this.
+rounds like Qt (QColor::fromRgba64(v).red() = round(v / 257)), so Python, C++
+(schiefercolors.h) and JS (greeter/kit/Motif.js) give the same values. common/test_colors.py checks this.
 
     motif_colors((190, 194, 211))
     -> {'fg': (0,0,0), 'top': (227,229,236), 'bottom': (105,107,116), 'select': (162,165,179), 'model': 'medium'}
@@ -141,13 +141,35 @@ def motif_colors(rgb):
     return out
 
 
+# ---------------------------------------------------------------- backdrop ramp
+# Source of the ramp tables in schiefercolors.h, the backdrop plugin (Palette.js) and the SDDM theme
+# (backdrops/twill.js); common/make_tables.py writes them.
+
+# Offsets of the six pattern levels from the base color (level 2); with #68799b this gives the
+# original slate blue palette.
+RAMP_DELTA = ((-20, -23, -27), (-10, -11, -13), (0, 0, 0), (10, 11, 11), (22, 22, 21), (36, 35, 33))
+
+
+def ramp(rgb):
+    """8-bit base color -> six levels. A channel that would leave 0..255 is shifted as a whole,
+    so the relief stays and very light or dark colors change slightly."""
+    base = rgb[:3]
+    shift = []
+    for k in range(3):
+        lo, hi = base[k] + RAMP_DELTA[0][k], base[k] + RAMP_DELTA[5][k]
+        shift.append(255 - hi if hi > 255 else -lo if lo < 0 else 0)
+    return [tuple(base[k] + d[k] + shift[k] for k in range(3)) for d in RAMP_DELTA]
+
+
 # ---------------------------------------------------------------- small helpers
 
 def parse(spec):
-    """'#rrggbb', 'r,g,b' or tuple -> (r, g, b)."""
+    """'#rrggbb', 'rrggbb', 'r,g,b' or tuple -> (r, g, b)."""
     if isinstance(spec, (tuple, list)):
         return tuple(int(v) for v in spec[:3])
     s = spec.strip()
+    if len(s) == 6 and "," not in s:
+        s = "#" + s
     if s.startswith("#"):
         return tuple(int(s[i:i + 2], 16) for i in (1, 3, 5))
     return tuple(int(v) for v in s.split(",")[:3])

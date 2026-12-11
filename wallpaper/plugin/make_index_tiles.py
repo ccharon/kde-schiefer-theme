@@ -39,5 +39,3 @@ for name in sorted(os.listdir(SRC)):
     print(os.path.join(OUT, name))
 Image.fromarray(np.full((8, 8), BASE * 51, np.uint8), "L").save(os.path.join(OUT, "flach.png"))
 print(os.path.join(OUT, "flach.png"))
-# Levels relative to the base color; must match RAMP_DELTA in contents/ui/Palette.js
-print("RAMP_DELTA =", [[int(a) - int(b) for a, b in zip(c, RAMP[BASE])] for c in RAMP])
