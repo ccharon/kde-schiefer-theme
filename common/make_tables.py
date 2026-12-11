@@ -41,7 +41,10 @@ def block(path, body):
 
 
 def twill_js():
-    with open(os.path.join(ROOT, "greeter", "sddm", "schiefer", "backdrops", "koeper.pgm"), encoding="ascii") as f:
+    pgm = os.path.join(ROOT, "greeter", "sddm", "schiefer", "backdrops", "koeper.pgm")
+    if not os.path.exists(pgm):
+        sys.exit(f"{pgm} is missing; python3 greeter/make_backdrop.py --palettes writes it")
+    with open(pgm, encoding="ascii") as f:
         tokens = f.read().split()
     if len(tokens) < 4 or tokens[0] != "P2" or not tokens[1].isdigit() or not tokens[2].isdigit() or tokens[3] != "5":
         sys.exit("koeper.pgm: needs a plain PGM header 'P2 <width> <height> 5' without comments")
@@ -78,7 +81,10 @@ def outputs():
         path = os.path.join(ROOT, rel)
         out.append((path, *block(path, body)))
     path = os.path.join(ROOT, "greeter", "sddm", "schiefer", "backdrops", "twill.js")
-    old = open(path, encoding="utf-8", newline="").read() if os.path.exists(path) else None
+    old = None
+    if os.path.exists(path):
+        with open(path, encoding="utf-8", newline="") as f:
+            old = f.read()
     out.append((path, old, twill_js()))
     return out
 

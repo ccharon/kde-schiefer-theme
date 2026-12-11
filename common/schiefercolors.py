@@ -16,6 +16,7 @@ rounds like Qt (QColor::fromRgba64(v).red() = round(v / 257)), so Python, C++
 
 SPDX-License-Identifier: LGPL-2.1-or-later
 """
+import re
 
 # lib/Xm/ColorP.h
 XmMAX_SHORT = 65535
@@ -164,15 +165,20 @@ def ramp(rgb):
 # ---------------------------------------------------------------- small helpers
 
 def parse(spec):
-    """'#rrggbb', 'rrggbb', 'r,g,b' or tuple -> (r, g, b)."""
+    """'#rrggbb', 'rrggbb', 'r,g,b' or tuple -> (r, g, b); ValueError for anything else."""
     if isinstance(spec, (tuple, list)):
-        return tuple(int(v) for v in spec[:3])
-    s = spec.strip()
-    if len(s) == 6 and "," not in s:
-        s = "#" + s
-    if s.startswith("#"):
-        return tuple(int(s[i:i + 2], 16) for i in (1, 3, 5))
-    return tuple(int(v) for v in s.split(",")[:3])
+        rgb = tuple(int(v) for v in spec[:3])
+    else:
+        s = spec.strip()
+        if re.fullmatch(r"#?[0-9a-fA-F]{6}", s):
+            rgb = tuple(int(s.lstrip("#")[i:i + 2], 16) for i in (0, 2, 4))
+        elif re.fullmatch(r"\s*-?\d+\s*(,\s*-?\d+\s*){2}", s):
+            rgb = tuple(int(v) for v in s.split(","))
+        else:
+            raise ValueError(f"not a color (#rrggbb or r,g,b): {spec!r}")
+    if len(rgb) != 3 or not all(0 <= v <= 255 for v in rgb):
+        raise ValueError(f"color channels must be three values 0-255: {spec!r}")
+    return rgb
 
 
 def hexcolor(rgb):
@@ -185,7 +191,7 @@ def kde(rgb):
 
 
 def mix(a, b, t):
-    """Linear mix like KColorUtils::mix (sRGB), rounded."""
+    """Linear mix in sRGB like KColorUtils::mix; rounds halves to even, so it can be 1/255 off KDE's result."""
     return tuple(int(round(x + (y - x) * t)) for x, y in zip(a[:3], b[:3]))
 
 
@@ -222,7 +228,8 @@ def login_roles(scheme_path):
     import configparser
     cp = configparser.ConfigParser(interpolation=None, strict=False)
     cp.optionxform = str
-    cp.read(scheme_path, encoding="utf-8")
+    with open(scheme_path, encoding="utf-8") as f:
+        cp.read_file(f)
 
     def get(group, key):
         return parse(cp.get(group, key))

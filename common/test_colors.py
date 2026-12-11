@@ -81,16 +81,26 @@ process.stdout.write(JSON.stringify(res));
 """
 
 
+def tool(cmd, what, input=None):
+    """stdout of cmd; exits with its stderr if it fails or is missing."""
+    try:
+        run = subprocess.run(cmd, input=input, capture_output=True, text=True)
+    except FileNotFoundError:
+        sys.exit(f"needs {what}")
+    if run.returncode != 0:
+        sys.exit(f"{cmd[0]} failed:\n{run.stderr}")
+    return run.stdout
+
+
 def check_js(cols):
     """Number of colors where a JS file differs from Python."""
     files = {k: os.path.join(ROOT, v) for k, v in JS_FILES.items()}
-    try:
-        out = subprocess.run(["node", "-e", NODE], input=json.dumps([files, cols]), capture_output=True,
-                             text=True, check=True).stdout
-    except FileNotFoundError:
-        sys.exit("needs node for the JS files")
+    run = tool(["node", "-e", NODE], "node for the JS files", input=json.dumps([files, cols]))
+    res_all = json.loads(run)
+    if len(res_all) != len(cols):
+        sys.exit(f"node returned {len(res_all)} results for {len(cols)} colors")
     bad = 0
-    for c, res in zip(cols, json.loads(out)):
+    for c, res in zip(cols, res_all):
         m = sc.motif_colors(c)
         want = {"motif": [list(m[k]) for k in ("fg", "top", "bottom", "select")],
                 "palette": [list(v) for v in sc.ramp(c)], "twill": [list(v) for v in sc.ramp(c)]}
@@ -133,12 +143,13 @@ def main():
         exe = os.path.join(tmp, "t")
         with open(src, "w") as f:
             f.write(CPP)
-        flags = subprocess.run(["pkg-config", "--cflags", "--libs", "Qt6Gui"], check=True,
-                               capture_output=True, text=True).stdout.split()
-        subprocess.run(["g++", "-std=c++20", "-fPIC", "-O2", "-ffp-contract=off", "-fno-associative-math", f"-I{HERE}", src, "-o", exe] + flags, check=True)
+        flags = tool(["pkg-config", "--cflags", "--libs", "Qt6Gui"], "pkg-config and Qt6Gui").split()
+        tool(["g++", "-std=c++20", "-fPIC", "-O2", "-ffp-contract=off", "-fno-associative-math", f"-I{HERE}", src, "-o", exe] + flags, "g++")
         inp = "%d\n" % len(RADIO) + "".join("%d %d %d %d %d %d\n" % (h + b) for h, b, _ in RADIO)
         inp += "".join("%d %d %d\n" % c for c in cols)
-        out = subprocess.run([exe], input=inp, capture_output=True, text=True, check=True).stdout.split("\n")
+        out = tool([exe], "the test program", input=inp).splitlines()
+    if len(out) != len(RADIO) + len(cols):
+        sys.exit(f"C++ returned {len(out)} lines for {len(RADIO) + len(cols)} inputs")
     for (h, b, want), line in zip(RADIO, out):
         fill, ratio = line.split()
         if (want and fill != want) or float(ratio) < 1.5:

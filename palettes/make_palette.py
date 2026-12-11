@@ -20,12 +20,17 @@ high color). Roles and their KDE mapping:
   7  unused in CDE           [Schiefer] DesktopColors
   8  front panel             [Colors:Complementary], [Schiefer] FrontPanel
 
+Top level: id (file name without .toml; letters, digits, _), name, name_de, comment (text),
+variant ("light" default, or "dark"), [cde] with the color sets 1 to 8 as "#rrggbb" or "r,g,b".
+
 [schiefer] options:
   header = true   menu bar, top tool bars and menus in color set 6 as in CDE ([Colors:Header];
                   the Qt style colors the tools area and menus with it). Works without a menu bar:
                   then only the tool bar carries it, and with neither the window stays plain.
                   Off (default): no [Colors:Header], GTK header bars take the title color from [WM].
   button = "5"    color set (or color) of buttons; default 6
+  tooltip = "4"   color set (or color) of tool tips; default 4
+  desktops = ["3", "4"]  color sets (or colors) of the dock console buttons, at least one
 
 Rules: light palettes need qGray(window) >= 192, dark ones < 192, otherwise GTK and Firefox pick
 the wrong variant.
@@ -34,6 +39,7 @@ Plasma styles can only approximate the formula there. --check warns otherwise.
 """
 import argparse
 import os
+import re
 import sys
 import tomllib
 
@@ -60,22 +66,55 @@ ACCENTS_DARK = {
 }
 
 
+TOP_KEYS = {"id", "name", "name_de", "comment", "variant", "cde", "schiefer"}
+OPTION_KEYS = {"header", "button", "tooltip", "desktops"}
+
+
 def load(path):
-    with open(path, "rb") as f:
-        d = tomllib.load(f)
-    cde = {int(k): sc.parse(v) for k, v in d["cde"].items()}
-    missing = sorted(set(range(1, 9)) - set(cde))
-    if missing:
-        raise SystemExit(f"{path}: missing color sets: {missing}")
-    d["cde"] = cde
-    d.setdefault("id", os.path.splitext(os.path.basename(path))[0])
+    try:
+        with open(path, "rb") as f:
+            d = tomllib.load(f)
+        unknown = sorted(set(d) - TOP_KEYS) + sorted(f"schiefer.{k}" for k in set(d.get("schiefer", {})) - OPTION_KEYS)
+        if unknown:
+            raise ValueError(f"unknown keys: {', '.join(unknown)}")
+        if not isinstance(d.get("cde"), dict):
+            raise ValueError("needs a [cde] table")
+        cde = {}
+        for k, v in d["cde"].items():
+            if not k.isdigit() or not 1 <= int(k) <= 8:
+                raise ValueError(f"[cde] key {k!r} is not a color set 1-8")
+            cde[int(k)] = sc.parse(v)
+        missing = sorted(set(range(1, 9)) - set(cde))
+        if missing:
+            raise ValueError(f"missing color sets: {missing}")
+        d["cde"] = cde
+        d.setdefault("id", os.path.splitext(os.path.basename(path))[0])
+        if not isinstance(d["id"], str) or not re.fullmatch(r"[A-Za-z0-9_]+", d["id"]):
+            raise ValueError(f"id {d['id']!r} may only hold letters, digits and _")
+        if d.get("variant", "light") not in ("light", "dark"):
+            raise ValueError(f"variant {d['variant']!r} is neither \"light\" nor \"dark\"")
+        opts = d.get("schiefer", {})
+        if not isinstance(opts.get("header", False), bool):
+            raise ValueError("schiefer.header must be true or false")
+        desktops = opts.get("desktops", ["3", "4"])
+        if not isinstance(desktops, list) or not desktops:
+            raise ValueError("schiefer.desktops needs at least one entry")
+        # resolve every reference now, so a bad one names the file
+        for spec in [opts.get("button", "6"), opts.get("tooltip", "4")] + desktops:
+            ref(d, spec)
+    except (OSError, tomllib.TOMLDecodeError, ValueError, KeyError) as e:
+        raise SystemExit(f"{path}: {e}")
     return d
 
 
 def ref(p, spec):
     """'3' -> color set 3, otherwise a color."""
     s = str(spec).strip()
-    return p["cde"][int(s)] if s.isdigit() else sc.parse(s)
+    if s.isdigit():
+        if int(s) not in p["cde"]:
+            raise ValueError(f"no color set {s}")
+        return p["cde"][int(s)]
+    return sc.parse(s)
 
 
 def luminance(rgb):
@@ -204,7 +243,7 @@ def write(p, out_dir, src_name):
     section("Schiefer", sch)
     section("WM", wm)
     path = os.path.join(out_dir, f"{pid}.colors")
-    with open(path + ".tmp", "w") as f:
+    with open(path + ".tmp", "w", encoding="utf-8") as f:
         f.write("\n".join(lines))
     os.replace(path + ".tmp", path)
     return path

@@ -88,6 +88,7 @@ inline int brightness16(const QColor &c)
 }
 
 // Color.c: CalculateColorsRGB() with CalculateColorsFor{Dark,Light,Medium}Background()
+// Shadows and select keep the alpha of bg; the foreground is always opaque.
 inline MotifColors motifColors(const QColor &bg)
 {
     const QRgba64 v = bg.rgba64();
