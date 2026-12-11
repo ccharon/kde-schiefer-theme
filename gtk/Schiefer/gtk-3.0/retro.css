@@ -455,7 +455,8 @@ scrollbar.horizontal.top {
 }
 
 scrollbar trough,
-scrollbar:hover trough {
+scrollbar:hover trough,
+scrollbar.horizontal trough {
     margin: 0;
     background: transparent;
     border: none;
@@ -477,12 +478,21 @@ scrollbar slider:backdrop {
     background-image: none;
 }
 
+/* Breeze's :not(webkitwebview) rule outranks the one above; its negative margin lets the slider cover the steppers */
+:not(webkitwebview) scrollbar slider,
+:not(webkitwebview) scrollbar.horizontal slider {
+    margin: 0;
+    border: 1px solid;
+    border-color: @retro_light @retro_dark @retro_dark @retro_light;
+}
+
 scrollbar.vertical slider {
     min-height: 30px;
 }
 
 scrollbar.horizontal slider {
     min-width: 30px;
+    min-height: 12px;
 }
 
 scrollbar button,
@@ -507,34 +517,41 @@ scrollbar button:active {
 
 /* CDE: the arrows are bevelled triangles lying in the trough, without a button around them
  * (light edge facing up/left, dark edge facing down/right; armed: sunken in the select color).
- * CSS has no triangles: each half of the arrow is a diagonal gradient, the base a 1 px gradient. */
+ * Each half of the arrow is a diagonal gradient, the base a 1 px gradient; :hover outranks Breeze's hover background. */
 scrollbar button,
 scrollbar button:backdrop,
 scrollbar button:hover,
 scrollbar button:active,
-scrollbar button:disabled {
+scrollbar button:disabled,
+scrollbar button:hover:not(:checked):not(:active),
+scrollbar button:active:hover,
+scrollbar button:backdrop:disabled {
     border: none;
     box-shadow: none;
     background-color: transparent;
     background-repeat: no-repeat;
     -gtk-icon-source: none;
 }
-scrollbar.vertical button.up {
+scrollbar.vertical button.up,
+scrollbar.vertical button.up:hover {
     background-image: linear-gradient(to top, @retro_dark 1px, transparent 1px), linear-gradient(to bottom right, transparent 50%, @retro_light 50%, @retro_light 56%, @theme_button_background_normal_breeze 56%), linear-gradient(to bottom left, transparent 50%, @retro_dark 50%, @retro_dark 56%, @theme_button_background_normal_breeze 56%);
     background-size: 100% 100%, 50% 100%, 50% 100%;
     background-position: left top, left top, right top;
 }
-scrollbar.vertical button.down {
+scrollbar.vertical button.down,
+scrollbar.vertical button.down:hover {
     background-image: linear-gradient(to bottom, @retro_light 1px, transparent 1px), linear-gradient(to top right, transparent 50%, @retro_light 50%, @retro_light 56%, @theme_button_background_normal_breeze 56%), linear-gradient(to top left, transparent 50%, @retro_dark 50%, @retro_dark 56%, @theme_button_background_normal_breeze 56%);
     background-size: 100% 100%, 50% 100%, 50% 100%;
     background-position: left top, left top, right top;
 }
-scrollbar.horizontal button.up {
+scrollbar.horizontal button.up,
+scrollbar.horizontal button.up:hover {
     background-image: linear-gradient(to left, @retro_dark 1px, transparent 1px), linear-gradient(to bottom right, transparent 50%, @retro_light 50%, @retro_light 56%, @theme_button_background_normal_breeze 56%), linear-gradient(to top right, transparent 50%, @retro_dark 50%, @retro_dark 56%, @theme_button_background_normal_breeze 56%);
     background-size: 100% 100%, 100% 50%, 100% 50%;
     background-position: left top, left top, left bottom;
 }
-scrollbar.horizontal button.down {
+scrollbar.horizontal button.down,
+scrollbar.horizontal button.down:hover {
     background-image: linear-gradient(to right, @retro_light 1px, transparent 1px), linear-gradient(to bottom left, transparent 50%, @retro_light 50%, @retro_light 56%, @theme_button_background_normal_breeze 56%), linear-gradient(to top left, transparent 50%, @retro_dark 50%, @retro_dark 56%, @theme_button_background_normal_breeze 56%);
     background-size: 100% 100%, 100% 50%, 100% 50%;
     background-position: left top, left top, left bottom;
