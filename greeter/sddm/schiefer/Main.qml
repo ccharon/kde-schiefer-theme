@@ -79,7 +79,12 @@ Item {
         users = u.filter(x => x !== undefined);
         userInfo = info;
     }
-    readonly property var currentInfo: userInfo[userName] ?? ({ realName: "", icon: "" })
+    // Full name and picture only where Breeze would list the users anyway, so the panel tells
+    // no more about an account than the default theme does.
+    readonly property bool showUserInfo: userModel.hasOwnProperty("disableAvatarsThreshold")
+        && userModel.count > 0 && userModel.count <= userModel.disableAvatarsThreshold
+        && (!userModel.hasOwnProperty("containsAllUsers") || userModel.containsAllUsers)
+    readonly property var currentInfo: (showUserInfo ? userInfo[userName] : undefined) ?? ({ realName: "", icon: "" })
     // SDDM falls back to the generic face <dir>/.face.icon; only ~/.face.icon may carry that file name
     function ownPicture(icon, homeDir) {
         if (!icon) return false;

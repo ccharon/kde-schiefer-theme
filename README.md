@@ -166,9 +166,9 @@ Releases: set `VERSION` and the same version in `greeter/sddm/schiefer/metadata.
 - The splash screen always uses the Schiefer palette for its pattern.
 - The login screen takes the user picture from SDDM, which looks for `<FacesDir>/<user>.face.icon` (default `/usr/share/sddm/faces`),
   then `~/.face.icon` (only if the `sddm` user can enter the home directory and read the file), then
-  `/var/lib/AccountsService/icons/<user>`. SDDM's generic face counts as no picture; the emblem stays. Above
-  SDDM's `DisableAvatarsThreshold` users (default 7) only the generic face is offered unless
-  `EnableAvatars=true` is set.
+  `/var/lib/AccountsService/icons/<user>`. SDDM's generic face counts as no picture; the emblem stays. As in Breeze,
+  the full name and the picture appear only up to SDDM's `DisableAvatarsThreshold` users (default 7)
+  and only when SDDM lists all users; above that the panel shows the typed login name and the emblem.
 - Applying the global theme with "Desktop and window layout" sets the title bar buttons to M / IAX as
   System Settings defaults. Other global themes do not reset them; remove `ButtonsOnLeft` and
   `ButtonsOnRight` from `~/.config/kdedefaults/kwinrc` [org.kde.kdecoration2] to get the KWin defaults back.
