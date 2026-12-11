@@ -224,6 +224,12 @@ public:
 
     QRegion menuFrameRegion(const QMenu *widget);
 
+    // Schiefer: clip to the inside of a bevel frame of `width` logical pixels, on renderBevelPanel's device grid
+    void clipInsideFrame(QPainter *, const QRect &frameRect, int width) const;
+
+    // Schiefer: renderBevelPanel limited to the inside of that frame, so the bevel keeps its full width at the edges
+    void renderBevelPanelInsideFrame(QPainter *, const QRect &rect, const QRect &frameRect, int frameWidth, const QColor &fill, const QColor &base, bool sunken, int width) const;
+
     //* button frame
     void renderButtonFrame(QPainter *painter,
                            const QRectF &rect,

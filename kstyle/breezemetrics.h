@@ -58,6 +58,8 @@ struct Metrics {
     static constexpr int MenuItem_ItemSpacing = 2;
     static constexpr int MenuItem_AcceleratorSpace = 16;
     static constexpr int MenuItem_TextLeftMargin = 8;
+    static constexpr int MenuItem_MotifMargin = 2; // Schiefer: Motif label marginWidth/marginHeight
+    static constexpr int MenuItem_MotifSpacing = 4; // Schiefer: Motif label spacing
 
     // combobox
     static constexpr int ComboBox_FrameWidth = 6;

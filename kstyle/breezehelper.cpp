@@ -812,6 +812,52 @@ void Helper::renderMenuFrame(QPainter *painter, const QRectF &rect, const QColor
     renderBevelPanel(painter, rect, color, base, false, bevelWidth());
 }
 
+void Helper::clipInsideFrame(QPainter *painter, const QRect &frameRect, int width) const
+{
+    if (const qreal scale = bevelDeviceScale(painter)) {
+        const QTransform world = painter->worldTransform();
+        const int d = qMax(1, qRound(width * scale));
+        painter->setClipRect(beginDevicePixels(painter, frameRect).adjusted(d, d, -d, -d), Qt::IntersectClip);
+        painter->setWorldTransform(world);
+        return;
+    }
+    painter->setClipRect(frameRect.adjusted(width, width, -width, -width), Qt::IntersectClip);
+}
+
+void Helper::renderBevelPanelInsideFrame(QPainter *painter,
+                                         const QRect &rect,
+                                         const QRect &frameRect,
+                                         int frameWidth,
+                                         const QColor &fill,
+                                         const QColor &base,
+                                         bool sunken,
+                                         int width) const
+{
+    const qreal scale = bevelDeviceScale(painter);
+    if (!scale) {
+        renderBevelPanel(painter, rect.intersected(frameRect.adjusted(frameWidth, frameWidth, -frameWidth, -frameWidth)), fill, base, sunken, width);
+        return;
+    }
+    QColor hi = bevelLight(base), lo = bevelDark(base);
+    if (sunken) {
+        std::swap(hi, lo);
+    }
+    painter->save();
+    painter->setRenderHint(QPainter::Antialiasing, false);
+    const QTransform world = painter->worldTransform();
+    const int d = qMax(1, qRound(frameWidth * scale));
+    const QRect inner = beginDevicePixels(painter, frameRect).adjusted(d, d, -d, -d);
+    painter->setWorldTransform(world);
+    const QRect r = beginDevicePixels(painter, rect).intersected(inner);
+    if (!r.isEmpty()) {
+        if (fill.isValid()) {
+            painter->fillRect(r, fill);
+        }
+        fillBevel(painter, r, hi, lo, qMax(1, qRound(width * scale)));
+    }
+    painter->restore();
+}
+
 QRegion Helper::menuFrameRegion(const QMenu *widget)
 {
     if (!widget) {

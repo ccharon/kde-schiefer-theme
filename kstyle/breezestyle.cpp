@@ -7,6 +7,8 @@
 
 #include "breezestyle.h"
 
+#include <QScopeGuard>
+
 #include "breezeanimations.h"
 #include "breezeblurhelper.h"
 #include "breezeframeshadow.h"
@@ -244,6 +246,12 @@ ToolButtonMenuArrowStyle toolButtonMenuArrowStyle(const QStyleOption *option)
     }
 
     return ToolButtonMenuArrowStyle::None;
+}
+
+// Schiefer: Motif cascade arrow, 2/3 of the text height plus the shadow on both sides (CascadeBG.c)
+int menuArrowSize(const QFontMetrics &fm, int bevelWidth)
+{
+    return fm.height() * 2 / 3 + 2 * bevelWidth;
 }
 
 }
@@ -647,7 +655,13 @@ int Style::pixelMetric(PixelMetric metric, const QStyleOption *option, const QWi
     switch (metric) {
     case PM_MenuHMargin:
     case PM_MenuVMargin:
-        return Metrics::MenuItem_HighlightGap;
+        // Schiefer: Motif menus have marginWidth/marginHeight 0; QtQuick menus keep their padding
+        return qobject_cast<const QMenu *>(widget) ? 0 : Metrics::MenuItem_HighlightGap;
+    case PM_MenuPanelWidth:
+        if (qobject_cast<const QMenu *>(widget)) {
+            return _helper->bevelWidth();
+        }
+        return ParentStyleClass::pixelMetric(metric, option, widget);
 
     // small icon size
     case PM_SmallIconSize: {
@@ -3601,19 +3615,17 @@ QSize Style::menuItemSizeFromContents(const QStyleOption *option, const QSize &c
                                                          : menuItemOption->maxIconWidth;
         }
 
+        // Schiefer: Motif menu entry, laid out as in drawMenuItemControl: shadow and margin around
+        // the content, indicator and icon columns only where needed, cascade arrow on the right
+        const int bw = _helper->bevelWidth();
         int leftColumnWidth = 0;
-
-        // add icon width
-        if (iconWidth > 0) {
-            leftColumnWidth += iconWidth + Metrics::MenuItem_ItemSpacing;
-        }
-
-        // add checkbox indicator width
         if (menuItemOption->menuHasCheckableItems) {
-            leftColumnWidth += Metrics::CheckBox_Size + Metrics::MenuItem_ItemSpacing;
+            leftColumnWidth += Metrics::CheckBox_Size + Metrics::MenuItem_MotifSpacing;
+        }
+        if (iconWidth > 0) {
+            leftColumnWidth += iconWidth + Metrics::MenuItem_MotifSpacing;
         }
 
-        // add spacing for accelerator
         /*
          * Note:
          * The width of the accelerator itself is not included here since
@@ -3625,54 +3637,28 @@ QSize Style::menuItemSizeFromContents(const QStyleOption *option, const QSize &c
             size.rwidth() += Metrics::MenuItem_AcceleratorSpace;
         }
 
-        // right column
-        const int rightColumnWidth = Metrics::MenuButton_IndicatorWidth + Metrics::MenuItem_ItemSpacing;
+        const int rightColumnWidth = Metrics::MenuItem_MotifSpacing + SchieferPrivate::menuArrowSize(fm, bw);
         size.rwidth() += leftColumnWidth + rightColumnWidth;
 
-        // make sure height is large enough for icon and arrow
-        size.setHeight(qMax(size.height(), int(Metrics::MenuButton_IndicatorWidth)));
-        size.setHeight(qMax(size.height(), int(Metrics::CheckBox_Size)));
+        if (menuItemOption->menuHasCheckableItems) {
+            size.setHeight(qMax(size.height(), int(Metrics::CheckBox_Size)));
+        }
         size.setHeight(qMax(size.height(), iconWidth));
-        size.setHeight(size.height() + 1); // Make sure to add one pixel here to follow QQC2 style more closely
-        return expandSize(size, Metrics::MenuItem_MarginWidth, Metrics::MenuItem_MarginHeight);
+        return expandSize(size, bw + Metrics::MenuItem_MotifMargin, bw + Metrics::MenuItem_MotifMargin);
     }
 
     case QStyleOptionMenuItem::Separator: {
         // contentsSize for separators in QMenuPrivate::updateActionRects() is {2,2}
-        // We choose to override that.
-        // Have at least 1px for separator line.
-        int w = 1;
-        int h = 1;
-
-        // If the menu item is a section, add width for text
-        // and make height the same as other menu items, plus extra top padding.
-        if (!menuItemOption->text.isEmpty()) {
-            auto font = menuItemOption->font;
-            font.setBold(true);
-            QFontMetrics fm(font);
-            QRect textRect = fm.boundingRect({}, Qt::TextSingleLine | Qt::TextHideMnemonic,
-                                             menuItemOption->text);
-            w = qMax(w, textRect.width());
-            h = qMax(h, fm.height());
-
-            if (showIconsInMenuItems()) {
-                int iconWidth = menuItemOption->maxIconWidth;
-                if (isQtQuickControl(option, widget)) {
-                    iconWidth = qMax(pixelMetric(PM_SmallIconSize, option, widget), iconWidth);
-                }
-                h = qMax(h, iconWidth);
-            }
-
-            if (menuItemOption->menuHasCheckableItems) {
-                h = qMax(h, Metrics::CheckBox_Size);
-            }
-
-            h = qMax(h, Metrics::MenuButton_IndicatorWidth);
-            h += Metrics::MenuItem_MarginHeight; // extra top padding
-            h += 6; // Schiefer: double etched line under the title (dtwm menu title)
+        // Schiefer: Motif etched separator, 2 px high (shadowThickness, highlight 0 in menus)
+        if (menuItemOption->text.isEmpty()) {
+            return {1, 2};
         }
 
-        return {w + Metrics::MenuItem_MarginWidth * 2, h + Metrics::MenuItem_MarginHeight};
+        // Schiefer: dtwm menu title: label with its margins, below it the double line (6 px)
+        QFontMetrics fm(menuItemOption->font);
+        const int w = qMax(1, fm.boundingRect({}, Qt::TextSingleLine | Qt::TextHideMnemonic, menuItemOption->text).width());
+        const int h = fm.height() + 2 * Metrics::MenuItem_MotifMargin + 6;
+        return {w + 2 * Metrics::MenuItem_MotifMargin, h};
     }
 
     // for all other cases, return input
@@ -5935,10 +5921,18 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
     const bool reverseLayout = option->direction == Qt::RightToLeft;
     const bool useStrongFocus = StyleConfigData::menuItemDrawStrongFocus();
 
+    // Schiefer: entries touch the frame; keep them off its device pixels at fractional scales
+    painter->save();
+    const auto restorePainter = qScopeGuard([painter] {
+        painter->restore();
+    });
+    if (!menuItemOption->menuRect.isNull() && qobject_cast<const QMenu *>(widget)) {
+        _helper->clipInsideFrame(painter, menuItemOption->menuRect, _helper->bevelWidth());
+    }
+
     // deal with separators
     if (menuItemOption->menuItemType == QStyleOptionMenuItem::Separator) {
-        auto contentsRect = rect.adjusted(Metrics::MenuItem_MarginWidth, 0,
-                                         -Metrics::MenuItem_MarginWidth, 0);
+        auto contentsRect = rect; // Schiefer: Motif separators span the whole menu
         // Schiefer: menu surface for the color core (with the menu opacity if translucent)
         QColor separatorColor = palette.color(QPalette::Window);
         if (StyleConfigData::menuOpacity() < 100) {
@@ -5948,7 +5942,7 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
         if (!menuItemOption->text.isEmpty()) { // icon is ignored on purpose
             // Schiefer: menu title as in dtwm (Workspace Menu, window menu): centered title, below
             // it a double etched line across the whole menu (XmDOUBLE_LINE separator)
-            contentsRect.adjust(0, Metrics::MenuItem_MarginHeight, 0, -6);
+            contentsRect.adjust(Metrics::MenuItem_MotifMargin, 0, -Metrics::MenuItem_MotifMargin, -6);
             const int flags = Qt::AlignHCenter | Qt::AlignVCenter | Qt::TextSingleLine | Qt::TextHideMnemonic;
             painter->setFont(menuItemOption->font);
             painter->setBrush(Qt::NoBrush);
@@ -5999,44 +5993,41 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
         Q_UNUSED(outlineColor)
         Q_UNUSED(sides)
         const QColor base = palette.color(QPalette::Window);
+        const bool inMenuFrame = !menuItemOption->menuRect.isNull() && qobject_cast<const QMenu *>(widget);
+        const QRect frameRect = inMenuFrame ? menuItemOption->menuRect : rect;
+        const int frameWidth = inMenuFrame ? _helper->bevelWidth() : 0;
         if (_helper->bevelWidth() == 1) {
-            _helper->renderBevelPanel(painter, rect, _helper->bevelSelect(base), base, true, 1);
+            _helper->renderBevelPanelInsideFrame(painter, rect, frameRect, frameWidth, _helper->bevelSelect(base), base, true, 1);
         } else {
-            _helper->renderBevelPanel(painter, rect, base, base, false, 2);
+            _helper->renderBevelPanelInsideFrame(painter, rect, frameRect, frameWidth, base, base, false, 2);
         }
     }
 
     // get rect available for contents
-    auto contentsRect(insideMargin(rect, Metrics::MenuItem_MarginWidth, Metrics::MenuItem_MarginHeight));
-    contentsRect = contentsRect.marginsRemoved(QMargins(Metrics::MenuItem_TextLeftMargin, 0, 0, 0));
+    // Schiefer: Motif layout, see menuItemSizeFromContents
+    const int bw = _helper->bevelWidth();
+    auto contentsRect(insideMargin(rect, bw + Metrics::MenuItem_MotifMargin, bw + Metrics::MenuItem_MotifMargin));
 
-    // define relevant rectangles
     // checkbox
     QRect checkBoxRect;
     if (menuItemOption->menuHasCheckableItems) {
-        checkBoxRect = QRect(contentsRect.left() - Metrics::MenuItem_TextLeftMargin,
+        checkBoxRect = QRect(contentsRect.left(),
                              contentsRect.top() + (contentsRect.height() - Metrics::CheckBox_Size) / 2,
                              Metrics::CheckBox_Size,
                              Metrics::CheckBox_Size);
-        contentsRect.setLeft(checkBoxRect.right() + (Metrics::MenuItem_TextLeftMargin));
+        contentsRect.setLeft(checkBoxRect.right() + 1 + Metrics::MenuItem_MotifSpacing);
     }
 
-    // render checkbox indicator
-    if (menuItemOption->checkType == QStyleOptionMenuItem::NonExclusive) {
+    // Schiefer: Motif hides toggles in menus while they are off (visibleWhenOff False)
+    if (menuItemOption->checkType == QStyleOptionMenuItem::NonExclusive && menuItemOption->checked) {
         checkBoxRect = visualRect(option, checkBoxRect);
+        _helper->renderCheckBoxBackground(painter, checkBoxRect, palette, CheckOn, false, sunken);
+        _helper->renderCheckBox(painter, checkBoxRect, palette, selected, CheckOn, CheckOn, false, sunken);
 
-        // checkbox state
-
-        CheckBoxState state(menuItemOption->checked ? CheckOn : CheckOff);
-        _helper->renderCheckBoxBackground(painter, checkBoxRect, palette, state, false, sunken);
-        _helper->renderCheckBox(painter, checkBoxRect, palette, selected, state, state, false, sunken);
-
-    } else if (menuItemOption->checkType == QStyleOptionMenuItem::Exclusive) {
+    } else if (menuItemOption->checkType == QStyleOptionMenuItem::Exclusive && menuItemOption->checked) {
         checkBoxRect = visualRect(option, checkBoxRect);
-
-        const bool active(menuItemOption->checked);
-        _helper->renderRadioButtonBackground(painter, checkBoxRect, palette, active ? RadioOn : RadioOff, false, sunken);
-        _helper->renderRadioButton(painter, checkBoxRect, palette, selected, active ? RadioOn : RadioOff, false, sunken);
+        _helper->renderRadioButtonBackground(painter, checkBoxRect, palette, RadioOn, false, sunken);
+        _helper->renderRadioButton(painter, checkBoxRect, palette, selected, RadioOn, false, sunken);
     }
 
     // icon
@@ -6051,11 +6042,9 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
     QRect iconRect;
     if (showIcon && iconWidth > 0) {
         iconRect = QRect(contentsRect.left(), contentsRect.top() + (contentsRect.height() - iconWidth) / 2, iconWidth, iconWidth);
-        contentsRect.setLeft(iconRect.right() + Metrics::MenuItem_ItemSpacing + 1);
+        contentsRect.setLeft(iconRect.right() + 1 + Metrics::MenuItem_MotifSpacing);
         const QSize iconSize(iconMetric, iconMetric);
         iconRect = centerRect(iconRect, iconSize);
-    } else {
-        contentsRect.setLeft(contentsRect.left() + Metrics::MenuItem_ExtraLeftMargin);
     }
 
     if (showIcon && !menuItemOption->icon.isNull()) {
@@ -6077,11 +6066,12 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
     }
 
     // arrow
-    QRect arrowRect(contentsRect.right() - Metrics::MenuButton_IndicatorWidth + 1,
-                    contentsRect.top() + (contentsRect.height() - Metrics::MenuButton_IndicatorWidth) / 2,
-                    Metrics::MenuButton_IndicatorWidth,
-                    Metrics::MenuButton_IndicatorWidth);
-    contentsRect.setRight(arrowRect.left() - Metrics::MenuItem_ItemSpacing - 1);
+    const int arrowSize = SchieferPrivate::menuArrowSize(QFontMetrics(menuItemOption->font), bw);
+    QRect arrowRect(contentsRect.right() - arrowSize + 1,
+                    contentsRect.top() + (contentsRect.height() - arrowSize) / 2,
+                    arrowSize,
+                    arrowSize);
+    contentsRect.setRight(arrowRect.left() - Metrics::MenuItem_MotifSpacing - 1);
 
     if (menuItemOption->menuItemType == QStyleOptionMenuItem::SubMenu) {
         // apply right-to-left layout
@@ -6090,11 +6080,10 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
         // arrow orientation
         const ArrowOrientation orientation(reverseLayout ? ArrowLeft : ArrowRight);
 
-        // color
-        const QColor arrowColor = _helper->arrowColor(palette, QPalette::WindowText); // Schiefer
-
-        // render
-        _helper->renderArrow(painter, arrowRect, arrowColor, orientation);
+        // Schiefer: Motif cascade arrow, bevelled in the window color; sinks in when the entry is armed
+        const QColor base = palette.color(QPalette::Window);
+        const int inset = bw - 1;
+        _helper->renderMotifArrow(painter, arrowRect.adjusted(inset, inset, -inset, -inset), base, base, orientation, selected || sunken);
     }
 
     // text
