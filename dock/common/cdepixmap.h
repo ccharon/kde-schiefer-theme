@@ -17,10 +17,9 @@ class CdePixmap : public QQuickPaintedItem
     Q_PROPERTY(QString source READ source WRITE setSource NOTIFY sourceChanged)
     // color behind the icon; its Motif colors replace the symbolic shadow and select colors
     Q_PROPERTY(QColor base READ base WRITE setBase NOTIFY baseChanged)
-    // device pixels per icon pixel: round(dpr), at most maxScale, at least 1
+    // device pixels per icon pixel: wantedScale, or round(dpr) while it is 0; at least 1
     Q_PROPERTY(int pixelScale READ pixelScale NOTIFY pixelScaleChanged)
-    // upper limit for pixelScale, so icons next to each other share one pixel size; 0: no limit
-    Q_PROPERTY(int maxScale READ maxScale WRITE setMaxScale NOTIFY maxScaleChanged)
+    Q_PROPERTY(int wantedScale READ wantedScale WRITE setWantedScale NOTIFY wantedScaleChanged)
 
 public:
     explicit CdePixmap(QQuickItem *parent = nullptr);
@@ -30,8 +29,8 @@ public:
     QColor base() const { return m_base; }
     void setBase(const QColor &base);
     int pixelScale() const { return m_scale; }
-    int maxScale() const { return m_maxScale; }
-    void setMaxScale(int maxScale);
+    int wantedScale() const { return m_wantedScale; }
+    void setWantedScale(int wantedScale);
 
     void paint(QPainter *painter) override;
 
@@ -39,7 +38,7 @@ Q_SIGNALS:
     void sourceChanged();
     void baseChanged();
     void pixelScaleChanged();
-    void maxScaleChanged();
+    void wantedScaleChanged();
 
 protected:
     void itemChange(ItemChange change, const ItemChangeData &value) override;
@@ -56,7 +55,7 @@ private:
     QString m_source;
     QColor m_base;
     int m_scale = 1;
-    int m_maxScale = 0;
+    int m_wantedScale = 0;
     // pixels cropped to the visible part, as indexes into m_entries (-1: transparent)
     QList<QList<int>> m_pixels;
     QList<Entry> m_entries;

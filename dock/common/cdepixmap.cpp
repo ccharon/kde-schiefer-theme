@@ -30,15 +30,15 @@ void CdePixmap::setSource(const QString &source)
     Q_EMIT sourceChanged();
 }
 
-void CdePixmap::setMaxScale(int maxScale)
+void CdePixmap::setWantedScale(int wantedScale)
 {
-    if (maxScale == m_maxScale) {
+    if (wantedScale == m_wantedScale) {
         return;
     }
-    m_maxScale = maxScale;
+    m_wantedScale = wantedScale;
     updateScale();
     update();
-    Q_EMIT maxScaleChanged();
+    Q_EMIT wantedScaleChanged();
 }
 
 void CdePixmap::setBase(const QColor &base)
@@ -174,10 +174,7 @@ void CdePixmap::render()
 void CdePixmap::updateScale()
 {
     const qreal dpr = window() ? window()->effectiveDevicePixelRatio() : 1.0;
-    int scale = std::max(1, int(std::lround(dpr)));
-    if (m_maxScale > 0) {
-        scale = std::min(scale, m_maxScale);
-    }
+    const int scale = std::max(1, m_wantedScale > 0 ? m_wantedScale : int(std::lround(dpr)));
     if (scale != m_scale) {
         m_scale = scale;
         Q_EMIT pixelScaleChanged();

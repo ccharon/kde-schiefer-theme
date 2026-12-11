@@ -46,6 +46,15 @@ msgstr "Sperren"
 msgid "Launch lamp and EXIT"
 msgstr "Startlampe und EXIT"
 
+msgid "Button icon size:"
+msgstr "Größe der Knopfsymbole:"
+
+msgid "automatic"
+msgstr "automatisch"
+
+msgid "%1×"
+msgstr "%1×"
+
 msgid "Colors:"
 msgstr "Farben:"
 

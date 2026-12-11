@@ -41,8 +41,12 @@ PlasmoidItem {
     readonly property int rowHeight: Math.floor((innerHeight - padTop - Math.round(7 * k) - (rows - 1) * sp) / rows)
     readonly property real padLeft: u + Math.round(8 * k)
     readonly property real padRight: Math.round(5 * k) + u
-    // one pixel size for lock, lamp and EXIT: the tallest icon (lock, 18 px) plus its edge fits the row
-    readonly property int iconScale: Math.max(1, Math.min(Math.round(dpr), Math.floor((rowHeight - 2 * u) * dpr / 18)))
+    // lamp and EXIT stack in the first two rows; with one row they share it
+    readonly property int cellHeight: rows > 1 ? rowHeight : Math.floor((rowHeight - sp) / 2)
+    // lock, lamp and EXIT share one pixel size: the largest that fits EXIT in a cell plus gap and the lock in the full height
+    readonly property int iconScale: cfg.iconScale > 0 ? cfg.iconScale : Math.max(1, Math.min(
+        Math.floor((cellHeight + sp - 2 * u) * dpr / 17),
+        Math.floor((rows * rowHeight + (rows - 1) * sp - 2 * u) * dpr / 18)))
 
     readonly property int desktopCount: desktopInfo.numberOfDesktops
     readonly property int desktopColumns: Math.max(1, Math.ceil(desktopCount / rows))
@@ -194,7 +198,7 @@ PlasmoidItem {
                     y: root.u
                     width: implicitWidth
                     height: implicitHeight
-                    maxScale: root.iconScale
+                    wantedScale: root.iconScale
                     source: ":/schiefer/cde/Fplock.s.pm"
                     base: Kirigami.Theme.backgroundColor
                 }
@@ -369,7 +373,7 @@ PlasmoidItem {
             // busy lamp: blinks while an application is starting
             Item {
                 Layout.fillWidth: true
-                Layout.preferredHeight: root.rowHeight
+                Layout.preferredHeight: root.cellHeight
                 CdePixmap {
                     id: lamp
                     readonly property bool lit: root.startupCount > 0 && blink.on
@@ -377,7 +381,7 @@ PlasmoidItem {
                     y: Math.round((parent.height - height) / 2 / root.u) * root.u
                     width: implicitWidth
                     height: implicitHeight
-                    maxScale: root.iconScale
+                    wantedScale: root.iconScale
                     source: lit ? ":/schiefer/cde/FpliteY.s.pm" : ":/schiefer/cde/Fplite.s.pm"
                     base: Kirigami.Theme.backgroundColor
                 }
@@ -392,7 +396,7 @@ PlasmoidItem {
             }
             Item {
                 Layout.fillWidth: true
-                Layout.preferredHeight: root.rowHeight
+                Layout.preferredHeight: root.cellHeight
                 PanelButton {
                     x: Math.round((parent.width - width) / 2 / root.u) * root.u
                     y: Math.round((parent.height - height) / 2 / root.u) * root.u
@@ -410,7 +414,7 @@ PlasmoidItem {
                         y: root.u
                         width: implicitWidth
                         height: implicitHeight
-                        maxScale: root.iconScale
+                        wantedScale: root.iconScale
                         source: ":/schiefer/cde/Fpexit.s.pm"
                         base: Kirigami.Theme.backgroundColor
                     }

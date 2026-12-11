@@ -18,6 +18,7 @@ KCM.SimpleKCM {
     property var cfg_showTasksDefault
     property var cfg_showLockButtonDefault
     property var cfg_showExitButtonDefault
+    property var cfg_iconScaleDefault
     property var cfg_onlyCurrentDesktopDefault
     property var cfg_desktopColorsFromSchemeDefault
     property alias cfg_rows: rows.value
@@ -28,6 +29,7 @@ KCM.SimpleKCM {
     property alias cfg_minTaskButtonWidth: minTaskWidth.value
     property alias cfg_showLockButton: lock.checked
     property alias cfg_showExitButton: exit.checked
+    property alias cfg_iconScale: iconScale.value
     property alias cfg_onlyCurrentDesktop: onlyCurrent.checked
     property alias cfg_showTasks: showTasks.checked
     property alias cfg_desktopColorsFromScheme: fromScheme.checked
@@ -50,6 +52,14 @@ KCM.SimpleKCM {
         QQC2.CheckBox { id: onlyCurrent; enabled: showTasks.checked; text: i18n("Only from the current desktop") }
         QQC2.CheckBox { id: lock; Kirigami.FormData.label: i18n("Buttons:"); text: i18n("Lock") }
         QQC2.CheckBox { id: exit; text: i18n("Launch lamp and EXIT") }
+        QQC2.SpinBox {
+            id: iconScale
+            Kirigami.FormData.label: i18n("Button icon size:")
+            enabled: lock.checked || exit.checked
+            from: 0; to: 4
+            textFromValue: v => v === 0 ? i18n("automatic") : i18n("%1×", v)
+            valueFromText: t => t === i18n("automatic") ? 0 : parseInt(t) || 0
+        }
         QQC2.CheckBox { id: fromScheme; Kirigami.FormData.label: i18n("Colors:"); text: i18n("Take from the color scheme") }
         QQC2.TextField {
             Kirigami.FormData.label: i18n("Custom desktop colors:")
