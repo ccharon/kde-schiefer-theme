@@ -1,6 +1,6 @@
 // Schiefer dock: create a sample front panel (Plasma script for evaluateScript)
 // Removes existing panels at the bottom, left and right and rebuilds them:
-// dock at the bottom, icon box on the left, status tiles at the top right.
+// dock at the bottom, control panel with status tiles and icon box at the top left.
 function app(id) { return "applications:" + id + ".desktop"; }
 function exists(id) { return applicationExists(id + ".desktop"); }
 function pick() { for (var i = 0; i < arguments.length; ++i) if (exists(arguments[i])) return app(arguments[i]); return ""; }
@@ -25,7 +25,7 @@ panels().forEach(function (p) {
             keptDrawers.push(cfg);
         } else {
             if (!kept[w.type]) kept[w.type] = [];
-            kept[w.type].push(cfg);
+            kept[w.type].push({ location: p.location, cfg: cfg });
         }
     });
 });
@@ -33,9 +33,13 @@ function apply(w, cfg) {
     w.currentConfigGroup = ["General"];
     for (var k in cfg) w.writeConfig(k, cfg[k]);
 }
-function restore(w) {
+// skip: { location, keys }: keys dropped when the old widget sat in a panel at another edge
+function restore(w, skip) {
     var q = kept[w.type];
-    if (q && q.length) apply(w, q.shift());
+    if (!q || !q.length) return w;
+    var old = q.shift();
+    if (skip && old.location != skip.location) skip.keys.forEach(function (k) { delete old.cfg[k]; });
+    apply(w, old.cfg);
     return w;
 }
 // find the old drawer for title/view and remove it from the list; null if none matches
@@ -100,33 +104,23 @@ drawer("launcher", pick("systemsettings", "kdesystemsettings"), only("org.kde.ki
 drawer("launcher", "trash:/", [], T("Papierkorb", "Trash"));
 endcap("right");
 
-// icon box on the left: all windows as Motif icons; dodges windows and slides out at the edge
+// control panel at the top left: hidden system tray (hosts the tile entries), tiles, icon box
 var box = new Panel;
 box.location = "left";
-box.height = Math.round(gridUnit * 13);
+box.height = Math.round(gridUnit * 11.5);
 box.floating = false;
 box.alignment = "left";
 // "custom" instead of "fit": with "fit" a panel never gets shorter than its thickness (panelview.cpp),
-// but the icon box should shrink completely with few windows
+// and tiles plus a short icon box are shorter than that
 box.lengthMode = "custom";
 box.maximumLength = screenGeometry(box.screen).height;
 box.minimumLength = Math.round(gridUnit * 3);
 box.hiding = "dodgewindows";
-restore(box.addWidget("org.kde.schiefer.iconbox"));
-
-// status tiles at the top right (dockapps as in Window Maker); the Plasma system tray sits
-// hidden in the same panel and hosts the entries
-var tiles = new Panel;
-tiles.location = "right";
-// first thickness for one column; the tiles applet sets it to its grid (columns x tile) itself
-tiles.height = Math.round(gridUnit * 3.4);   // 61 px at an 18 px grid unit
-tiles.floating = false;
-tiles.alignment = "left";
-// "custom" as for the icon box: with "fit" the panel never gets shorter than its thickness,
-// and a grid of several columns is wider than one row of tiles is high
-tiles.lengthMode = "custom";
-tiles.maximumLength = screenGeometry(tiles.screen).height;
-tiles.minimumLength = 1;
-tiles.hiding = "dodgewindows";
-restore(tiles.addWidget("org.kde.plasma.systemtray"));
-restore(tiles.addWidget("org.kde.schiefer.tiles"));
+restore(box.addWidget("org.kde.plasma.systemtray"));
+var tiles = box.addWidget("org.kde.schiefer.tiles");
+apply(tiles, { columns: 6 });
+// grid settings from a panel at another edge do not fit across this one
+restore(tiles, { location: box.location, keys: ["columns", "rows", "tileSize"] });
+var icons = box.addWidget("org.kde.schiefer.iconbox");
+apply(icons, { showTitle: false });
+restore(icons);

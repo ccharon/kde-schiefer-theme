@@ -1,10 +1,9 @@
 /*
- * An icon box entry in the icon view, drawn like a dtwm icon (WmIDecor.c): the image on its
- * own raised tile, below it a raised label strip as wide as the tile in the inactive frame
- * color, the name cut to the strip. The active window's label and the one under the mouse
- * widen to the full name in the active frame color, as dtwm does for the active icon.
- * State through the relief: open = raised, active = pressed in, minimized = flat tile + italic
- * name, attention = orange.
+ * An icon box entry in the icon view, drawn like a dtwm icon (WmIDecor.c): image tile and
+ * label strip, the name cut to the strip. Minimized = raised in the inactive frame color, open
+ * = flat on the well with the label pulled up ("shrink wrap"), attention = orange. The label of
+ * the active window and the one under the mouse widen to the name on up to two lines in the
+ * active frame color, as dtwm opens the active icon label.
  * Groups carry a count badge; a click brings the most recently used window forward, or opens
  * the windows to the side when the application is already active.
  * SPDX-License-Identifier: GPL-2.0-or-later
@@ -13,8 +12,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import org.kde.plasma.components as PlasmaComponents3
-import org.kde.plasma.core as PlasmaCore
-import org.kde.plasma.plasmoid
 import org.kde.kirigami as Kirigami
 
 Item {
@@ -32,9 +29,12 @@ Item {
     readonly property bool minimized: model?.IsMinimized === true
     readonly property bool starting: model?.IsStartup === true
     readonly property bool attention: model?.IsDemandingAttention === true
-    readonly property bool sunken: active || groupOpen || (mouse.pressed && mouse.containsMouse)
-    readonly property color base: attention ? Qt.tint(Kirigami.Theme.backgroundColor, Qt.rgba(0.85, 0.6, 0.2, 0.45))
-                                            : Kirigami.Theme.backgroundColor
+    readonly property bool sunken: groupOpen || (mouse.pressed && mouse.containsMouse)
+    readonly property bool flat: !minimized && !sunken
+    readonly property color base: {
+        const c = minimized || sunken ? box.boxColor : box.wellColor;
+        return attention ? Qt.tint(c, Qt.rgba(0.85, 0.6, 0.2, 0.45)) : c;
+    }
     readonly property string title: isGroup ? (model?.AppName || model?.display || "") : (model?.display ?? "")
     // label strip open to the full name (dtwm active icon label)
     readonly property bool labelOpen: active || mouse.containsMouse
@@ -51,11 +51,16 @@ Item {
 
         Bevel {
             anchors.fill: parent
-            visible: !win.minimized || win.sunken || mouse.containsMouse
+            visible: !win.flat
             depth: 1
             sunken: win.sunken
             base: win.base
             fill: mouse.containsMouse ? Scheme.hoverColor(base) : base
+        }
+        Rectangle {
+            anchors.fill: parent
+            visible: win.flat && (win.attention || mouse.containsMouse)
+            color: mouse.containsMouse ? Scheme.hoverColor(win.base) : win.base
         }
         Kirigami.Icon {
             id: icon
@@ -66,7 +71,6 @@ Item {
             height: width
             source: win.model?.decoration
             active: mouse.containsMouse
-            opacity: win.minimized ? 0.55 : 1
             RotationAnimator on rotation {
                 running: win.starting
                 from: 0; to: 360; duration: 1600; loops: Animation.Infinite
@@ -95,26 +99,29 @@ Item {
     // ---------- Label strip ----------
     Item {
         id: strip
-        readonly property color stripColor: win.labelOpen ? (Scheme.activeTitle.valid ? Scheme.activeTitle : Kirigami.Theme.highlightColor)
-                                                          : win.box.boxColor
-        readonly property color stripText: win.labelOpen ? (Scheme.activeTitleText.valid ? Scheme.activeTitleText : Kirigami.Theme.highlightedTextColor)
-                                                         : win.box.boxTextColor
+        readonly property color stripColor: win.labelOpen ? win.box.activeColor : win.box.boxColor
+        readonly property color stripText: win.labelOpen ? win.box.activeTextColor : win.box.boxTextColor
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: iconFrame.bottom
-        anchors.topMargin: 1
+        // shrink wrap: the label of an open window sits right below the image
+        anchors.topMargin: win.flat && !win.labelOpen ? -2 : 1
         // tile width; open: as wide as the name needs, at most the whole cell
         width: win.labelOpen ? Math.min(win.width, Math.max(iconFrame.width, label.implicitWidth + 6)) : iconFrame.width
-        height: label.implicitHeight + 4
+        height: label.height + 4
         Bevel {
             anchors.fill: parent
+            visible: win.labelOpen || !win.flat
             depth: 1
             base: strip.stripColor
         }
         PlasmaComponents3.Label {
             id: label
-            anchors.fill: parent
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
             anchors.leftMargin: 3
             anchors.rightMargin: 3
+            height: implicitHeight
             verticalAlignment: Text.AlignVCenter
             // dtwm cuts the name at the strip edge; open, it is centered and elided only if the
             // cell is too narrow
@@ -122,10 +129,10 @@ Item {
             clip: true
             text: win.title
             textFormat: Text.PlainText
-            maximumLineCount: 1
+            wrapMode: win.labelOpen ? Text.Wrap : Text.NoWrap
+            maximumLineCount: win.labelOpen ? 2 : 1
             elide: win.labelOpen ? Text.ElideRight : Text.ElideNone
             font.pointSize: Kirigami.Theme.smallFont.pointSize
-            font.italic: win.minimized
             color: strip.stripText
         }
     }
@@ -155,15 +162,5 @@ Item {
                 win.tasksModel.requestActivate(win.modelIndex);
             }
         }
-    }
-
-    PlasmaCore.ToolTipArea {
-        anchors.fill: parent
-        active: !win.groupOpen
-        mainText: win.title
-        subText: win.isGroup ? i18np("%1 window", "%1 windows", win.model?.ChildCount ?? 0)
-               : [win.model?.AppName !== win.model?.display ? win.model?.AppName : "", win.minimized ? i18n("minimized") : ""].filter(s => s).join(" – ")
-        icon: win.model?.decoration
-        location: Plasmoid.location
     }
 }

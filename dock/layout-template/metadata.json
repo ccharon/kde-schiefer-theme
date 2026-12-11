@@ -3,8 +3,8 @@
     "KPlugin": {
         "Authors": [{ "Name": "Schiefer" }],
         "Category": "",
-        "Description": "Dock at the bottom, icon box on the left, status tiles at the top right (replaces the panels at the bottom, left and right)",
-        "Description[de]": "Dock unten, Icon Box links, Statuskacheln rechts oben (ersetzt die Leisten unten, links und rechts)",
+        "Description": "Dock at the bottom, control panel with status tiles and icon box at the top left (replaces the panels at the bottom, left and right)",
+        "Description[de]": "Dock unten, Kontrollleiste mit Statuskacheln und Icon Box links oben (ersetzt die Leisten unten, links und rechts)",
         "Id": "org.kde.schiefer.dock",
         "License": "GPL-2.0-or-later",
         "Name": "Schiefer Front Panel",

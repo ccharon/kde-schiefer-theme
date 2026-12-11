@@ -1,6 +1,6 @@
 /*
- * Schiefer icon box: all windows in a separate panel at the screen edge
- * ("Dodge Windows" mode). Two views:
+ * Schiefer icon box: all windows in a panel at the screen edge, alone or below the status
+ * tiles ("Dodge Windows" mode). Two views:
  *   list:  icon manager as in twm/FvwmIconMan, icon on the left, title to its right
  *   icons: icon box as in mwm, image in a frame, label below
  * Windows of one application stay together in the order they were opened. Only when
@@ -12,6 +12,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Controls as QQC2
 import QtQml.Models
 import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
@@ -38,9 +39,17 @@ PlasmoidItem {
     // dtwm icon box: title bar and well in the inactive frame color (CDE color set 2)
     readonly property color boxColor: Scheme.inactiveTitle.valid ? Scheme.inactiveTitle : Kirigami.Theme.backgroundColor
     readonly property color boxTextColor: Scheme.inactiveTitleText.valid ? Scheme.inactiveTitleText : Kirigami.Theme.textColor
+    // dtwm fills the well with the select color of the box (the scroll bar trough color)
+    readonly property color wellColor: Scheme.motifColors(boxColor).select
+    // the active window in the active frame color (CDE color set 1), as dtwm draws the focused icon
+    readonly property color activeColor: Scheme.activeTitle.valid ? Scheme.activeTitle : Kirigami.Theme.highlightColor
+    readonly property color activeTextColor: Scheme.activeTitleText.valid ? Scheme.activeTitleText : Kirigami.Theme.highlightedTextColor
+    // dtwm: XmFrame (thin raised edge) around the scrolled window, 3 px margin and spacing inside
+    readonly property int frameMargin: 1 + 3
 
     // icon view: image size from the column width, cell = image + two text lines
-    readonly property int laneWidth: Math.floor((sections.width) / lanes)
+    // the scroll bar width stays reserved, else showing it shrinks the icons until it hides again
+    readonly property int laneWidth: Math.floor((frame.width - 2 * frameMargin - 4 - scrollBar.implicitWidth - 3) / lanes)
     readonly property int iconSize: Math.max(Kirigami.Units.iconSizes.small, Math.min(Kirigami.Units.iconSizes.large, Math.floor(laneWidth * 0.5)))
     // tile + 1 px gap + one-line label strip (dtwm icon) + spacing
     readonly property int cellLength: iconSize + 10 + 2 * pad + Math.ceil(fontMetrics.height) + 4 + 1
@@ -57,7 +66,7 @@ PlasmoidItem {
             const l = sectionRepeater.itemAt(i)?.ungroupedLength ?? 0;
             if (l > 0) { n += l; ++visible; }
         }
-        return n + Math.max(0, visible - 1) * sections.spacing;
+        return n + Math.max(0, visible - 1) * sections.spacing + openLabelLine;
     }
     readonly property int availableLength: flick.height + fit.growRoom
     readonly property bool wantTight: cfg.groupWindows && flick.height > 0 && ungroupedLength > availableLength
@@ -66,10 +75,12 @@ PlasmoidItem {
     // panel resizes come in several steps; decide once they settle
     Timer { id: tightTimer; interval: 300; onTriggered: root.tight = root.wantTight }
 
-    readonly property int contentLength: sections.implicitHeight
-    // length of title and well including edges, without the outer margin
-    readonly property int naturalLength: (showTitle ? titleHeight + 2 : 0) + 4 + Math.max(contentLength, emptyLabel.implicitHeight + 2 * pad)
-    readonly property int minimumLength: (showTitle ? titleHeight + 2 : 0) + 4 + Kirigami.Units.gridUnit * 2
+    // icon view: room for the second line of an opened label in the last row
+    readonly property int openLabelLine: listMode ? 0 : Math.ceil(fontMetrics.height)
+    readonly property int contentLength: sections.implicitHeight + openLabelLine
+    // length of title, frame and well including edges, without the outer margin
+    readonly property int naturalLength: (showTitle ? titleHeight + 2 : 0) + 2 * frameMargin + 4 + Math.max(contentLength, emptyLabel.implicitHeight + 2 * pad)
+    readonly property int minimumLength: (showTitle ? titleHeight + 2 : 0) + 2 * frameMargin + 4 + Kirigami.Units.gridUnit * 2
 
     // position in the panel window (PanelFit): like the status tiles, title and well keep
     // a 3 px gap to the visible panel edges on all sides
@@ -288,26 +299,48 @@ PlasmoidItem {
                 width: parent.width - 2 * root.pad
                 horizontalAlignment: Text.AlignHCenter
                 elide: Text.ElideRight
-                text: i18n("Windows")
+                // dtwm default icon box title, also in its German catalog
+                text: i18n("Icons")
                 font: Kirigami.Theme.smallFont
                 color: root.boxTextColor
             }
         }
     }
 
-    // ---------- Content in a sunken well ----------
+    // ---------- Frame with a sunken well and a scroll bar, like the dtwm icon box ----------
     Bevel {
-        id: well
+        id: frame
         anchors {
             left: area.left; right: area.right; bottom: area.bottom
             top: root.showTitle ? title.bottom : area.top
             topMargin: root.showTitle ? 2 : 0
         }
+        depth: 1
+        base: root.boxColor
+    }
+    Bevel {
+        id: well
+        anchors {
+            left: frame.left; top: frame.top; bottom: frame.bottom
+            right: scrollBar.visible ? scrollBar.left : frame.right
+            margins: root.frameMargin
+            rightMargin: scrollBar.visible ? 3 : root.frameMargin
+        }
         sunken: true
         depth: 1
-        // dtwm: the icon box well in the inactive frame color
-        base: Kirigami.Theme.backgroundColor
-        fill: root.boxColor
+        base: root.boxColor
+        fill: root.wellColor
+    }
+    // drawn by the Qt style; shown only on overflow, so a short box does not lose width to it
+    QQC2.ScrollBar {
+        id: scrollBar
+        anchors {
+            right: frame.right; top: frame.top; bottom: frame.bottom
+            margins: root.frameMargin
+        }
+        visible: flick.interactive
+        policy: QQC2.ScrollBar.AlwaysOn
+        orientation: Qt.Vertical
     }
 
     Flickable {
@@ -316,9 +349,10 @@ PlasmoidItem {
         anchors.margins: 2
         clip: true
         contentWidth: width
-        contentHeight: sections.implicitHeight
+        contentHeight: root.contentLength
         boundsBehavior: Flickable.StopAtBounds
         interactive: contentHeight > height
+        QQC2.ScrollBar.vertical: scrollBar
 
         Column {
             id: sections
@@ -332,6 +366,8 @@ PlasmoidItem {
                     required property string modelData
                     required property int index
                     width: sections.width
+                    // an opened label in the last row reaches over the next section's header
+                    z: sectionRepeater.count - index
                     box: root
                     desktopId: modelData
                     showHeader: !root.cfg.onlyCurrentDesktop
@@ -365,39 +401,26 @@ PlasmoidItem {
         hideOnWindowDeactivate: true
         location: Plasmoid.location
         visualParent: root.groupAnchor
-        backgroundHints: PlasmaCore.Dialog.SolidBackground
+        // CDE subpanel (common/Subpanel.qml) draws its own frame
+        backgroundHints: PlasmaCore.Dialog.NoBackground
         onVisibleChanged: if (!visible) root.groupAnchor = null
-        mainItem: ColumnLayout {
+        mainItem: Subpanel {
             id: groupList
-            width: Kirigami.Units.gridUnit * 16
-            height: implicitHeight
-            spacing: 2
+            title: root.groupModel && root.groupIndex ? (root.groupModel.data(root.groupIndex, TaskManager.AbstractTasksModel.AppName) || "") : ""
+            contentWidth: Kirigami.Units.gridUnit * 16
+            contentHeight: groupRows.implicitHeight
+            onCloseRequested: root.closeGroup()
             Keys.onEscapePressed: root.closeGroup()
             // popup in the front panel color like CDE drawers (option frontpanel-color)
             Kirigami.Theme.inherit: !Scheme.usePanelColor
             Kirigami.Theme.backgroundColor: Scheme.usePanelColor ? Scheme.panelColor : undefined
             FrameTint {}
 
-            // header like a drawer
-            Item {
-                Layout.fillWidth: true
-                implicitHeight: groupTitle.implicitHeight + 2 * Kirigami.Units.smallSpacing + 4
-                Bevel { anchors.fill: parent; base: Kirigami.Theme.highlightColor }
-                PlasmaComponents3.Label {
-                    id: groupTitle
-                    anchors.centerIn: parent
-                    width: parent.width - 2 * Kirigami.Units.largeSpacing
-                    horizontalAlignment: Text.AlignHCenter
-                    elide: Text.ElideRight
-                    text: root.groupModel && root.groupIndex ? (root.groupModel.data(root.groupIndex, TaskManager.AbstractTasksModel.AppName) || "") : ""
-                    color: Kirigami.Theme.highlightedTextColor
-                }
-            }
             // windows of the group, most recently used first; placed by rank, the Repeater
             // runs over the unsorted children so index is the child row
             Item {
                 id: groupRows
-                Layout.fillWidth: true
+                anchors.fill: parent
                 implicitHeight: childRepeater.count > 0 ? childRepeater.count * (root.rowHeight + 2) - 2 : 0
                 Repeater {
                     id: childRepeater

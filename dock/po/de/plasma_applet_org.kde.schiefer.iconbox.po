@@ -66,15 +66,12 @@ msgid_plural "%1 windows"
 msgstr[0] "%1 Fenster"
 msgstr[1] "%1 Fenster"
 
-msgid "minimized"
-msgstr "minimiert"
-
 msgctxt "@title"
 msgid "General"
 msgstr "Allgemein"
 
-msgid "Windows"
-msgstr "Fenster"
+msgid "Icons"
+msgstr "Icons"
 
 msgid "No windows"
 msgstr "Keine Fenster"

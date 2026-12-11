@@ -42,7 +42,7 @@ PlasmoidItem {
     // across a horizontal one the rows; the other count runs along the panel
     readonly property int acrossWanted: vertical ? Plasmoid.configuration.columns : Plasmoid.configuration.rows
     readonly property int minTile: Kirigami.Units.iconSizes.small + 8
-    // default tile: what fits a panel of the thickness layout.js gives (3.4 grid units)
+    // default tile while alone in a panel: fits a thickness of 3.4 grid units
     readonly property int tileWanted: Plasmoid.configuration.tileSize > 0 ? Plasmoid.configuration.tileSize
                                     : Math.round(Kirigami.Units.gridUnit * 3.4) - fit.bevel - 2 * gap
     // in a shared panel only as many tiles go across as fit its thickness at the minimum size
@@ -97,16 +97,25 @@ PlasmoidItem {
     Layout.maximumWidth: vertical ? -1 : length
 
     // ---------- panel size ----------
-    // With the panel to itself the applet sets the thickness to the grid: tiles across, margin
-    // and visible edges. A panel that fits its content never gets shorter than its thickness
-    // (panelview.cpp), so it switches to a custom length that follows the content instead,
-    // as layout.js sets up the icon box. Never while the user edits the panel.
+    // Alone in a panel, the applet sets the thickness to the grid. A panel that fits its content
+    // never gets shorter than its thickness (panelview.cpp), so it switches to a custom length,
+    // as layout.js sets up its panels. Waits for a second pass, since siblings appear late at
+    // startup; never while the user edits the panel.
     readonly property int wantedThickness: acrossLength + 2 * gap + (vertical ? fit.edgeL + fit.edgeR : fit.edgeT + fit.edgeB)
+    property bool aloneConfirmed: false
     function fitPanel() {
         const w = root.Window.window;
         if (!w || !fit.measured || !alone || w.thickness === undefined || w.userConfiguring) {
+            aloneConfirmed = false;
             return;
         }
+        if (!aloneConfirmed) {
+            aloneConfirmed = true;
+            panelTimer.interval = 1000;
+            panelTimer.restart();
+            return;
+        }
+        panelTimer.interval = 300;
         // PanelView::LengthMode: 1 = FitContent, 2 = Custom
         if (w.lengthMode === 1) {
             w.maximumLength = vertical ? root.Screen.height : root.Screen.width;
@@ -123,7 +132,7 @@ PlasmoidItem {
         onTriggered: root.fitPanel()
     }
     onWantedThicknessChanged: panelTimer.restart()
-    onAloneChanged: panelTimer.restart()
+    onAloneChanged: { aloneConfirmed = false; panelTimer.restart(); }
     Connections {
         target: fit
         function onMeasuredChanged() { panelTimer.restart(); }

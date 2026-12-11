@@ -133,6 +133,8 @@ Column {
                 y: Math.floor(rank / section.box.lanes) * (grid.cellHeight + grid.spacing)
                 width: grid.cellWidth
                 height: grid.cellHeight
+                // an opened label reaches into the next row
+                z: item?.labelOpen ? 1 : 0
                 sourceComponent: section.box.listMode ? rowComponent : iconComponent
 
                 Component {

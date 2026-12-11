@@ -1,8 +1,7 @@
 /*
- * An icon box entry in the list view (icon manager as in twm/FvwmIconMan):
- * icon on the left, title and application to its right. State through the Motif relief:
- *   open = raised, active = pressed in + highlight, minimized = flat + italic,
- *   demands attention = tinted orange.
+ * An icon box entry in the list view (icon manager as in twm/FvwmIconMan), drawn as in the
+ * dtwm icon box: minimized = raised, open = flat on the well, active = active frame color,
+ * demands attention = tinted orange. Hovered or active: title on two lines.
  * Groups (several windows of one application) show the application, count and an arrow;
  * a click brings the most recently used window forward, or opens a drawer with the single
  * windows to the side when the application is already active. Middle click on a window closes it.
@@ -35,26 +34,39 @@ Item {
     readonly property int childCount: model?.ChildCount ?? 0
     readonly property string appName: model?.AppName || ""
     readonly property string title: isGroup ? (appName || (model?.display ?? "")) : (model?.display ?? "")
-    // second line: application; for groups the count; nothing in the group drawer
-    readonly property string subtitle: isGroup ? i18np("%1 window", "%1 windows", childCount)
-                                     : inGroupPopup ? "" : (appName !== title ? appName : "")
+    // second line only for groups: the count
+    readonly property string subtitle: isGroup ? i18np("%1 window", "%1 windows", childCount) : ""
     readonly property bool pressed: mouse.pressed && mouse.containsMouse
-    readonly property bool sunken: active || pressed || groupOpen
-    readonly property color base: attention ? Qt.tint(Kirigami.Theme.backgroundColor, Qt.rgba(0.85, 0.6, 0.2, 0.45))
-                                            : Kirigami.Theme.backgroundColor
+    readonly property bool sunken: pressed || groupOpen
+    // dtwm draws a minimized window as a raised icon, an open one flat on the well
+    readonly property bool raised: minimized && !sunken
+    readonly property bool flat: !minimized && !sunken
+    // full title on two lines (dtwm active icon label)
+    readonly property bool labelOpen: subtitle.length === 0 && (active || mouse.containsMouse)
+    readonly property color base: {
+        // in the group drawer open windows lie on the subpanel form instead of the well
+        const c = active ? box.activeColor : minimized || sunken ? box.boxColor
+                : inGroupPopup ? Kirigami.Theme.backgroundColor : box.wellColor;
+        return attention ? Qt.tint(c, Qt.rgba(0.85, 0.6, 0.2, 0.45)) : c;
+    }
+    readonly property color textColor: active ? box.activeTextColor
+                                     : inGroupPopup && flat ? Kirigami.Theme.textColor : box.boxTextColor
 
     implicitHeight: box.rowHeight
 
+    // open windows: no edges, filled only when active, under the mouse or demanding attention
+    Rectangle {
+        anchors.fill: parent
+        visible: row.flat && (row.active || row.attention || mouse.containsMouse)
+        color: mouse.containsMouse && !row.active ? Scheme.hoverColor(row.base) : row.base
+    }
     Bevel {
         anchors.fill: parent
-        // minimized: flat, a fine edge only on hover
-        visible: !row.minimized || row.sunken || mouse.containsMouse
-        depth: row.minimized && !row.sunken ? 1 : 2
+        visible: !row.flat
+        depth: row.raised ? 2 : 1
         sunken: row.sunken
         base: row.base
-        fill: row.active ? Kirigami.Theme.highlightColor
-            : mouse.containsMouse ? Scheme.hoverColor(row.base) : row.base
-        filled: !row.minimized || row.sunken || mouse.containsMouse || row.attention
+        fill: mouse.containsMouse && !row.active ? Scheme.hoverColor(row.base) : row.base
     }
 
     RowLayout {
@@ -71,7 +83,6 @@ Item {
             Layout.preferredHeight: Layout.preferredWidth
             source: row.model?.decoration
             active: mouse.containsMouse
-            opacity: row.minimized ? 0.55 : 1
             RotationAnimator on rotation {
                 running: row.starting
                 from: 0; to: 360; duration: 1600; loops: Animation.Infinite
@@ -83,11 +94,13 @@ Item {
             spacing: 0
             PlasmaComponents3.Label {
                 Layout.fillWidth: true
+                Layout.maximumHeight: row.height
                 text: row.title
                 textFormat: Text.PlainText
+                wrapMode: row.labelOpen ? Text.Wrap : Text.NoWrap
+                maximumLineCount: row.labelOpen ? 2 : 1
                 elide: Text.ElideRight
-                font.italic: row.minimized
-                color: row.active ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor
+                color: row.textColor
             }
             PlasmaComponents3.Label {
                 Layout.fillWidth: true
@@ -96,8 +109,7 @@ Item {
                 textFormat: Text.PlainText
                 elide: Text.ElideRight
                 font: Kirigami.Theme.smallFont
-                color: row.active ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor
-                opacity: 0.7
+                color: row.textColor
             }
         }
         // groups: arrow pointing away from the edge (the drawer opens to the side)
@@ -110,7 +122,7 @@ Item {
             rotation: Plasmoid.location === PlasmaCore.Types.LeftEdge ? 90
                     : Plasmoid.location === PlasmaCore.Types.RightEdge ? -90 : 0
             sunken: row.groupOpen
-            base: row.active ? Kirigami.Theme.highlightColor : row.base
+            base: row.base
         }
     }
 
@@ -147,19 +159,5 @@ Item {
         interval: 2500
         running: row.isGroup && !row.inGroupPopup && row.box.testGroup.length > 0 && row.box.testGroup === row.appName
         onTriggered: row.box.toggleGroup(row.tasksModel, row.modelIndex, row)
-    }
-
-    PlasmaCore.ToolTipArea {
-        anchors.fill: parent
-        active: !row.isGroup && !row.groupOpen
-        mainText: row.model?.display ?? ""
-        subText: {
-            const parts = [];
-            if (row.appName && row.appName !== row.model?.display) parts.push(row.appName);
-            if (row.minimized) parts.push(i18n("minimized"));
-            return parts.join(" – ");
-        }
-        icon: row.model?.decoration
-        location: Plasmoid.location
     }
 }
