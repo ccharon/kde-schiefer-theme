@@ -103,11 +103,12 @@ private Q_SLOTS:
     void menuRightClickImmediate();
     void menuDoubleClickOff();
     void menuKWinSettingWins();
+    void borderSizes();
     void paintShot();
 };
 
-// SCHIEFER_DECO_SHOT=out.png [SCHIEFER_DECO_COLORS=file.colors]: renders the decoration of a
-// 400x300 window into a PNG (visual check of frame and buttons without KWin)
+// SCHIEFER_DECO_SHOT=out.png [SCHIEFER_DECO_COLORS=file.colors] [SCHIEFER_DECO_BORDER=0-8 (KDE BorderSize)]:
+// renders the decoration of a 400x300 window into a PNG (visual check of frame and buttons without KWin)
 void DecoTest::paintShot()
 {
     const QString out = qEnvironmentVariable("SCHIEFER_DECO_SHOT");
@@ -121,6 +122,10 @@ void DecoTest::paintShot()
         KSharedConfig::openConfig(QStringLiteral("kdeglobals"))->reparseConfiguration();
     }
     Fixture f(4);
+    if (qEnvironmentVariableIsSet("SCHIEFER_DECO_BORDER")) {
+        f.ms->setBorderSize(KDecoration3::BorderSize(qEnvironmentVariableIntValue("SCHIEFER_DECO_BORDER")));
+        f.deco->apply(f.deco->nextState());
+    }
     const QSize sz = f.deco->size().toSize();
     QImage img(sz, QImage::Format_ARGB32_Premultiplied);
     img.fill(Qt::white);
@@ -128,6 +133,35 @@ void DecoTest::paintShot()
     f.deco->paint(&p, QRectF(QPointF(0, 0), sz));
     p.end();
     QVERIFY(img.save(out));
+}
+
+// KDE border size setting: each step widens the frame, the title row keeps its height
+void DecoTest::borderSizes()
+{
+    using BS = KDecoration3::BorderSize;
+    Fixture f(4);
+    const qreal title = f.deco->borderTop() - f.deco->borderLeft();
+    const QList<std::pair<BS, qreal>> sizes = {{BS::None, 0}, {BS::Tiny, 3}, {BS::Normal, 5}, {BS::Large, 7},
+                                               {BS::VeryLarge, 9}, {BS::Huge, 12}, {BS::VeryHuge, 15}, {BS::Oversized, 20}};
+    for (const auto &[size, frame] : sizes) {
+        f.ms->setBorderSize(size);
+        f.deco->apply(f.deco->nextState());
+        QCOMPARE(f.deco->borderLeft(), frame);
+        QCOMPARE(f.deco->borderRight(), frame);
+        QCOMPARE(f.deco->borderBottom(), frame);
+        QCOMPARE(f.deco->borderTop(), frame + title);
+    }
+    f.ms->setBorderSize(BS::NoSides);
+    f.deco->apply(f.deco->nextState());
+    QCOMPARE(f.deco->borderLeft(), 0);
+    QCOMPARE(f.deco->borderRight(), 0);
+    QCOMPARE(f.deco->borderBottom(), 3);
+    QCOMPARE(f.deco->borderTop(), title);
+    // frame mouse grabs follow the frame
+    f.ms->setBorderSize(BS::Huge);
+    f.deco->apply(f.deco->nextState());
+    f.at(200, 150);
+    QCOMPARE(f.at(11, 150), Qt::LeftSection);
 }
 
 void DecoTest::corners_data()

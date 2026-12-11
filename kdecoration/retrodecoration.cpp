@@ -43,6 +43,8 @@ namespace
 // frame 5 px = 2 px outer bevel + 2 px surface + 1 px inner (sunken) edge.
 // At other scales every edge is rounded to whole device pixels (see Decoration::devicePixels).
 constexpr qreal FrameWidth = 5;
+// frame per KDE border size from Tiny on; Tiny leaves only the two edges, Normal is the CDE frame
+constexpr qreal FrameWidths[] = {3, FrameWidth, 7, 9, 12, 15, 20};
 constexpr qreal OuterBevel = 2;
 constexpr qreal InnerBevel = 1;
 constexpr qreal ButtonBevel = 1;  // title buttons and title field
@@ -304,9 +306,23 @@ qreal Decoration::frameWidth() const
     case KDecoration3::BorderSize::None:
     case KDecoration3::BorderSize::NoSides:
         return 0;
-    default:
-        return snap(FrameWidth);
+    case KDecoration3::BorderSize::Tiny:
+        // the edges round to device pixels one by one and can need more than snap(3)
+        return std::max(snap(FrameWidths[0]), (devicePixels(OuterBevel) + devicePixels(InnerBevel)) / scale());
+    case KDecoration3::BorderSize::Normal:
+        return snap(FrameWidths[1]);
+    case KDecoration3::BorderSize::Large:
+        return snap(FrameWidths[2]);
+    case KDecoration3::BorderSize::VeryLarge:
+        return snap(FrameWidths[3]);
+    case KDecoration3::BorderSize::Huge:
+        return snap(FrameWidths[4]);
+    case KDecoration3::BorderSize::VeryHuge:
+        return snap(FrameWidths[5]);
+    case KDecoration3::BorderSize::Oversized:
+        return snap(FrameWidths[6]);
     }
+    return snap(FrameWidth);
 }
 
 void Decoration::updateTitleHeight()

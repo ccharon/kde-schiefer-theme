@@ -13,7 +13,7 @@ MockSettings::MockSettings(KDecoration3::DecorationSettings *parent)
 
 KDecoration3::BorderSize MockSettings::borderSize() const
 {
-    return KDecoration3::BorderSize::Normal;
+    return m_borderSize;
 }
 
 QList<KDecoration3::DecorationButtonType> MockSettings::decorationButtonsLeft() const
@@ -78,4 +78,13 @@ void MockSettings::setAlwaysShowExcludeFromCapture(bool set)
     }
     m_alwaysShowExcludeFromCapture = set;
     Q_EMIT decorationSettings()->alwaysShowExcludeFromCaptureChanged(m_alwaysShowExcludeFromCapture);
+}
+
+void MockSettings::setBorderSize(KDecoration3::BorderSize size)
+{
+    if (m_borderSize == size) {
+        return;
+    }
+    m_borderSize = size;
+    Q_EMIT decorationSettings()->borderSizeChanged(m_borderSize);
 }

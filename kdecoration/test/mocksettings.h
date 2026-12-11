@@ -23,9 +23,11 @@ public:
     void setOnAllDesktopsAvailabe(bool set);
     void setCloseOnDoubleClickOnMenu(bool set);
     void setAlwaysShowExcludeFromCapture(bool set);
+    void setBorderSize(KDecoration3::BorderSize size);
 
 private:
     bool m_onAllDesktopsAvailable = false;
     bool m_closeDoubleClickOnMenu = false;
     bool m_alwaysShowExcludeFromCapture = false;
+    KDecoration3::BorderSize m_borderSize = KDecoration3::BorderSize::Normal;
 };
