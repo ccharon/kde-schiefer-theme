@@ -1,11 +1,42 @@
 #!/usr/bin/env python3
-"""GTK4 test gallery for Schiefer (header bar like GNOME applications)."""
+"""GTK4 test gallery for Schiefer (header bar like GNOME applications).
+
+    --popover  open the header bar menu
+    --extras   menu bar, a frame, a combo box with entry, disabled toggles and a disabled header bar
+               button, placed directly on the window background (not inside the notebook)
+"""
 import sys
 import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk, GLib, Gio  # noqa: E402
 
 app = Gtk.Application(application_id="org.example.RetroGallery4")
+
+
+def extras_row():
+    row = Gtk.Box(spacing=12, margin_start=10, margin_end=10, margin_top=6, margin_bottom=10)
+    frame = Gtk.Frame(label="Frame")
+    combo = Gtk.ComboBoxText.new_with_entry()
+    combo.append_text("editable")
+    combo.set_active(0)
+    inner = Gtk.Box(spacing=6, margin_start=8, margin_end=8, margin_top=4, margin_bottom=8)
+    inner.append(combo)
+    dcombo = Gtk.ComboBoxText.new_with_entry()
+    dcombo.append_text("disabled")
+    dcombo.set_active(0)
+    dcombo.set_sensitive(False)
+    inner.append(dcombo)
+    frame.set_child(inner)
+    row.append(frame)
+    on = Gtk.CheckButton(label="Disabled on", active=True, sensitive=False)
+    row.append(on)
+    row.append(Gtk.CheckButton(label="Disabled off", sensitive=False))
+    r1 = Gtk.CheckButton(label="Radio on", active=True, sensitive=False)
+    r2 = Gtk.CheckButton(label="Radio off", sensitive=False)
+    r2.set_group(r1)
+    row.append(r1)
+    row.append(r2)
+    return row
 
 
 def build(app):
@@ -22,8 +53,20 @@ def build(app):
     hb.pack_start(Gtk.Button(icon_name="go-previous-symbolic"))
     win.set_titlebar(hb)
 
+    extras = "--extras" in sys.argv
     nb = Gtk.Notebook()
-    win.set_child(nb)
+    if extras:
+        hb.pack_start(Gtk.Button(label="Open", sensitive=False))
+        outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        bar = Gio.Menu()
+        for name in ("File", "Edit", "View", "Help"):
+            bar.append_submenu(name, menu)
+        outer.append(Gtk.PopoverMenuBar.new_from_model(bar))
+        outer.append(nb)
+        outer.append(extras_row())
+        win.set_child(outer)
+    else:
+        win.set_child(nb)
     box = Gtk.Box(spacing=12, margin_start=10, margin_end=10, margin_top=10, margin_bottom=10)
     nb.append_page(box, Gtk.Label(label="Controls"))
     nb.append_page(Gtk.Label(label="empty"), Gtk.Label(label="Second"))

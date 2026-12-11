@@ -1,12 +1,14 @@
 /*
- * Schiefer console: center part of the front panel.
+ * Schiefer console: center part of the front panel, the workspace switch of CDE.
  *   [lock]  [desktops 2xn]  |  ([window buttons 2xm])  [lamp / EXIT]
+ * Proportions from Solaris 10 (CDE 1.6, 74 px box); lock, lamp and EXIT are the CDE icons.
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Window
 import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.components as PlasmaComponents3
@@ -19,10 +21,28 @@ PlasmoidItem {
 
     readonly property var cfg: Plasmoid.configuration
     readonly property int rows: Math.max(1, cfg.rows)
-    readonly property int sp: 2                                   // gap between buttons
-    readonly property int margin: Kirigami.Units.smallSpacing
-    readonly property int bottomMargin: Math.max(margin, row.ledgeOverlap + 1)
-    readonly property int rowHeight: Math.floor((height - margin - bottomMargin - (rows - 1) * sp) / rows)
+
+    // one CDE pixel: whole device pixels
+    readonly property real dpr: Window.window?.devicePixelRatio ?? Screen.devicePixelRatio
+    readonly property real u: Math.max(1, Math.round(dpr)) / dpr
+    // the raised box: from the top of the tab row down to the ledge, across the panel spacing
+    // up to the neighbors
+    readonly property real boxTop: row.active ? -row.raiseAbove : 0
+    readonly property real boxBottom: row.active ? (row.ledge ? row.ledgeY : row.winSize.height - row.me.y) : height
+    readonly property real gapLeft: row.active ? Math.max(0, row.gapBefore) : 0
+    readonly property real gapRight: row.active ? Math.max(0, row.gapAfter) : 0
+    // inside the box: below the front panel's and the box's light line, above the box's dark line
+    readonly property real innerTop: boxTop + 2 * u
+    readonly property real innerHeight: boxBottom - u - innerTop
+    // CDE pixel -> logical pixel, from the box height
+    readonly property real k: innerHeight / 74
+    readonly property int sp: Math.max(2, Math.round(7 * k))      // gap between buttons
+    readonly property int padTop: Math.round(6 * k)
+    readonly property int rowHeight: Math.floor((innerHeight - padTop - Math.round(7 * k) - (rows - 1) * sp) / rows)
+    readonly property real padLeft: u + Math.round(8 * k)
+    readonly property real padRight: Math.round(5 * k) + u
+    // one pixel size for lock, lamp and EXIT: the tallest icon (lock, 18 px) plus its edge fits the row
+    readonly property int iconScale: Math.max(1, Math.min(Math.round(dpr), Math.floor((rowHeight - 2 * u) * dpr / 18)))
 
     readonly property int desktopCount: desktopInfo.numberOfDesktops
     readonly property int desktopColumns: Math.max(1, Math.ceil(desktopCount / rows))
@@ -47,7 +67,6 @@ PlasmoidItem {
     readonly property int taskPreferred: wantedColumns * taskWidth + (wantedColumns - 1) * sp
     readonly property int taskMinimum: minColumns * minTaskWidth + (minColumns - 1) * sp
 
-    readonly property int sideWidth: Math.round(rowHeight * 1.5)
     property int startupCount: 0
 
     preferredRepresentation: fullRepresentation
@@ -66,24 +85,24 @@ PlasmoidItem {
     }
     Ledge { row: row }
 
-    // Edges of the raised box the console sits in, as around the workspace switch of the CDE
-    // front panel: light line on the left, dark line on the right, 1 px each, over the full
-    // height from the panel's top bevel down to the ledge (or the panel's lower edge).
-    // Vertical panels keep the etched lines in the layout.
+    // raised box of the CDE workspace switch, one CDE pixel per edge, across the panel spacing
+    // up to the neighbors; vertical panels keep the etched lines in the layout
     Item {
         id: boxEdges
         visible: row.active
         readonly property var motif: Scheme.motifColors(Kirigami.Theme.backgroundColor)
-        // reaches across the panel spacing up to the neighbors, so the tabs end at the box as in CDE
-        x: -Math.max(0, row.gapBefore)
-        y: -Math.max(0, row.me.y - row.edgeT)
-        width: root.width + Math.max(0, row.gapBefore) + Math.max(0, row.gapAfter)
-        height: (row.ledge ? row.ledgeY : row.winSize.height - row.me.y) - y
-        Rectangle { x: 0; width: 1; height: parent.height; color: boxEdges.motif.top }
-        Rectangle { x: parent.width - 1; width: 1; height: parent.height; color: boxEdges.motif.bottom }
+        readonly property real u: root.u
+        x: -root.gapLeft
+        y: root.boxTop
+        width: root.width + root.gapLeft + root.gapRight
+        height: root.boxBottom - root.boxTop
+        Rectangle { width: parent.width; height: 2 * boxEdges.u; color: boxEdges.motif.top }
+        Rectangle { width: boxEdges.u; height: parent.height; color: boxEdges.motif.top }
+        Rectangle { x: parent.width - boxEdges.u; y: boxEdges.u; width: boxEdges.u; height: parent.height - boxEdges.u; color: boxEdges.motif.bottom }
+        Rectangle { x: boxEdges.u; y: parent.height - boxEdges.u; width: parent.width - boxEdges.u; height: boxEdges.u; color: boxEdges.motif.bottom }
     }
 
-    Layout.preferredWidth: layout.implicitWidth + 2 * margin
+    Layout.preferredWidth: layout.implicitWidth + padLeft + padRight - gapLeft - gapRight
     Layout.minimumWidth: Layout.preferredWidth - (cfg.showTasks ? taskPreferred - taskMinimum : 0)
     Layout.maximumWidth: Layout.preferredWidth
     Layout.fillWidth: true
@@ -139,6 +158,8 @@ PlasmoidItem {
             anchors.fill: parent
             visible: !pb.flat || (pbMouse.pressed && pbMouse.containsMouse)
             sunken: pbMouse.pressed && pbMouse.containsMouse
+            depth: 1
+            crisp: true
         }
         MouseArea { id: pbMouse; anchors.fill: parent; onClicked: pb.clicked() }
         PlasmaCore.ToolTipArea { anchors.fill: parent; mainText: pb.tip; subText: pb.subTip; location: Plasmoid.location }
@@ -146,38 +167,44 @@ PlasmoidItem {
 
     RowLayout {
         id: layout
-        anchors.fill: parent
-        anchors.margins: root.margin
-        anchors.bottomMargin: root.bottomMargin
-        spacing: Kirigami.Units.smallSpacing + 2
+        x: root.padLeft - root.gapLeft
+        y: root.innerTop + root.padTop
+        // inverse of Layout.preferredWidth, so the window buttons shrink when the panel is full
+        width: root.width + root.gapLeft + root.gapRight - root.padLeft - root.padRight
+        height: root.rows * root.rowHeight + (root.rows - 1) * root.sp
+        spacing: 0
 
         Etch { visible: !row.active }
 
-        // ---------- left: lock ----------
-        ColumnLayout {
+        // ---------- left: lock, top aligned with the first row ----------
+        Item {
             visible: root.cfg.showLockButton
             Layout.fillHeight: true
-            Layout.preferredWidth: root.sideWidth
-            spacing: root.sp
+            Layout.preferredWidth: lockButton.width
             PanelButton {
-                Layout.fillWidth: true
-                Layout.preferredHeight: root.rowHeight
+                id: lockButton
+                width: lockIcon.width + 2 * root.u
+                height: lockIcon.height + 2 * root.u
                 flat: true
                 tip: i18n("Lock Screen")
                 onClicked: helper.lockScreen()
-                Kirigami.Icon {
-                    anchors.centerIn: parent
-                    width: Math.min(parent.height - 4, Kirigami.Units.iconSizes.smallMedium)
-                    height: width
-                    source: "system-lock-screen"
+                CdePixmap {
+                    id: lockIcon
+                    x: root.u
+                    y: root.u
+                    width: implicitWidth
+                    height: implicitHeight
+                    maxScale: root.iconScale
+                    source: ":/schiefer/cde/Fplock.s.pm"
+                    base: Kirigami.Theme.backgroundColor
                 }
             }
-            Item { Layout.fillHeight: true }
         }
 
         // ---------- Desktops ----------
         Item {
             Layout.fillHeight: true
+            Layout.leftMargin: root.cfg.showLockButton ? Math.round(14 * root.k) : 0
             Layout.preferredWidth: root.desktopColumns * root.desktopWidth + (root.desktopColumns - 1) * root.sp
             Repeater {
                 model: root.desktopCount
@@ -193,22 +220,43 @@ PlasmoidItem {
                     width: root.desktopWidth
                     height: root.rowHeight
 
+                    readonly property bool down: current || (deskMouse.pressed && deskMouse.containsMouse)
+                    readonly property var motif: Scheme.motifColors(color)
+                    // CDE toggle with 3 px edge: set fully sunken, otherwise raised by 2 px in a
+                    // sunken 1 px ring; the face keeps the workspace color either way
                     Bevel {
                         anchors.fill: parent
                         base: desk.color
-                        sunken: desk.current || (deskMouse.pressed && deskMouse.containsMouse)
+                        sunken: true
+                        depth: desk.down ? 3 : 1
+                        crisp: true
                         outline: dropArea.containsDrag
-                        fill: desk.current ? Scheme.motifColors(desk.color).select : desk.color
                     }
-                    PlasmaComponents3.Label {
-                        anchors.fill: parent
-                        anchors.leftMargin: 6
-                        anchors.rightMargin: 6
-                        anchors.topMargin: desk.current ? 1 : 0
-                        verticalAlignment: Text.AlignVCenter
-                        elide: Text.ElideRight
-                        text: desktopInfo.desktopNames[desk.index] ?? ""
-                        color: "#000000"
+                    Bevel {
+                        visible: !desk.down
+                        x: root.u
+                        y: root.u
+                        width: parent.width - 2 * root.u
+                        height: parent.height - 2 * root.u
+                        base: desk.color
+                        depth: 2
+                        crisp: true
+                    }
+                    // embossed label as in CDE (DtControl): white, shadow in the dark edge color
+                    // one pixel down and right
+                    Repeater {
+                        model: 2
+                        delegate: PlasmaComponents3.Label {
+                            required property int index
+                            x: 4 * root.u + Math.round(4 * root.k) + (index === 0 ? root.u : 0)
+                            y: (index === 0 ? root.u : 0) + (desk.down ? root.u : 0)
+                            width: desk.width - 2 * (4 * root.u + Math.round(4 * root.k))
+                            height: desk.height
+                            verticalAlignment: Text.AlignVCenter
+                            elide: Text.ElideRight
+                            text: desktopInfo.desktopNames[desk.index] ?? ""
+                            color: index === 0 ? desk.motif.bottom : "#ffffff"
+                        }
                     }
                     MouseArea {
                         id: deskMouse
@@ -238,13 +286,14 @@ PlasmoidItem {
             }
         }
 
-        Etch { visible: root.cfg.showTasks }
+        Etch { visible: root.cfg.showTasks; Layout.leftMargin: root.sp }
 
         // ---------- Window buttons (optional; the icon box takes over otherwise) ----------
         // Hidden buttons still exist so the launch lamp keeps counting.
         Item {
             id: taskArea
             visible: root.cfg.showTasks
+            Layout.leftMargin: root.sp
             Layout.fillHeight: true
             Layout.fillWidth: true
             Layout.preferredWidth: root.taskPreferred
@@ -313,22 +362,24 @@ PlasmoidItem {
         ColumnLayout {
             visible: root.cfg.showExitButton
             Layout.fillHeight: true
-            Layout.preferredWidth: root.sideWidth
+            Layout.leftMargin: Math.round(9 * root.k)
+            Layout.preferredWidth: Math.max(lamp.width, exitIcon.width + 2 * root.u)
             spacing: root.sp
 
-            // launch lamp: lit while an application is starting
+            // busy lamp: blinks while an application is starting
             Item {
                 Layout.fillWidth: true
                 Layout.preferredHeight: root.rowHeight
-                Bevel {
+                CdePixmap {
                     id: lamp
-                    anchors.centerIn: parent
-                    width: Math.round(parent.width * 0.7)
-                    height: Math.max(6, Math.round(root.rowHeight * 0.3))
-                    sunken: true
-                    depth: 1
-                    property bool lit: root.startupCount > 0 && blink.on
-                    fill: lit ? "#e8d050" : Scheme.motifColors(Kirigami.Theme.backgroundColor).select
+                    readonly property bool lit: root.startupCount > 0 && blink.on
+                    x: Math.round((parent.width - width) / 2 / root.u) * root.u
+                    y: Math.round((parent.height - height) / 2 / root.u) * root.u
+                    width: implicitWidth
+                    height: implicitHeight
+                    maxScale: root.iconScale
+                    source: lit ? ":/schiefer/cde/FpliteY.s.pm" : ":/schiefer/cde/Fplite.s.pm"
+                    base: Kirigami.Theme.backgroundColor
                 }
                 Timer {
                     id: blink
@@ -339,20 +390,30 @@ PlasmoidItem {
                     onTriggered: on = !on
                 }
             }
-            PanelButton {
+            Item {
                 Layout.fillWidth: true
                 Layout.preferredHeight: root.rowHeight
-                // as in CDE: end the session; today that usually means power off or sleep,
-                // so this opens the KDE dialog with all choices
-                tip: i18n("Leave…")
-                subTip: i18n("Sleep, hibernate, restart, shut down or log out")
-                onClicked: helper.powerPrompt()
-                PlasmaComponents3.Label {
-                    anchors.centerIn: parent
-                    anchors.verticalCenterOffset: parent.pressed ? 1 : 0
-                    text: i18nc("@action:button label of the logout button in the front panel", "EXIT")
-                    font.pixelSize: Math.max(9, Math.round(root.rowHeight * 0.38))
-                    font.letterSpacing: 1
+                PanelButton {
+                    x: Math.round((parent.width - width) / 2 / root.u) * root.u
+                    y: Math.round((parent.height - height) / 2 / root.u) * root.u
+                    width: exitIcon.width + 2 * root.u
+                    height: exitIcon.height + 2 * root.u
+                    flat: true
+                    // as in CDE: end the session; today that usually means power off or sleep,
+                    // so this opens the KDE dialog with all choices
+                    tip: i18n("Leave…")
+                    subTip: i18n("Sleep, hibernate, restart, shut down or log out")
+                    onClicked: helper.powerPrompt()
+                    CdePixmap {
+                        id: exitIcon
+                        x: root.u
+                        y: root.u
+                        width: implicitWidth
+                        height: implicitHeight
+                        maxScale: root.iconScale
+                        source: ":/schiefer/cde/Fpexit.s.pm"
+                        base: Kirigami.Theme.backgroundColor
+                    }
                 }
             }
         }

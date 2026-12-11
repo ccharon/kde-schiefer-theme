@@ -1,6 +1,8 @@
 # Schiefer dock: Plasma widgets in the style of the CDE front panel
 cmake_minimum_required(VERSION 3.22)
 project(schiefer-dock VERSION 0.2)
+# common/schiefercolors.h must round like Motif; FMA contraction and -ffast-math shift the luminosity
+add_compile_options(-ffp-contract=off -fno-associative-math)
 
 set(QT_MIN_VERSION 6.6)
 set(KF_MIN_VERSION 6.0)

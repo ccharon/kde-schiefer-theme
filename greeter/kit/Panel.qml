@@ -23,7 +23,7 @@ Item {
         base: p.frameColor
         sunken: true; filled: false
     }
-    // Titelleiste
+    // title bar
     Bevel {
         visible: p.title !== ""
         x: p.frame; y: p.frame

@@ -1,4 +1,4 @@
-# Schiefer-Muster: Plasma-Hintergrund-Plugin (org.kde.schiefer.backdrop)
+# Schiefer patterns: Plasma wallpaper plugin (org.kde.schiefer.backdrop)
 #   cmake -B build -G Ninja && cmake --build build
 #   test without installing: XDG_DATA_DIRS=<build>/data:... (contains plasma/wallpapers/org.kde.schiefer.backdrop)
 cmake_minimum_required(VERSION 3.22)

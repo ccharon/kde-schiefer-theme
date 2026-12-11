@@ -1,6 +1,6 @@
 #!/bin/bash
 # Packs the source tarball and the ebuilds (run as a normal user).
-#   tools/make-dist.sh      -> dist/schiefer-<VERSION>.tar.xz und dist/overlay/x11-themes/*
+#   tools/make-dist.sh      -> dist/schiefer-<VERSION>.tar.xz and dist/overlay/x11-themes/*
 # The tarball is reproducible (fixed order and owner): unchanged files give the same checksum.
 # Modification times stay real on purpose: Qt discards its QML cache (~/.cache/*/qmlcache) only when the
 # source file time changes. With a fixed time the old QML code would keep running after an update.
@@ -11,7 +11,7 @@ V="$(tr -d '[:space:]' < "$ROOT/VERSION")"
 DIST="$ROOT/dist"
 
 FILES=(
-    VERSION README.md UPSTREAM.md LICENSE LICENSES dither.py
+    VERSION README.md UPSTREAM.md LICENSE LICENSES
     colors common palettes
     gtk/Schiefer
     kdecoration/CMakeLists.txt kdecoration/schiefer.json kdecoration/retrodecoration.cpp kdecoration/retrodecoration.h
@@ -32,8 +32,26 @@ FILES=(
 )
 # check first, then delete dist/
 for f in "${FILES[@]}" packaging/x11-themes tools/install-overlay.sh; do
-    [ -e "$ROOT/$f" ] || { echo "Fehlt: $f" >&2; exit 1; }
+    [ -e "$ROOT/$f" ] || { echo "Missing: $f" >&2; exit 1; }
 done
+grep -qx "Version=$V" "$ROOT/greeter/sddm/schiefer/metadata.desktop" || { echo "greeter/sddm/schiefer/metadata.desktop: Version is not $V" >&2; exit 1; }
+grep -q "\"Version\": \"$V\"" "$ROOT/lookandfeel/schiefer.desktop/metadata.json" || { echo "lookandfeel/schiefer.desktop/metadata.json: Version is not $V" >&2; exit 1; }
+# the layout script detects the backdrop plugin by its translated names
+names="$(python3 -I -c 'import json,sys; k=json.load(open(sys.argv[1]))["KPlugin"]; print("\n".join(v.replace(" ","_") for x,v in k.items() if x.split("[")[0]=="Name"))' "$ROOT/wallpaper/plugin/package/metadata.json")"
+[ -n "$names" ] || { echo "wallpaper/plugin/package/metadata.json: no plugin names" >&2; exit 1; }
+for n in $names; do
+    grep -qF "\"${n//_/ }\"" "$ROOT/lookandfeel/schiefer.desktop/contents/layouts/org.kde.plasma.desktop-layout.js" \
+        || { echo "layout script does not know the backdrop name '${n//_/ }'" >&2; exit 1; }
+done
+# the tarball packs the working tree, which must equal HEAD; SCHIEFER_DIRTY=1 only warns (local test installs)
+if git -C "$ROOT" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    untracked="$(git -C "$ROOT" ls-files --others --exclude-standard -- "${FILES[@]}" | grep -vE '(^|/)(build|test|__pycache__)/|render\.sh$|comparison\.png$' || true)"
+    changed="$(git -C "$ROOT" diff --name-only HEAD -- "${FILES[@]}")"
+    if [ -n "$untracked$changed" ]; then
+        printf 'Not committed:\n%s\n' "$(printf '%s\n%s' "$untracked" "$changed" | sed '/^$/d')" >&2
+        [ "${SCHIEFER_DIRTY:-}" = 1 ] || exit 1
+    fi
+fi
 rm -rf "$DIST"
 # layout.conf/repo_name: lets `ebuild` build the packages straight from dist/overlay (test without root)
 mkdir -p "$DIST/overlay/metadata" "$DIST/overlay/profiles"

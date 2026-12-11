@@ -3,6 +3,6 @@
 d="${XDG_DATA_HOME:-$HOME/.local/share}/plasma/shells/org.kde.plasma.desktop"
 if { [ -e "$d/.schiefer-lockscreen" ] || [ -e "$d/.schiefer-sperrbildschirm" ]; } \
    && [ -x "@KDE_INSTALL_FULL_LIBEXECDIR@/schiefer-lockscreen-refresh" ]; then
-    "@KDE_INSTALL_FULL_LIBEXECDIR@/schiefer-lockscreen-refresh" >/dev/null 2>&1
+    "@KDE_INSTALL_FULL_LIBEXECDIR@/schiefer-lockscreen-refresh" 2>&1 >/dev/null | logger -t schiefer-lockscreen
 fi
 unset d

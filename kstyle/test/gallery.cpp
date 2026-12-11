@@ -6,8 +6,10 @@
 //     --menu title    show a menu with a section title (like the desktop window list)
 //     --active n      highlight item n of the shown menu (hover look)
 //     --no-menubar    hide the menu bar, --no-toolbar the tool bar (applications that hide them)
-//     --busy out2.png busy progress bar; out2.png is captured 400 ms after out.png
+//     --busy out2.png busy progress bar; out2.png is captured 700 ms after start
 //     --delay ms      capture after ms (default 300)
+//     --extras        group box variants and a disabled editable combo box below the scroll bar
+//     --rtl           right-to-left layout
 #include <QAction>
 #include <QActionGroup>
 #include <QApplication>
@@ -40,6 +42,8 @@
 #include <QtMath>
 #include <QTreeWidget>
 #include <QVBoxLayout>
+
+static bool showExtras = false;
 
 static QWidget *controlsPage()
 {
@@ -127,7 +131,7 @@ static QWidget *controlsPage()
     col2->addWidget(list);
     grid->addLayout(col2);
 
-    // Spalte 3: Baum, Text, Scrollbalken
+    // Column 3: tree, text, scroll bar
     auto *col3 = new QVBoxLayout;
     auto *tree = new QTreeWidget;
     tree->setHeaderLabels({QStringLiteral("Name"), QStringLiteral("Size")});
@@ -147,6 +151,31 @@ static QWidget *controlsPage()
     hs->setPageStep(30);
     hs->setValue(20);
     col3->addWidget(hs);
+    if (showExtras) {
+        auto *checkable = new QGroupBox(QStringLiteral("Checkable"));
+        checkable->setCheckable(true);
+        auto *ckl = new QVBoxLayout(checkable);
+        auto *dcombo = new QComboBox;
+        dcombo->setEditable(true);
+        dcombo->addItem(QStringLiteral("disabled with a long text"));
+        dcombo->setEnabled(false);
+        ckl->addWidget(dcombo);
+        col3->addWidget(checkable);
+        auto *untitled = new QGroupBox;
+        untitled->setCheckable(true);
+        auto *ul = new QVBoxLayout(untitled);
+        auto *lcombo = new QComboBox;
+        lcombo->setEditable(true);
+        lcombo->addItem(QStringLiteral("a long editable text that reaches the arrow"));
+        lcombo->lineEdit()->selectAll();
+        ul->addWidget(lcombo);
+        col3->addWidget(untitled);
+        auto *right = new QGroupBox(QStringLiteral("Right"));
+        right->setAlignment(Qt::AlignRight);
+        auto *rl = new QVBoxLayout(right);
+        rl->addWidget(new QLabel(QStringLiteral("contents")));
+        col3->addWidget(right);
+    }
     col3->addStretch();
     grid->addLayout(col3);
     return page;
@@ -156,6 +185,10 @@ int main(int argc, char **argv)
 {
     QApplication app(argc, argv);
     const QStringList args = app.arguments();
+    showExtras = args.contains(QStringLiteral("--extras"));
+    if (args.contains(QStringLiteral("--rtl"))) {
+        app.setLayoutDirection(Qt::RightToLeft);
+    }
     const int grabIdx = args.indexOf(QStringLiteral("--grab"));
 
     QMainWindow win;
@@ -245,7 +278,7 @@ int main(int argc, char **argv)
         for (auto *bar : win.findChildren<QProgressBar *>()) {
             bar->setRange(0, 0);
         }
-        // second capture after 400 ms: the bar must move on even without animations
+        // second capture 700 ms after start: the bar must move on even without animations
         QTimer::singleShot(700, [&] {
             win.grab().toImage().save(args.at(busyIdx + 1));
         });

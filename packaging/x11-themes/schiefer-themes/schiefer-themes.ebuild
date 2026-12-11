@@ -10,7 +10,7 @@ SRC_URI="https://github.com/ccharon/kde-schiefer-theme/releases/download/v${PV}/
 HOMEPAGE="https://github.com/ccharon/kde-schiefer-theme"
 S="${WORKDIR}/schiefer-${PV}"
 
-LICENSE="GPL-2+ LGPL-2+"
+LICENSE="GPL-2+ LGPL-2.1+"
 SLOT="0"
 KEYWORDS="amd64 arm64"
 RESTRICT="test"
@@ -48,8 +48,8 @@ src_install() {
 	insinto /usr/share/icons
 	doins -r "${WORKDIR}/cursors/Schiefer"
 
-	# window switcher (Alt+Tab) for KWin
-	insinto /usr/share/kwin-wayland/tabbox
+	# window switcher (Alt+Tab); kwin/tabbox is searched by both KWin Wayland and X11
+	insinto /usr/share/kwin/tabbox
 	doins -r kwin/tabbox/schiefer
 
 	insinto /usr/share/wallpapers
@@ -80,8 +80,8 @@ pkg_postinst() {
 	elog "Window switcher: System Settings > Window Management > Task Switcher > Schiefer"
 	elog "Konsole: Settings > Configure Konsole > Profiles > Schiefer (or Schiefer Broica) > Set as Default,"
 	elog "  or only the colors: Edit Profile > Appearance > Color scheme Schiefer or Schiefer Broica"
-	elog "Midnight Commander: both profiles set MC_SKIN=schiefer; elsewhere (root) put"
-	elog "  skin=schiefer into [Midnight-Commander] of ~/.config/mc/ini"
+	elog "Midnight Commander: both profiles set MC_SKIN=schiefer. The skin needs a light terminal"
+	elog "  background, so do not set it in ~/.config/mc/ini when mc also runs on kmscon or a VT."
 	elog "Pixel-exact image wallpaper for any resolution: schiefer-wallpaper [pattern]"
 	elog "(pattern per virtual desktop: package x11-themes/schiefer-backdrop)"
 }

@@ -19,6 +19,8 @@
 @define-color retro_inner_light @retro_light;
 @define-color retro_inner_dark @retro_dark;
 @define-color retro_select mix(@theme_bg_color_breeze, black, 0.15);
+/* checked radio fill; the settings module writes a version with enough contrast to the background */
+@define-color retro_radio @theme_selected_bg_color_breeze;
 @define-color retro_trough @retro_select;
 @define-color retro_hover mix(@theme_button_background_normal_breeze, white, 0.12);
 @define-color retro_pressed mix(@theme_button_background_normal_breeze, black, 0.15);
@@ -176,7 +178,6 @@ spinbutton:not(.vertical):focus {
 /* entry inside a spin button or a linked group: no double edge */
 spinbutton:not(.vertical) entry,
 spinbutton:not(.vertical) entry:focus,
-combobox entry + button,
 .linked > entry {
     border-color: transparent;
     box-shadow: none;
@@ -217,7 +218,7 @@ radio:backdrop {
     border: 1px solid;
     border-color: @retro_dark @retro_light @retro_light @retro_dark;
     box-shadow: inset 1px 1px @retro_inner_dark, inset -1px -1px @retro_inner_light;
-    background-color: @theme_base_color_breeze;
+    background-color: @theme_bg_color_breeze;
     background-image: none;
 }
 
@@ -236,20 +237,65 @@ radio:checked,
 check:indeterminate,
 radio:indeterminate {
     border-color: @retro_dark @retro_light @retro_light @retro_dark;
-    background-color: @theme_base_color_breeze;
+    background-color: @theme_bg_color_breeze;
 }
 
-/* checked radio button: dot in the highlight color (like the Qt style) */
+/* Motif (ToggleB.c, fillOnSelect): set check boxes are filled with the select color */
+check:checked,
+check:checked:backdrop,
+check:checked:hover,
+check:indeterminate,
+check:indeterminate:backdrop,
+check:indeterminate:hover {
+    background-color: @retro_select;
+}
+
+/* Breeze states of higher specificity: keep the sunken edge and the Motif fills */
+check:checked:backdrop,
+check:indeterminate:backdrop,
+radio:checked:backdrop,
+radio:indeterminate:backdrop,
+check:disabled,
+radio:disabled,
+check:checked:disabled,
+check:indeterminate:disabled,
+radio:checked:disabled,
+radio:indeterminate:disabled {
+    border-color: @retro_dark @retro_light @retro_light @retro_dark;
+    box-shadow: inset 1px 1px @retro_inner_dark, inset -1px -1px @retro_inner_light;
+}
+
+check:disabled,
+radio:disabled,
+radio:indeterminate:backdrop,
+radio:indeterminate:disabled {
+    background-color: @theme_bg_color_breeze;
+}
+
+check:checked:disabled,
+check:indeterminate:disabled {
+    background-color: @retro_select;
+}
+
+/* pressed: select color, as the Qt style */
+check:active,
+radio:active {
+    background-color: @retro_select;
+}
+
+/* checked radio button: the whole circle in the highlight color (CDE enableToggleColor, like the Qt style) */
 radio:checked,
 radio:checked:backdrop,
 radio:checked:hover {
     -gtk-icon-source: none;
-    background-image: radial-gradient(circle closest-side, @theme_selected_bg_color_breeze 38%, transparent 48%);
+    background-image: none;
+    background-color: @retro_radio;
 }
 
 radio:checked:disabled {
     -gtk-icon-source: none;
-    background-image: radial-gradient(circle closest-side, @insensitive_fg_color_breeze 38%, transparent 48%);
+    background-image: none;
+    background-color: @insensitive_fg_color_breeze;
 }
 
 /* ------------------------------------------------------------------ Switches */
@@ -385,7 +431,7 @@ levelbar block.full {
     margin: 1px;
 }
 
-/* ------------------------------------------------------------------ Rollbalken */
+/* ------------------------------------------------------------------ Scroll bars */
 
 scrollbar,
 scrollbar:backdrop {
@@ -539,12 +585,13 @@ scrollbar.overlay-indicator:not(.dragging):not(.hovering) button {
 
 /* ------------------------------------------------------------------ Frames */
 
+/* etched in like XmFrame: two lines even with thin edges; a child with its own background covers the inner one */
 frame > border,
 frame:backdrop > border {
     border-radius: 0;
     border: 1px solid;
     border-color: @retro_dark @retro_light @retro_light @retro_dark;
-    box-shadow: inset 1px 1px @retro_inner_light, inset -1px -1px @retro_inner_dark;
+    box-shadow: inset 1px 1px @retro_light, inset -1px -1px @retro_dark;
 }
 
 frame.flat > border,
@@ -714,6 +761,18 @@ menubar > menuitem {
     border: 1px solid transparent;
 }
 
+/* raised like the CDE menu bar (Motif shadow on XmMenuBar) */
+menubar,
+menubar:backdrop {
+    border: none;
+    box-shadow: inset 1px 1px @retro_light, inset -1px -1px @retro_dark, inset 2px 2px @retro_inner_light, inset -2px -2px @retro_inner_dark;
+}
+
+/* Breeze fills inactive titles opaque, which would cover the bevel */
+menubar > menuitem:backdrop {
+    background-color: transparent;
+}
+
 popover.background,
 popover.background:backdrop {
     border-radius: 0;
@@ -849,4 +908,64 @@ spinbutton:not(.vertical) button.down:disabled {
         linear-gradient(to bottom, transparent 2px, @insensitive_fg_color_breeze 2px, @insensitive_fg_color_breeze 3px, transparent 3px),
         linear-gradient(to bottom, transparent 1px, @insensitive_fg_color_breeze 1px, @insensitive_fg_color_breeze 2px, transparent 2px),
         linear-gradient(to bottom, @insensitive_fg_color_breeze 0px, @insensitive_fg_color_breeze 1px, transparent 1px);
+}
+
+/* ------------------------------------------------------------------ Disabled text */
+
+/* etched as in Motif 2.3 (Label.c): text in the shadow color over a copy in the light color,
+ * one pixel down and right */
+label:disabled,
+label:disabled:backdrop,
+menuitem:disabled accelerator {
+    color: @retro_dark;
+    text-shadow: 1px 1px @retro_light;
+}
+
+/* on the title color the window-derived shades have no contrast */
+headerbar label:disabled,
+.titlebar label:disabled {
+    color: @retro_title_dark;
+    text-shadow: 1px 1px @retro_title_light;
+}
+
+/* inactive title area and popovers below the header bar have the window color again */
+headerbar:backdrop label:disabled,
+.titlebar:backdrop label:disabled,
+headerbar popover label:disabled,
+.titlebar popover label:disabled {
+    color: @retro_dark;
+    text-shadow: 1px 1px @retro_light;
+}
+
+/* combo box with entry: DtComboBox has a Motif arrow (bevelled triangle, 12 x 11) outside the text
+   field on the window color, without a button around it; armed it sinks in */
+combobox > box > button.combo:not(:only-child),
+combobox > box > button.combo:not(:only-child):backdrop,
+combobox > box > button.combo:not(:only-child):hover,
+combobox > box > button.combo:not(:only-child):active,
+combobox > box > button.combo:not(:only-child):checked,
+combobox > box > button.combo:not(:only-child):disabled,
+combobox > box > button.combo:not(:only-child):backdrop:disabled {
+    border-color: transparent;
+    box-shadow: none;
+    background: @theme_bg_color_breeze;
+}
+combobox > box > button.combo:not(:only-child) arrow {
+    -gtk-icon-source: none;
+    min-width: 12px;
+    min-height: 11px;
+    background-repeat: no-repeat;
+    background-image: linear-gradient(to bottom, @retro_light 1px, transparent 1px), linear-gradient(to top right, transparent 50%, @retro_light 50%, @retro_light 59%, @theme_button_background_normal_breeze 59%), linear-gradient(to top left, transparent 50%, @retro_dark 50%, @retro_dark 59%, @theme_button_background_normal_breeze 59%);
+    background-size: 12px 11px, 6px 11px, 6px 11px;
+    background-position: center, left center, right center;
+}
+combobox > box > button.combo:not(:only-child):checked arrow,
+combobox > box > button.combo:not(:only-child):active arrow {
+    background-image: linear-gradient(to bottom, @retro_dark 1px, transparent 1px), linear-gradient(to top right, transparent 50%, @retro_dark 50%, @retro_dark 59%, @retro_pressed 59%), linear-gradient(to top left, transparent 50%, @retro_light 50%, @retro_light 59%, @retro_pressed 59%);
+}
+combobox > box > button.combo:not(:only-child):focus {
+    box-shadow: inset 0 0 0 1px @retro_focus;
+}
+combobox > box > button.combo:not(:only-child):disabled arrow {
+    opacity: 0.4;
 }

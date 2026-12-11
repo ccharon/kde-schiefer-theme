@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""GTK3 test gallery for Schiefer. Window with a header bar (CSD) like Firefox/Thunderbird."""
+"""GTK3 test gallery for Schiefer. Window with a header bar (CSD) like Firefox/Thunderbird.
+
+    --popover  open the header bar menu
+    --extras   disabled check boxes and radio buttons, a disabled header bar button with a label
+"""
 import sys
 import gi
 gi.require_version("Gtk", "3.0")
@@ -24,6 +28,9 @@ win.set_titlebar(hb)
 
 outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
 win.add(outer)
+extras = "--extras" in sys.argv
+if extras:
+    hb.pack_start(Gtk.Button(label="Open", sensitive=False))
 
 # Menu bar
 mb = Gtk.MenuBar()
@@ -31,7 +38,7 @@ for name in ("File", "Edit", "View", "Help"):
     mb.append(Gtk.MenuItem(label=name))
 outer.pack_start(mb, False, False, 0)
 
-# Werkzeugleiste
+# toolbar
 tb = Gtk.Toolbar()
 for icon, label in (("document-new", "New"), ("document-open", "Open")):
     b = Gtk.ToolButton(icon_name=icon, label=label)
@@ -178,6 +185,16 @@ c3.pack_start(fr, False, False, 0)
 sb = Gtk.Statusbar()
 sb.push(0, "Ready")
 outer.pack_end(sb, False, False, 0)
+if extras:
+    extras_box = Gtk.Box(spacing=12, margin=8)
+    extras_box.pack_start(Gtk.CheckButton(label="Disabled on", active=True, sensitive=False), False, False, 0)
+    extras_box.pack_start(Gtk.CheckButton(label="Disabled off", sensitive=False), False, False, 0)
+    ron = Gtk.RadioButton(label="Radio on", sensitive=False)
+    roff = Gtk.RadioButton.new_with_label_from_widget(ron, "Radio off")
+    roff.set_sensitive(False)
+    extras_box.pack_start(ron, False, False, 0)
+    extras_box.pack_start(roff, False, False, 0)
+    outer.pack_end(extras_box, False, False, 0)
 
 win.connect("destroy", Gtk.main_quit)
 win.show_all()

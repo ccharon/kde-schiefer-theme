@@ -62,6 +62,7 @@ struct Metrics {
     // combobox
     static constexpr int ComboBox_FrameWidth = 6;
     static constexpr int ComboBox_ItemMarginWidth = 3;
+    static constexpr int ComboBox_MotifArrowSize = 11; // Schiefer
 
     // spinbox
     static constexpr int SpinBox_FrameWidth = LineEdit_FrameWidth;

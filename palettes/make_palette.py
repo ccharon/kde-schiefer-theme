@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
 """Generates KDE color schemes (colors/*.colors) from CDE-like palettes (palettes/*.toml).
 
     python3 palettes/make_palette.py              all palettes -> colors/
@@ -77,6 +78,31 @@ def ref(p, spec):
     return p["cde"][int(s)] if s.isdigit() else sc.parse(s)
 
 
+def luminance(rgb):
+    """WCAG relative luminance."""
+    def ch(v):
+        v /= 255
+        return v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4
+    return 0.2126 * ch(rgb[0]) + 0.7152 * ch(rgb[1]) + 0.0722 * ch(rgb[2])
+
+
+def contrast(a, b):
+    la, lb = sorted((luminance(a), luminance(b)), reverse=True)
+    return (la + 0.05) / (lb + 0.05)
+
+
+def legible(fg, bg, toward, target=4.5):
+    """bg moved toward `toward` in 1 % steps until fg on it reaches the target contrast."""
+    out = bg
+    for i in range(1, 101):
+        if contrast(fg, out) >= target:
+            break
+        out = sc.mix(bg, toward, i / 100)
+    if contrast(fg, out) < target:
+        print(f"  WARNING: {sc.hexcolor(fg)} on {sc.hexcolor(bg)} stays below {target}:1")
+    return out
+
+
 def colorset(bg, focus, hover, fg=None, accents=None):
     """One KDE color group from a surface (Motif: foreground, select color)."""
     m = sc.motif_colors(bg)
@@ -117,8 +143,9 @@ def build(p):
     # Selection = active color (like the title bar); foreground after Motif
     sel = colorset(active, focus, hover)
     sel["ForegroundActive"] = ma["fg"]
-    sel["ForegroundInactive"] = sc.mix(ma["fg"], active, 0.25)
-    sel["BackgroundAlternate"] = sc.mix(active, ma["top"], 0.4)
+    # selected text stays readable at 4.5:1; the alternate row and the dimmed text give way first
+    sel["BackgroundAlternate"] = legible(ma["fg"], sc.mix(active, ma["top"], 0.4), active)
+    sel["ForegroundInactive"] = legible(active, sc.mix(ma["fg"], active, 0.25), ma["fg"])
     groups["Colors:Selection"] = sel
 
     mi = sc.motif_colors(inactive)
@@ -205,7 +232,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--out", default=os.path.join(ROOT, "colors"))
     ap.add_argument("--check", action="store_true")
-    ap.add_argument("palettes", nargs="*", help="Palettendateien (Standard: palettes/*.toml)")
+    ap.add_argument("palettes", nargs="*", help="palette files (default: palettes/*.toml)")
     a = ap.parse_args()
     files = a.palettes or sorted(os.path.join(HERE, f) for f in os.listdir(HERE) if f.endswith(".toml"))
     ok = True

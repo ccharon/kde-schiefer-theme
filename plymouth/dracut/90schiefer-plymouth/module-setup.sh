@@ -27,6 +27,22 @@ install() {
         --out "${dracutsysrootdir-}$SCHIEFER_SCRIPT"; then
         dwarn "schiefer-plymouth: could not write $SCHIEFER_SCRIPT"
     fi
+    # without script or images the theme shows nothing, not even the passphrase prompt; dracut ignores
+    # the return code of install(), so this initramfs boots with Plymouth's "details" theme instead
+    local pngs=("${dracutsysrootdir-}$SCHIEFER_IMAGES"/*.png)
+    if [[ ! -s "${dracutsysrootdir-}$SCHIEFER_SCRIPT" || ! -e "${pngs[0]}" ]]; then
+        derror "schiefer-plymouth: $SCHIEFER_SCRIPT or the images in $SCHIEFER_IMAGES are missing, using the details theme"
+        local conf="${initdir}/etc/plymouth/plymouthd.conf"
+        mkdir -p "${conf%/*}"
+        if grep -q '^Theme=' "$conf" 2>/dev/null; then
+            sed -i 's/^Theme=.*/Theme=details/' "$conf"
+        elif grep -q '^\[Daemon\]' "$conf" 2>/dev/null; then
+            sed -i 's/^\[Daemon\]/&\nTheme=details/' "$conf"
+        else
+            printf '[Daemon]\nTheme=details\n' >> "$conf"
+        fi
+        return 1
+    fi
     inst_simple "$SCHIEFER_SCRIPT"
     # The plymouth module ran first and copied ImageDir as it was before this run, possibly in
     # another palette.

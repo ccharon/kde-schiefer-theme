@@ -12,13 +12,16 @@
  * The result is a 16-bit QColor; Qt rounds to 8 bit (round(v / 257)). common/schiefercolors.py
  * computes the same way; common/test_colors.py checks this.
  *
- * Depends only on QColor; included by kdecoration/, kstyle/ and dock/ (include_directories ../common).
+ * Depends only on QColor; included by kdecoration/, kstyle/, dock/ and settings/ (include_directories ../common).
  *
  * SPDX-License-Identifier: LGPL-2.1-or-later
  */
 #pragma once
 
 #include <QColor>
+
+#include <algorithm>
+#include <cmath>
 
 namespace SchieferColors
 {
@@ -144,5 +147,40 @@ inline QColor selectColor(const QColor &bg)
 inline QColor foregroundColor(const QColor &bg)
 {
     return motifColors(bg).foreground;
+}
+
+// WCAG relative luminance and contrast ratio
+inline double luminance(const QColor &c)
+{
+    const auto ch = [](int v) {
+        const double s = v / 255.0;
+        return s <= 0.03928 ? s / 12.92 : std::pow((s + 0.055) / 1.055, 2.4);
+    };
+    return 0.2126 * ch(c.red()) + 0.7152 * ch(c.green()) + 0.0722 * ch(c.blue());
+}
+
+inline double contrast(const QColor &a, const QColor &b)
+{
+    const double la = luminance(a), lb = luminance(b);
+    return (std::max(la, lb) + 0.05) / (std::min(la, lb) + 0.05);
+}
+
+// Fill of a checked radio button: the highlight color (CDE enableToggleColor), moved away from the
+// background in 5 % steps while the two are closer than 1.5:1
+inline QColor radioFill(const QColor &highlight, const QColor &bg)
+{
+    const QColor white(Qt::white), black(Qt::black);
+    QColor target = luminance(highlight) > luminance(bg) ? white : black;
+    if (contrast(target, bg) < 1.5) {
+        target = contrast(white, bg) > contrast(black, bg) ? white : black;
+    }
+    QColor c = highlight;
+    for (int step = 1; step <= 20 && contrast(c, bg) < 1.5; ++step) {
+        const double t = step * 0.05;
+        c = QColor(std::lround(highlight.red() + (target.red() - highlight.red()) * t),
+                   std::lround(highlight.green() + (target.green() - highlight.green()) * t),
+                   std::lround(highlight.blue() + (target.blue() - highlight.blue()) * t));
+    }
+    return c;
 }
 } // namespace SchieferColors

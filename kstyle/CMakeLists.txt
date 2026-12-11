@@ -4,6 +4,8 @@ project(schiefer-style VERSION 0.1)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+# common/schiefercolors.h must round like Motif; FMA contraction and -ffast-math shift the luminosity
+add_compile_options(-ffp-contract=off -fno-associative-math)
 
 find_package(ECM 6.0 REQUIRED NO_MODULE)
 set(CMAKE_MODULE_PATH ${ECM_MODULE_PATH})
@@ -86,11 +88,15 @@ if(KF6FrameworkIntegration_FOUND)
 endif()
 
 install(TARGETS schiefer6 DESTINATION ${KDE_INSTALL_QTPLUGINDIR}/styles/)
+# Qt finds the freshly built style under build/plugins (render.sh, tools/screenshot.sh)
+add_custom_command(TARGET schiefer6 POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_BINARY_DIR}/plugins/styles
+    COMMAND ${CMAKE_COMMAND} -E create_symlink $<TARGET_FILE:schiefer6> ${CMAKE_BINARY_DIR}/plugins/styles/schiefer6.so)
 install(FILES schiefer.themerc DESTINATION ${KDE_INSTALL_DATADIR}/kstyle/themes)
 
 # Test gallery (not installed; disabled in the ebuild)
 option(BUILD_GALLERY "Build the test gallery for render.sh" ON)
-if(BUILD_GALLERY)
+if(BUILD_GALLERY AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/test/gallery.cpp)
     add_executable(retrogallery test/gallery.cpp)
     target_link_libraries(retrogallery Qt6::Widgets)
 endif()

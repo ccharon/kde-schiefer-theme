@@ -10,7 +10,7 @@ HOMEPAGE="https://github.com/ccharon/kde-schiefer-theme"
 S="${WORKDIR}/schiefer-${PV}"
 CMAKE_USE_DIR="${S}/settings"
 
-LICENSE="GPL-2+"
+LICENSE="GPL-2+ LGPL-2.1+"
 SLOT="0"
 KEYWORDS="amd64 arm64"
 RESTRICT="test"
@@ -87,4 +87,16 @@ pkg_postinst() {
 	elog
 	elog "Login (SDDM, all users):   System Settings > Login Screen (SDDM) > Schiefer"
 	elog "  or /etc/sddm.conf.d/...: [Theme] Current=schiefer"
+}
+
+pkg_postrm() {
+	if [[ -z ${REPLACED_BY_VERSION} ]]; then
+		# written by the KAuth helper of the settings module
+		rm -f "${EROOT}"/usr/share/sddm/themes/schiefer/theme.conf.user "${EROOT}"/var/lib/schiefer/sddm-backdrop.png
+		rmdir "${EROOT}"/usr/share/sddm/themes/schiefer "${EROOT}"/var/lib/schiefer 2>/dev/null
+		elog "If SDDM used Schiefer, choose another theme ([Theme] Current= in /etc/sddm.conf.d)."
+		elog "/etc/schiefer holds the login screen palette and backdrop; remove it if no longer needed."
+		elog "If the Schiefer lock screen was turned on, each user still has a copy of the Plasma shell in"
+		elog "~/.local/share/plasma/shells/org.kde.plasma.desktop that overrides the system one. Remove it."
+	fi
 }

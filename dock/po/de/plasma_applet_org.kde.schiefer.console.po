@@ -91,10 +91,6 @@ msgstr "Beenden …"
 msgid "Sleep, hibernate, restart, shut down or log out"
 msgstr "Bereitschaft, Ruhezustand, Neu starten, Herunterfahren oder Abmelden"
 
-msgctxt "@action:button label of the logout button in the front panel"
-msgid "EXIT"
-msgstr "EXIT"
-
 msgctxt "@label name of the trash in the dock"
 msgid "Trash"
 msgstr "Papierkorb"

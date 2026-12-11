@@ -338,14 +338,24 @@ PlasmoidItem {
         height: root.tabSize + Scheme.tabRaise
 
         Bevel {
+            id: tabBevel
             anchors.fill: parent
             anchors.leftMargin: root.vertical ? 1 : 0
             anchors.rightMargin: root.vertical ? 1 : 0
-            // sunken as in CDE; the well darkens when pressed. 1 px edges as in CDE: between
-            // two tabs only one light and one dark line
-            sunken: true
+            // raised as in CDE 1.6 (Solaris), sunken while pressed. 1 px edges: between two
+            // tabs one dark and one light line
+            sunken: tabMouse.pressed
             depth: 1
+            crisp: true
             fill: tabMouse.pressed ? Qt.tint(base, Qt.rgba(0, 0, 0, 0.12)) : base
+        }
+        // light instead of a shadow at the bottom: the upper edge of the icon row below
+        Rectangle {
+            visible: !root.vertical && !tabMouse.pressed
+            y: parent.height - tabBevel.px
+            width: parent.width
+            height: tabBevel.px
+            color: tabBevel.lightColor
         }
         MotifArrow {
             anchors.centerIn: parent

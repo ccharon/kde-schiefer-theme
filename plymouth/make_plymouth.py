@@ -166,8 +166,7 @@ def main():
                 .replace("@SCALES@", ", ".join(f"{k:g}" for k in SCALES))
                 .replace("@SCALE_NAMES@", ", ".join(script_string(f"{k:g}") for k in SCALES))
                 .replace("@SCREEN@", "screen_r = %.4f; screen_g = %.4f; screen_b = %.4f;"
-                         % tuple(c / 255 for c in schiefer))
-                .replace("@EMBLEM_PX@", str(EMBLEM_PX)))
+                         % tuple(c / 255 for c in schiefer)))
     with open(os.path.join(THEME, "schiefer.script.in"), "w") as f:
         f.write(code)
     with open(os.path.join(THEME, "schiefer.plymouth"), "w") as f:

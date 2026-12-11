@@ -16,6 +16,8 @@ find_package(KF6 ${KF_MIN_VERSION} REQUIRED COMPONENTS Auth Config CoreAddons DB
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+# common/schiefercolors.h must round like Motif; FMA contraction and -ffast-math shift the luminosity
+add_compile_options(-ffp-contract=off -fno-associative-math)
 kde_enable_exceptions()
 add_definitions(-DTRANSLATION_DOMAIN=\"kcm_schiefer\")
 

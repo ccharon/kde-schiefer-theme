@@ -2,10 +2,16 @@
 # Renders the test gallery offscreen with the Schiefer style and color scheme.
 #   ./render.sh out.png [style] [gallery arguments ...]   (style: Schiefer (default) or Breeze for comparison)
 #   SCHIEFERRC=file ./render.sh ...  -> use this schieferrc (to test options); defaults apply otherwise
-#   gallery arguments: --menu view (radio items in the menu), --busy out2.png (see test/gallery.cpp)
+#   gallery arguments: see the head of test/gallery.cpp (--extras, --rtl, --menu view, --busy out2.png ...)
+set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
-OUT="${1:-$HERE/gallery.png}"; STYLE="${2:-Schiefer}"
+OUT="$(realpath -m "${1:-$HERE/gallery.png}")"; shift || true
+STYLE=Schiefer
+if [ $# -gt 0 ] && [ "${1#--}" = "$1" ]; then STYLE="$1"; shift; fi
+PLUGIN="$HERE/build/plugins/styles/schiefer6.so"
+[ -e "$PLUGIN" ] || { echo "$PLUGIN missing: build kstyle first (cmake --build kstyle/build)" >&2; exit 1; }
 CFG=$(mktemp -d)
+trap 'rm -rf "$CFG"' EXIT
 cp ~/.config/kdeglobals "$CFG/kdeglobals" 2>/dev/null
 [ -n "${SCHIEFERRC:-}" ] && cp "$SCHIEFERRC" "$CFG/schieferrc"
 python3 -I - "${COLORS:-$HERE/../colors/Schiefer.colors}" "$CFG/kdeglobals" <<'PY'
@@ -20,8 +26,10 @@ if not d.has_section("KDE"): d.add_section("KDE")
 d.set("KDE","widgetStyle","Schiefer")
 with open(sys.argv[2],"w") as f: d.write(f,space_around_delimiters=False)
 PY
+rm -f "$OUT"
 XDG_CONFIG_HOME="$CFG" QT_PLUGIN_PATH="$HERE/build/plugins${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}" \
 QT_QPA_PLATFORM=offscreen QT_QPA_PLATFORMTHEME=kde \
-"$HERE/build/bin/retrogallery" -style "$STYLE" --grab "$OUT" "${@:3}" 2>&1 | grep -v "^qt.qpa\|propagateSizeHints" | head -5
-rm -rf "$CFG"
+"$HERE/build/bin/retrogallery" -style "$STYLE" --grab "$OUT" "$@" >"$CFG/log" 2>&1
+grep -v "^qt.qpa\|propagateSizeHints" "$CFG/log" | head -5
+[ -s "$OUT" ] || { echo "no image produced" >&2; exit 1; }
 echo "$OUT"

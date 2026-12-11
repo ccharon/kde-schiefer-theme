@@ -17,7 +17,7 @@ NAME="${1:-koeper}"
 [[ "$NAME" =~ ^[a-z0-9_-]+$ ]] || { msg "Invalid pattern name: $NAME" "Ungültiger Mustername: $NAME" >&2; exit 1; }
 SRC="$HERE/tiles/$NAME.png"
 [ -f "$SRC" ] || { msg "Pattern not found: $SRC" "Muster nicht gefunden: $SRC" >&2; exit 1; }
-DEST_DIR="${SCHIEFER_WALLPAPER_DIR:-$HOME/.local/share/wallpapers/schiefer}"
+DEST_DIR="$(realpath -m -- "${SCHIEFER_WALLPAPER_DIR:-$HOME/.local/share/wallpapers/schiefer}")"
 DRYRUN="${SCHIEFER_WALLPAPER_DRYRUN:-}"
 KJSON="${SCHIEFER_KSCREEN_JSON:-}"
 
@@ -89,7 +89,8 @@ for (const d of desktops()) {
     }
     d.wallpaperPlugin = 'org.kde.image';
     d.currentConfigGroup = ['Wallpaper', 'org.kde.image', 'General'];
-    d.writeConfig('Image', 'file://' + encodeURI(dir + '/' + name + '-' + best[0] + 'x' + best[1] + '.png'));
+    const path = dir + '/' + name + '-' + best[0] + 'x' + best[1] + '.png';
+    d.writeConfig('Image', 'file://' + path.split('/').map(encodeURIComponent).join('/'));
     d.writeConfig('FillMode', 2);
 }"
 

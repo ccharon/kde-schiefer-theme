@@ -51,12 +51,12 @@ ForegroundPositive=130,210,140
 ForegroundVisited=205,160,235
 
 [Colors:Selection]
-BackgroundAlternate=173,129,108
+BackgroundAlternate=158,106,82
 BackgroundNormal=150,94,68
 DecorationFocus=128,80,58
 DecorationHover=150,94,68
 ForegroundActive=255,255,255
-ForegroundInactive=229,215,208
+ForegroundInactive=243,236,232
 ForegroundLink=140,180,255
 ForegroundNegative=240,120,120
 ForegroundNeutral=235,185,80

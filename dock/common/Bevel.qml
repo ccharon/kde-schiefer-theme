@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 import QtQuick
+import QtQuick.Window
 import org.kde.kirigami as Kirigami
 
 Item {
@@ -15,6 +16,11 @@ Item {
     property color fill: base
     property bool filled: true
     property bool outline: false            // dark 1 px outline as on default buttons
+    // edges of whole device pixels (round(dpr) each); without it a 1 px edge becomes 1 or 2
+    // device pixels at fractional scaling, depending on position
+    property bool crisp: false
+    readonly property real dpr: Window.window?.devicePixelRatio ?? Screen.devicePixelRatio
+    readonly property real px: crisp ? Math.max(1, Math.round(dpr)) / dpr : 1
 
     // edge colors from the Motif formula (common/schiefercolors.h), depending on the base color
     readonly property var motif: Scheme.motifColors(base)
@@ -28,16 +34,16 @@ Item {
         anchors.fill: parent
         visible: bevel.outline
         color: "transparent"
-        border.width: 1
+        border.width: bevel.px
         border.color: Qt.tint(bevel.base, Qt.rgba(0, 0, 0, 0.62))
     }
 
     Rectangle {
         visible: bevel.filled
-        x: bevel.off + bevel.depth
-        y: bevel.off + bevel.depth
-        width: bevel.width - 2 * (bevel.off + bevel.depth)
-        height: bevel.height - 2 * (bevel.off + bevel.depth)
+        x: (bevel.off + bevel.depth) * bevel.px
+        y: (bevel.off + bevel.depth) * bevel.px
+        width: bevel.width - 2 * (bevel.off + bevel.depth) * bevel.px
+        height: bevel.height - 2 * (bevel.off + bevel.depth) * bevel.px
         color: bevel.fill
     }
 
@@ -45,15 +51,16 @@ Item {
         model: bevel.depth
         delegate: Item {
             required property int index
-            readonly property int o: bevel.off + index
-            readonly property int w: bevel.width - 2 * bevel.off
-            readonly property int h: bevel.height - 2 * bevel.off
+            readonly property real p: bevel.px
+            readonly property real o: (bevel.off + index) * p
+            readonly property real w: bevel.width - 2 * o
+            readonly property real h: bevel.height - 2 * o
             // top, left (light edge; the diagonal pixels belong to it)
-            Rectangle { x: o; y: o; width: w - 2 * index; height: 1; color: bevel.topLeft }
-            Rectangle { x: o; y: o; width: 1; height: h - 2 * index; color: bevel.topLeft }
+            Rectangle { x: o; y: o; width: w; height: p; color: bevel.topLeft }
+            Rectangle { x: o; y: o; width: p; height: h; color: bevel.topLeft }
             // bottom, right (shadow edge)
-            Rectangle { x: o + 1; y: bevel.height - 1 - o; width: w - 2 * index - 1; height: 1; color: bevel.bottomRight }
-            Rectangle { x: bevel.width - 1 - o; y: o + 1; width: 1; height: h - 2 * index - 1; color: bevel.bottomRight }
+            Rectangle { x: o + p; y: bevel.height - p - o; width: w - p; height: p; color: bevel.bottomRight }
+            Rectangle { x: bevel.width - p - o; y: o + p; width: p; height: h - p; color: bevel.bottomRight }
         }
     }
 }

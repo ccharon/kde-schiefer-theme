@@ -18,13 +18,14 @@ window.csd:not(.popup):not(.tooltip):not(.maximized):not(.fullscreen):not(.tiled
     padding: 3px;
     border: 2px solid;
     border-color: @retro_title_light @retro_title_dark @retro_title_dark @retro_title_light;
-    box-shadow: 0 0 0 1px @retro_outline;
-    background-color: @theme_titlebar_background_breeze;
+    /* GTK4 paints the window background behind the whole content: title color only in the padding */
+    box-shadow: 0 0 0 1px @retro_outline, inset 0 0 0 3px @theme_titlebar_background_breeze;
+    background-color: @theme_bg_color_breeze;
 }
 
 window.csd:not(.popup):not(.tooltip):not(.maximized):not(.fullscreen):not(.tiled):backdrop {
     border-color: @retro_light @retro_dark @retro_dark @retro_light;
-    background-color: @theme_titlebar_background_backdrop_breeze;
+    box-shadow: 0 0 0 1px @retro_outline, inset 0 0 0 3px @theme_titlebar_background_backdrop_breeze;
 }
 
 window.csd.maximized,

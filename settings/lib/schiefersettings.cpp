@@ -15,6 +15,7 @@
 #include <QDBusMessage>
 #include <QDir>
 #include <QDirIterator>
+#include <QEventLoop>
 #include <QFile>
 #include <QFileInfo>
 #include <QImage>
@@ -120,7 +121,7 @@ static QString readText(const QString &path, bool *ok = nullptr)
 static void writeText(const QString &path, const QString &text)
 {
     QFile f(path);
-    if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate) || f.write(text.toUtf8()) < 0) {
+    if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate) || f.write(text.toUtf8()) < 0 || !f.flush()) {
         throw Error{i18n("cannot write %1: %2", path, f.errorString())};
     }
 }
@@ -358,6 +359,14 @@ static void gtkSet(Changes &changes, const QString &name, bool on)
     }
 }
 
+// Waits with a running event loop but without user input, so clicks cannot start other work in between.
+static void pause(int ms)
+{
+    QEventLoop loop;
+    QTimer::singleShot(ms, &loop, &QEventLoop::quit);
+    loop.exec(QEventLoop::ExcludeUserInputEvents);
+}
+
 // GTK reloads its theme when the theme name changes, so switch away and back.
 static void gtkReload(Changes *changes, const std::function<void()> &done)
 {
@@ -375,10 +384,9 @@ static void gtkReload(Changes *changes, const std::function<void()> &done)
         return;
     }
     run(QStringLiteral("gsettings"), {QStringLiteral("set"), QStringLiteral("org.gnome.desktop.interface"), QStringLiteral("gtk-theme"), QStringLiteral("Breeze")});
-    QTimer::singleShot(500, [done]() {
-        run(QStringLiteral("gsettings"), {QStringLiteral("set"), QStringLiteral("org.gnome.desktop.interface"), QStringLiteral("gtk-theme"), QStringLiteral("Schiefer")});
-        done();
-    });
+    pause(500);
+    run(QStringLiteral("gsettings"), {QStringLiteral("set"), QStringLiteral("org.gnome.desktop.interface"), QStringLiteral("gtk-theme"), QStringLiteral("Schiefer")});
+    done();
 }
 
 // ---------------------------------------------------------------- Exact Motif colors for GTK
@@ -448,10 +456,15 @@ static QString gtkColorsBlock(const QString &text)
         const QColor rgb = c.role == 0 ? m.topShadow : c.role == 1 ? m.bottomShadow : m.select;
         out += QStringLiteral("@define-color %1 %2;\n").arg(QLatin1String(c.name), rgb.name());
     }
+    const QString selected = defined.value(QStringLiteral("theme_selected_bg_color_breeze"));
+    if (!selected.isEmpty()) {
+        const QColor radio = SchieferColors::radioFill(QColor(selected), QColor(defined.value(QStringLiteral("theme_bg_color_breeze"))));
+        out += QStringLiteral("@define-color retro_radio %1;\n").arg(radio.name());
+    }
     return out + GTK_COLORS_END + QLatin1Char('\n');
 }
 
-int gtkColorsWrite(bool on)
+int gtkColorsWrite(bool on, QStringList *errors)
 {
     int count = 0;
     for (const QString &path : gtkColorsFiles()) {
@@ -464,15 +477,19 @@ int gtkColorsWrite(bool on)
         const QString block = on ? gtkColorsBlock(base) : QString();
         const QString sep = !block.isEmpty() && !base.isEmpty() && !base.endsWith(QLatin1Char('\n')) ? QStringLiteral("\n") : QString();
         const QString updated = base + sep + block;
-        if (!block.isEmpty()) {
-            ++count;
-        }
         if (updated != text) {
             // in place like kde-gtk-config, so the file monitor in GTK3 applications sees the change
             try {
                 writeText(path, updated);
-            } catch (const Error &) {
+            } catch (const Error &e) {
+                if (errors) {
+                    *errors << e.message;
+                }
+                continue;
             }
+        }
+        if (!block.isEmpty()) {
+            ++count;
         }
     }
     return count;
@@ -992,7 +1009,10 @@ const QList<Option> &options()
             },
             [](Changes &c, const QVariant &v) {
                 writeEntry(QStringLiteral("schieferrc"), {QStringLiteral("GTK")}, QStringLiteral("MotifColors"), v.toBool(), true);
-                if (gtkColorsWrite(v.toBool()) == 0 && v.toBool()) {
+                QStringList errors;
+                const int count = gtkColorsWrite(v.toBool(), &errors);
+                c.errors << errors;
+                if (count == 0 && errors.isEmpty() && v.toBool()) {
                     c.notes << i18n("There is no colors.css from kde-gtk-config yet. The exact GTK colors are added at the next login.");
                 }
             });
@@ -1341,17 +1361,16 @@ void finish(Changes *changes, const std::function<void()> &done)
         reloadAll(changes, done);
         return;
     }
-    QTimer::singleShot(1000, [changes, done]() {
-        for (const auto &step : std::as_const(changes->later)) {
-            try {
-                step(*changes);
-            } catch (const Error &e) {
-                changes->errors << e.message;
-            }
+    pause(1000);
+    for (const auto &step : std::as_const(changes->later)) {
+        try {
+            step(*changes);
+        } catch (const Error &e) {
+            changes->errors << e.message;
         }
-        changes->later.clear();
-        reloadAll(changes, done);
-    });
+    }
+    changes->later.clear();
+    reloadAll(changes, done);
 }
 
 }

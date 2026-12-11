@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generates a Plasma wallpaper package "Schiefer" (twill pattern) with images in common resolutions.
+"""Generates a Plasma wallpaper package "Schiefer" (default: twill pattern) with images in common resolutions.
 
     python3 make_wallpaper_package.py TARGET [pattern]
 
@@ -19,11 +19,17 @@ SIZES = ["1280x800", "1366x768", "1440x900", "1600x900", "1680x1050", "1920x1080
          # Apple devices (Asahi): MacBook Air M1/M2/M3 13"/15", MacBook Pro 14"/16"
          "2560x1600", "2560x1664", "2880x1864", "3024x1964", "3456x2234"]
 SIZES = sorted(set(SIZES), key=lambda s: tuple(map(int, s.split("x"))))
+# pattern: English name, German name
+PATTERNS = {"koeper": ("Twill", "Köper"), "leinen": ("Linen", "Leinen"), "granit": ("Granite", "Granit"),
+            "pflaster": ("Paving", "Pflaster"), "rauten": ("Diamonds", "Rauten"), "wellen": ("Waves", "Wellen")}
 
 
 def main():
+    if len(sys.argv) < 2 or (len(sys.argv) > 2 and sys.argv[2] not in PATTERNS):
+        sys.exit("usage: make_wallpaper_package.py TARGET [" + "|".join(PATTERNS) + "]")
     dest = os.path.abspath(sys.argv[1])
     pattern = sys.argv[2] if len(sys.argv) > 2 else "koeper"
+    en, de = PATTERNS[pattern]
     tile = Image.open(os.path.join(HERE, "tiles", pattern + ".png")).convert("RGB")
     img_dir = os.path.join(dest, "contents", "images")
     os.makedirs(img_dir, exist_ok=True)
@@ -36,9 +42,10 @@ def main():
         im.save(os.path.join(img_dir, size + ".png"), optimize=True)
         if size == "1920x1080":
             im.crop((0, 0, 400, 250)).save(os.path.join(dest, "contents", "screenshot.png"))
-    meta = {"KPlugin": {"Authors": [{"Name": "Schiefer"}], "Id": "Schiefer", "License": "GPL-2.0-or-later",
-                        "Name": "Schiefer (Twill)", "Name[de]": "Schiefer (Köper)",
-                        "Description": "Calm weave pattern in slate blue", "Description[de]": "Ruhiges Webmuster in Schieferblau"}}
+    meta = {"KPlugin": {"Authors": [{"Name": "Schiefer"}], "License": "GPL-2.0-or-later",
+                        "Id": "Schiefer" if pattern == "koeper" else "Schiefer-" + pattern,
+                        "Name": f"Schiefer ({en})", "Name[de]": f"Schiefer ({de})",
+                        "Description": f"{en} pattern in slate blue", "Description[de]": f"Muster {de} in Schieferblau"}}
     with open(os.path.join(dest, "metadata.json"), "w") as f:
         json.dump(meta, f, indent=4, ensure_ascii=False)
     print(dest)

@@ -411,6 +411,8 @@ headerbar button.titlebutton.close:active:hover,
 
 headerbar button.titlebutton.close:backdrop,
 headerbar button.titlebutton.close:backdrop:hover,
+window headerbar button.titlebutton.close:backdrop,
+window headerbar button.titlebutton.close:backdrop:hover,
 .titlebar button.titlebutton.close:backdrop,
 .titlebar button.titlebutton.close:backdrop:hover {
     border-radius: 0;
@@ -428,6 +430,8 @@ headerbar button.titlebutton.close:backdrop:hover,
 
 headerbar button.titlebutton.close:backdrop:active,
 headerbar button.titlebutton.close:backdrop:checked,
+window headerbar button.titlebutton.close:backdrop:active,
+window headerbar button.titlebutton.close:backdrop:checked,
 .titlebar button.titlebutton.close:backdrop:active,
 .titlebar button.titlebutton.close:backdrop:checked {
     border-radius: 0;

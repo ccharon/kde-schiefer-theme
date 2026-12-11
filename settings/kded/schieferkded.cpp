@@ -39,9 +39,17 @@ public:
 private:
     void watch()
     {
-        QStringList paths = {Schiefer::configHome()};
+        // ~/.config only while a gtk-*.0 directory is missing, to see it appear
+        QStringList paths;
+        bool missing = false;
         for (const QString &f : Schiefer::gtkColorsFiles()) {
             paths << QFileInfo(f).path() << f;
+            missing = missing || !QFileInfo::exists(QFileInfo(f).path());
+        }
+        if (missing) {
+            paths << Schiefer::configHome();
+        } else if (m_files.directories().contains(Schiefer::configHome())) {
+            m_files.removePath(Schiefer::configHome());
         }
         for (const QString &p : std::as_const(paths)) {
             if (QFileInfo::exists(p) && !m_files.files().contains(p) && !m_files.directories().contains(p)) {

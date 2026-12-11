@@ -8,6 +8,8 @@
 #include <KLocalizedString>
 #include <KPluginFactory>
 
+#include <QPointer>
+
 K_PLUGIN_CLASS_WITH_JSON(SchieferKcm, "kcm_schiefer.json")
 
 namespace
@@ -166,6 +168,10 @@ void SchieferKcm::dismissMessages()
 
 void SchieferKcm::save()
 {
+    if (m_busy) {
+        return;
+    }
+    setNeedsSave(false);
     dismissMessages();
     setBusy(true);
     m_pendingNotes.clear();
@@ -197,7 +203,13 @@ void SchieferKcm::save()
             changes->errors << e.message;
         }
     }
-    Schiefer::finish(changes, [this, changes]() {
+    // System Settings may delete the module while the steps wait for GTK and the launcher
+    QPointer<SchieferKcm> self(this);
+    Schiefer::finish(changes, [this, self, changes]() {
+        if (!self) {
+            delete changes;
+            return;
+        }
         m_pendingNotes << changes->notes;
         m_pendingErrors << changes->errors;
         delete changes;
@@ -223,16 +235,26 @@ void SchieferKcm::applySystem()
     KAuth::Action action(AUTH_ACTION);
     action.setHelperId(QStringLiteral("org.kde.schiefer.system"));
     action.setArguments(args);
+    // the polkit prompt may stay open longer than the D-Bus default of 25 s
+    action.setTimeout(10 * 60 * 1000);
+    // synchronous, so the change is not lost when the dialog closes right after save()
     KAuth::ExecuteJob *job = action.execute();
-    connect(job, &KJob::result, this, [this, job]() {
-        if (job->error()) {
-            m_pendingErrors << (job->errorString().isEmpty() ? i18n("The login screen settings were not changed.") : job->errorString());
-        } else {
-            m_pendingNotes << job->data().value(QStringLiteral("notes")).toStringList();
-        }
-        done();
+    QPointer<SchieferKcm> self(this);
+    // exec() also returns true when the application quits before the job ends
+    bool finished = false;
+    connect(job, &KJob::result, job, [&finished]() {
+        finished = true;
     });
-    job->start();
+    const bool ok = job->exec() && finished;
+    if (!self) {
+        return;
+    }
+    if (!ok) {
+        m_pendingErrors << (job->errorString().isEmpty() ? i18n("The login screen settings were not changed.") : job->errorString());
+    } else {
+        m_pendingNotes << job->data().value(QStringLiteral("notes")).toStringList();
+    }
+    done();
 }
 
 void SchieferKcm::done()

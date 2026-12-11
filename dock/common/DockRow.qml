@@ -1,8 +1,8 @@
 /*
  * Joins the Schiefer dock widgets of a horizontal panel into one front panel as in CDE:
  *  - tab row: tabs and end piece buttons reach halfway into the gap to a neighboring tab
- *    widget (to the panel edge when there is no neighbor), so neighbors touch
- *  - tabs grow upward by Scheme.tabRaise into the padding above the applet
+ *    widget (to frameGap inside the panel edge when there is no neighbor), so neighbors touch
+ *  - tabs grow upward by Scheme.tabRaise, at most to frameGap below the panel edge
  *  - ledge at the bottom of the panel (Scheme.ledge) under every Schiefer dock widget
  * Other widgets in the same panel stay untouched. A widget opts in with the properties
  * schieferTabRow / schieferLedge on its PlasmoidItem. Vertical panels get none of this.
@@ -19,6 +19,8 @@ Item {
     required property bool vertical
     // width of the raised panel edge (plasma/make_plasma_theme.py: raised(2))
     property int bevel: 2
+    // panel surface between the raised panel edge and the front panel inside it (CDE: 2 px)
+    readonly property int frameGap: 2
 
     property rect me: Qt.rect(0, 0, target.width, target.height)
     property size winSize: Qt.size(target.width, target.height)
@@ -41,11 +43,14 @@ Item {
         return joined ? (first ? Math.ceil(gap / 2) : Math.floor(gap / 2)) : 0;
     }
     // how far the tab row reaches beyond the applet on the left and right
-    readonly property int tabLeft: active ? reach(gapBefore, tabsBefore, me.x - edgeL, true) : 0
-    readonly property int tabRight: active ? reach(gapAfter, tabsAfter, winSize.width - edgeR - me.x - me.width, false) : 0
+    readonly property int tabLeft: active ? reach(gapBefore, tabsBefore, me.x - edgeL - frameGap, true) : 0
+    readonly property int tabRight: active ? reach(gapAfter, tabsAfter, winSize.width - edgeR - frameGap - me.x - me.width, false) : 0
+    // no neighbor on this side: the applet ends the front panel
+    readonly property bool outerLeft: active && gapBefore < 0
+    readonly property bool outerRight: active && gapAfter < 0
     // the part of Scheme.tabRaise that fits above the applet; the rest makes the tab taller downward
     readonly property int raise: Math.max(0, Scheme.tabRaise)
-    readonly property int raiseAbove: active ? Math.min(raise, Math.max(0, me.y - edgeT)) : 0
+    readonly property int raiseAbove: active ? Math.min(raise, Math.max(0, me.y - edgeT - frameGap)) : 0
     readonly property int raiseBelow: raise - raiseAbove
 
     // ledge: dark line, 2 px panel surface, 2 px shadow at the bottom of the panel window

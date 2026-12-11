@@ -23,7 +23,6 @@
 #include <QImage>
 #include <QMouseEvent>
 #include <QPainter>
-#include <QPolygonF>
 #include <QStyleHints>
 #include <QTimer>
 
@@ -209,6 +208,16 @@ bool Decoration::init()
     updateTitleHeight();
     m_leftButtons = new KDecoration3::DecorationButtonGroup(KDecoration3::DecorationButtonGroup::Position::Left, this, &Button::create);
     m_rightButtons = new KDecoration3::DecorationButtonGroup(KDecoration3::DecorationButtonGroup::Position::Right, this, &Button::create);
+    // a button hidden or shown at runtime changes the group width; keep it at the right edge
+    connect(m_rightButtons, &KDecoration3::DecorationButtonGroup::geometryChanged, this, [this](const QRectF &g) {
+        if (std::abs(size().width() - rightInset() - g.right()) > 0.01) {
+            updateLayout();
+        }
+    }, Qt::QueuedConnection);
+    // the left group stays in place, but the caption next to it and freed button space need a repaint
+    connect(m_leftButtons, &KDecoration3::DecorationButtonGroup::geometryChanged, this, [this]() {
+        update();
+    }, Qt::QueuedConnection);
 
     recalculateBorders();
     updateLayout();
@@ -318,7 +327,7 @@ void Decoration::recalculateBorders()
     setBorders(QMarginsF((edges & Qt::LeftEdge) ? 0 : side,
                          b + titleHeight(),
                          (edges & Qt::RightEdge) ? 0 : side,
-                         noSides ? snap(3) : bottom));
+                         noSides && !window()->isShaded() ? snap(3) : bottom));
     setBorderRadius(KDecoration3::BorderRadius());
     setBorderOutline(KDecoration3::BorderOutline());
     setOpaque(isMaximized());
@@ -350,11 +359,8 @@ void Decoration::updateLayout()
     update();
 }
 
-// Motif corner grips (mwm/dtwm): the frame corners extend along each edge up to the notches,
-// that is frame + title height from the outer border; dragging there resizes diagonally.
-// KDecoration3 determines the section itself (Decoration::Private::updateSectionUnderMouse, corner
-// length 2 * largeSpacing, not configurable). So the pointer position is first moved to a
-// proxy point that KDecoration3 unambiguously maps to the wanted section.
+// Motif corner grips reach frame + title height along each edge; KDecoration3 picks the section
+// itself with a fixed corner length, so the position is moved to a point it maps to that section.
 Qt::WindowFrameSection Decoration::motifSection(const QPointF &pos) const
 {
     const qreal b = frameWidth();
@@ -503,10 +509,8 @@ void Decoration::paint(QPainter *painter, const QRectF &repaintRegion)
         const qreal in = b - innerPx / s;
         bevel(painter, frame.adjusted(in, in, -in, -in), hi, lo, innerPx, s, true);
 
-        // Motif corner notches at frame + title height: they continue the joints of the title bar
-        // (right edge of the first left button, left edge of the last right button,
-        // bottom edge of the title bar) through the frame; mirrored at the bottom.
-        // The outermost pixel row stays continuous. Everything is computed in device pixels.
+        // Motif corner notches continue the title bar joints through the frame, mirrored at the
+        // bottom; the outermost pixel row stays continuous
         auto dev = [s](qreal logical) {
             return std::round(logical * s);
         };
@@ -569,12 +573,8 @@ Button::Button(DecorationButtonType type, Decoration *decoration, QObject *paren
     });
 
     if (type == DecorationButtonType::Menu) {
-        // Option DoubleClickClose: KDecoration3 opens the window menu right on release (clicked);
-        // the menu (KWin PopupInputFilter) then takes the second click and a double click never
-        // arrives. So the built-in connection clicked -> requestShowWindowMenu is replaced.
-        // Motif press-drag-release (choose the item on release) is not possible: KDecoration3
-        // opens the menu only after release, and opening on press would not help because KWin keeps
-        // the pointer with the decoration while the button is held (implicit pointer grab).
+        // DoubleClickClose: an open window menu (KWin PopupInputFilter) would take the second click,
+        // so the menu opens only after the double-click interval (menuClicked)
         disconnect(this, &KDecoration3::DecorationButton::clicked, decoration, nullptr);
         connect(this, &KDecoration3::DecorationButton::clicked, this, &Button::menuClicked, Qt::QueuedConnection);
         m_menuTimer = new QTimer(this);
@@ -785,7 +785,7 @@ void Button::paint(QPainter *painter, const QRectF &repaintRegion)
     }
     case DecorationButtonType::Shade: {
         const QRectF r = centered(snap(s * 0.6), snap(s * 0.6));
-        box(QRectF(r.left(), r.top(), r.width(), std::max<qreal>(snap(3), snap(s * 0.2))), isChecked());
+        box(QRectF(r.left(), r.top(), r.width(), std::max<qreal>(snap(3), snap(s * 0.2))), isChecked() != isPressed());
         break;
     }
     case DecorationButtonType::Close: {

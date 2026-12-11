@@ -49,5 +49,12 @@ pkg_postinst() {
 }
 
 pkg_postrm() {
-	[[ -z ${REPLACED_BY_VERSION} ]] && rm -rf "${EROOT}"/var/lib/schiefer/plymouth/{schiefer.script,images}
+	if [[ -z ${REPLACED_BY_VERSION} ]]; then
+		rm -rf "${EROOT}"/var/lib/schiefer/plymouth/{schiefer.script,images}
+		rmdir "${EROOT}"/var/lib/schiefer/plymouth "${EROOT}"/var/lib/schiefer 2>/dev/null
+		if grep -qs '^Theme=schiefer' "${EROOT}"/etc/plymouth/plymouthd.conf; then
+			elog "plymouthd.conf still names schiefer; Plymouth falls back to its default theme."
+			elog "Choose another one, for example: plymouth-set-default-theme -R bgrt"
+		fi
+	fi
 }

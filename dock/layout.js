@@ -39,12 +39,17 @@ function restore(w) {
     return w;
 }
 // find the old drawer for title/view and remove it from the list; null if none matches
+// drawer titles in the session language (the scripting engine has no i18n); a kept drawer
+// matches its title in either language
+var german = typeof languageId != "undefined" && String(languageId).indexOf("de") == 0;
+function T(de, en) { return { text: german ? de : en, all: [de, en] }; }
+
 function takeDrawer(face, title) {
     for (var i = 0; i < keptDrawers.length; ++i) {
         var c = keptDrawers[i];
         var t = c.title ? String(c.title) : "";
         var f = c.face ? String(c.face) : "launcher";
-        if (title ? t == title : (t == "" && f == face)) return keptDrawers.splice(i, 1)[0];
+        if (title ? title.all.indexOf(t) >= 0 : (t == "" && f == face)) return keptDrawers.splice(i, 1)[0];
     }
     return null;
 }
@@ -72,27 +77,27 @@ function drawer(face, main, list, title) {
     w.writeConfig("face", face);
     if (main) w.writeConfig("mainUrl", main);
     if (list.length) w.writeConfig("drawerUrls", list);
-    if (title) w.writeConfig("title", title);
+    if (title) w.writeConfig("title", title.text);
     var old = takeDrawer(face, title);
     if (old) apply(w, old);
     return w;
 }
 
 endcap("left");
-drawer("clock", pick("org.kde.kclock"), only("org.kde.kclock"), "Uhr");
-drawer("date", pick("org.kde.merkuro.calendar", "org.kde.korganizer"), only("org.kde.merkuro.calendar", "org.kde.korganizer", "org.kde.kcalc"), "Kalender");
-drawer("launcher", pick("org.kde.dolphin"), only("org.kde.krusader", "org.kde.kfind", "org.kde.ark", "org.kde.filelight"), "Dateien");
+drawer("clock", pick("org.kde.kclock"), only("org.kde.kclock"), T("Uhr", "Clock"));
+drawer("date", pick("org.kde.merkuro.calendar", "org.kde.korganizer"), only("org.kde.merkuro.calendar", "org.kde.korganizer", "org.kde.kcalc"), T("Kalender", "Calendar"));
+drawer("launcher", pick("org.kde.dolphin"), only("org.kde.krusader", "org.kde.kfind", "org.kde.ark", "org.kde.filelight"), T("Dateien", "Files"));
 // folder drawer: contents of the desktop folder
-var desk = drawer("folder", "", [], "");
+var desk = drawer("folder", "", [], null);
 if (!desk.readConfig("folderUrl")) desk.writeConfig("folderUrl", "file://" + encodeURI(userDataPath("desktop")));
-drawer("launcher", pick("org.kde.kate", "org.kde.kwrite"), only("org.kde.kwrite", "org.kde.okular", "org.kde.kcharselect", "org.kde.kdiff3"), "Texte");
-drawer("launcher", pick("org.kde.konsole"), only("org.kde.spectacle", "org.kde.plasma-systemmonitor"), "Werkzeuge");
+drawer("launcher", pick("org.kde.kate", "org.kde.kwrite"), only("org.kde.kwrite", "org.kde.okular", "org.kde.kcharselect", "org.kde.kdiff3"), T("Texte", "Text"));
+drawer("launcher", pick("org.kde.konsole"), only("org.kde.spectacle", "org.kde.plasma-systemmonitor"), T("Werkzeuge", "Tools"));
 
 restore(panel.addWidget("org.kde.schiefer.console"));
 
-drawer("launcher", pick("firefox", "firefox-esr", "org.mozilla.firefox", "chromium-browser-chromium"), only("thunderbird", "org.mozilla.Thunderbird", "org.kde.kget"), "Netz");
-drawer("launcher", pick("systemsettings", "kdesystemsettings"), only("org.kde.kinfocenter", "org.kde.plasma-systemmonitor", "org.kde.discover", "org.kde.kmenuedit"), "Einstellungen");
-drawer("launcher", "trash:/", [], "Papierkorb");
+drawer("launcher", pick("firefox", "firefox-esr", "org.mozilla.firefox", "chromium-browser-chromium"), only("thunderbird", "org.mozilla.Thunderbird", "org.kde.kget"), T("Netz", "Web"));
+drawer("launcher", pick("systemsettings", "kdesystemsettings"), only("org.kde.kinfocenter", "org.kde.plasma-systemmonitor", "org.kde.discover", "org.kde.kmenuedit"), T("Einstellungen", "Settings"));
+drawer("launcher", "trash:/", [], T("Papierkorb", "Trash"));
 endcap("right");
 
 // icon box on the left: all windows as Motif icons; dodges windows and slides out at the edge

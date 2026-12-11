@@ -10,7 +10,7 @@
         "Description[de]": "Pixelgenau gekachelte Retro-Muster, auf Wunsch je Arbeitsfläche eigenes Muster und eigene Farbe (wie CDE)",
         "Icon": "preferences-desktop-wallpaper",
         "Id": "org.kde.schiefer.backdrop",
-        "License": "GPL-2.0+",
+        "License": "GPL-2.0-or-later",
         "Name": "Schiefer Patterns",
         "Name[de]": "Schiefer-Muster",
         "Version": "0.1"

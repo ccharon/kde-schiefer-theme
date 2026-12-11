@@ -40,8 +40,7 @@ def solid(n, i=BASE):
 def linen(n=64, seed=1):
     rng = np.random.default_rng(seed)
     rows = rng.random(n); cols = rng.random(n)
-    v = 0.5 + 0.18*(np.sin(np.arange(n)*np.pi/1)[:,None]*0) \
-        + 0.22*(rows[:,None]-0.5) + 0.22*(cols[None,:]-0.5)
+    v = 0.5 + 0.22*(rows[:,None]-0.5) + 0.22*(cols[None,:]-0.5)
     v += 0.10*(per_noise(n, 0.08, seed) - 0.5)
     idx = dither(np.clip(v,0,1)*0.6+0.2, 4, n) + 1
     return RAMP[idx]
@@ -87,7 +86,7 @@ def waves(n=96):
         img[disc & (d > r - 2.4) & (d <= r - 1.2)] = RAMP[4]
     return img
 
-# 4 Granit: kachelbares Rauschen, Bayer-gerastert
+# 4 granite: tileable noise, Bayer dithered
 def granite(n=128):
     v = 0.6*per_noise(n, 0.04, 3) + 0.4*per_noise(n, 0.18, 4)
     v = (v - v.min())/(v.max()-v.min())
@@ -132,6 +131,6 @@ if __name__ == "__main__":
         Image.fromarray(tile.astype(np.uint8)).save(os.path.join(OUT, f"{key}.png"))
         x = 10 + (i % 3)*(W+10); y = 10 + (i//3)*(H+40)
         sheet.paste(tiled(tile, W, H), (x, y))
-        d.text((x, y+H+6), f"{i+1}  {name}  ({tile.shape[1]}×{tile.shape[0]} px Kachel)", fill=(30,30,30), font=font)
+        d.text((x, y+H+6), f"{i+1}  {name}  ({tile.shape[1]}×{tile.shape[0]} px tile)", fill=(30,30,30), font=font)
     sheet.save(os.path.join(HERE, "comparison.png"))
     print(os.path.join(HERE, "comparison.png"))

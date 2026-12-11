@@ -28,4 +28,4 @@ echo '{ "Keys": [ "Schiefer" ] }' > breeze.json
 printf '[Misc]\nName=Schiefer\nComment=Motif/CDE-like widget style based on Breeze\n[KDE]\nWidgetStyle=Schiefer\n' > schiefer.themerc
 rm -f breeze.themerc
 basename "$SRC" > UPSTREAM_VERSION
-echo "Fork erzeugt: $DEST ($(cat UPSTREAM_VERSION))"
+echo "Fork created: $DEST ($(cat UPSTREAM_VERSION))"

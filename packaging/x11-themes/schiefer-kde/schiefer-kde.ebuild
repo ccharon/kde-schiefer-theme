@@ -9,7 +9,7 @@ SRC_URI="https://github.com/ccharon/kde-schiefer-theme/releases/download/v${PV}/
 HOMEPAGE="https://github.com/ccharon/kde-schiefer-theme"
 S="${WORKDIR}/schiefer-${PV}"
 
-LICENSE="GPL-2+"
+LICENSE="GPL-2+ LGPL-2.1+ MIT || ( GPL-2 GPL-3 )"
 SLOT="0"
 KEYWORDS="amd64 arm64"
 RESTRICT="test"

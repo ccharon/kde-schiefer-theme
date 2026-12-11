@@ -91,7 +91,7 @@ class Circle:
     def map(self, f, k): return Circle(f(self.c), self.r * k)
 
 class Ring:
-    def __init__(self, c, r, w): self.c, self.r, self.w = c, r, w      # r = Mittellinie
+    def __init__(self, c, r, w): self.c, self.r, self.w = c, r, w      # r = center line
     def contours(self, t):
         ro, ri = self.r + self.w / 2 + t, self.r - self.w / 2 - t
         out = [orient(circle_pts(self.c[0], self.c[1], ro))]
@@ -282,7 +282,7 @@ def badge(symbol):
         layers += outlined(box, lines, border=1.0, halo=0.75)
     return layers
 
-# ---------------------------------------------------------------- Zeigertabelle
+# ---------------------------------------------------------------- cursor table
 def build():
     """name -> (layers, hotspot in the nominal grid)"""
     A = {}
@@ -522,9 +522,9 @@ def generate(out, jobs=None):
         layers, hot = arts[name]
         write_xcursor(os.path.join(cdir, name), imgs)
         s = svg(layers)
-        open(os.path.join(HERE, 'svg', name + '.svg'), 'w').write(s)
+        with open(os.path.join(HERE, 'svg', name + '.svg'), 'w') as f: f.write(s)
         sd = os.path.join(sdir, name); os.makedirs(sd)
-        open(os.path.join(sd, name + '.svg'), 'w').write(s)
+        with open(os.path.join(sd, name + '.svg'), 'w') as f: f.write(s)
         hx, hy = hotspot(hot, NOMINAL)
         with open(os.path.join(sd, 'metadata.json'), 'w') as f:
             json.dump([{'filename': name + '.svg', 'hotspot_x': hx, 'hotspot_y': hy,
@@ -593,7 +593,7 @@ def main():
     theme, arts = generate(a.out, a.jobs)
     print('Theme:', theme, '-', len(arts), 'drawn cursors,', len(ALIASES), 'aliases')
     if a.check: check(theme, arts)
-    if a.preview: preview(theme, arts, a.preview); print('Vorschau:', a.preview)
+    if a.preview: preview(theme, arts, a.preview); print('Preview:', a.preview)
 
 if __name__ == '__main__':
     main()

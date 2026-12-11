@@ -15,14 +15,15 @@ radio:checked:hover,
 radio:checked:backdrop,
 radio:disabled,
 radio:checked:disabled,
-radio:indeterminate {
+radio:indeterminate,
+radio:active {
     min-width: 16px;
     min-height: 16px;
     border: none;
     border-radius: 0;
     box-shadow: none;
     -gtk-icon-source: none;
-    background-color: @theme_base_color_breeze;
+    background-color: @theme_bg_color_breeze;
     background-repeat: no-repeat;
     background-image:
         linear-gradient(to bottom right, @theme_bg_color_breeze 25%, transparent 25%),
@@ -38,11 +39,11 @@ radio:indeterminate {
 radio:checked,
 radio:checked:hover,
 radio:checked:backdrop {
-    background-color: @theme_selected_bg_color_breeze;
+    background-color: @retro_select;
 }
 
 radio:disabled {
-    background-color: @insensitive_base_color_breeze;
+    background-color: @theme_bg_color_breeze;
 }
 
 radio:checked:disabled {

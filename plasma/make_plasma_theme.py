@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Generates the "Schiefer" Plasma theme (Motif/CDE edges) as SVG frame pieces.
 
-    python3 make_plasma_theme.py [target]     (default: ./schiefer)
+    python3 make_plasma_theme.py [DIR/schiefer]     (default: plasma/schiefer next to this script)
 
 Each frame (FrameSvg prefix) is described as a small pixel image (border c pixels, center
 4 pixels) and cut into the nine pieces topleft ... bottomright. Colors use the Plasma color
 classes (ColorScheme-*), so the theme follows the active color scheme. Margins
-(hint-*-margin) are the ones from Breeze.
+(hint-*-margin) follow Breeze with room for the wider Motif edges.
 """
 import json
 import os
@@ -14,7 +14,14 @@ import shutil
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+try:
+    with open(os.path.join(HERE, "..", "VERSION")) as _f:
+        VERSION = _f.read().strip()
+except OSError:
+    VERSION = "0"
 DEST = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "schiefer"))
+if os.path.basename(DEST) != "schiefer":
+    sys.exit("target directory must be named schiefer: " + DEST)
 
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "common"))
 import schiefercolors  # noqa: E402  (Motif color formula, shared with Qt style, decoration and palettes)
@@ -52,7 +59,7 @@ STYLE = """<style type="text/css" id="current-color-scheme">
 MID = 4  # width of the center pieces
 
 
-# ---------------------------------------------------------------- Pixelmodell
+# ---------------------------------------------------------------- pixel model
 # A pixel is a list of layers: ("class", class name, opacity) or ("rgb", color, opacity)
 
 def cls(name, op=1.0):
@@ -297,7 +304,7 @@ def build(dest):
     s.frame("", 1, bevel_pixel(0, outline=True), (4, 4, 4, 4))
     files["widgets/tooltip"] = s
 
-    # Taskleiste
+    # task bar
     s = Sheet()
     m = (5, 4, 5, 4)
     s.frame("normal", 2, raised(2), m)
@@ -472,13 +479,14 @@ def build(dest):
     s.marker("hint-stretch-borders")
     files["widgets/switch"] = s
 
-    # Trennlinien
+    # separator lines
     s = Sheet()
     s.element("horizontal-line", 16, 2, lambda x, y, w, h: [rgb(DARK)] if y == 0 else [rgb(LIGHT)])
     s.element("vertical-line", 2, 16, lambda x, y, w, h: [rgb(DARK)] if x == 0 else [rgb(LIGHT)])
     files["widgets/line"] = s
 
     # ---- write
+    # only ever delete a directory named schiefer that an earlier run created
     if os.path.isdir(dest) and os.path.exists(os.path.join(dest, ".schiefer-generated")):
         shutil.rmtree(dest)
     os.makedirs(dest, exist_ok=True)
@@ -500,9 +508,9 @@ def build(dest):
             "Description[de]": "Motif/CDE-artige Kanten auf Basis der Breeze-Abstände",
             "EnabledByDefault": True,
             "Id": "schiefer",
-            "License": "LGPL",
+            "License": "GPL-2.0-or-later",
             "Name": "Schiefer",
-            "Version": "0.1",
+            "Version": VERSION,
         },
         "X-Plasma-API": "5.0",
     }

@@ -2,8 +2,8 @@
 
 A Motif/CDE look for KDE Plasma 6, derived from Breeze. Spacing and behavior stay as in Breeze; only the
 drawing changes: bevels as in CDE (light top left, dark bottom right; 1 px on controls, 2 px on window
-frames), sunken fields, raised buttons and a light slate blue palette. Every Motif feature that can
-reasonably be switched off has an option in **System Settings > Colors & Themes > Schiefer**; the default is
+frames), sunken fields, raised buttons, etched text on disabled controls and a light slate blue palette.
+Every Motif feature that can reasonably be switched off has an option in **System Settings > Colors & Themes > Schiefer**; the default is
 the CDE behavior.
 
 The user interface is available in English and German. The boot screen is English only.
@@ -25,7 +25,7 @@ The user interface is available in English and German. The boot screen is Englis
 | `greeter/` | SDDM login, lock screen, and the shared Motif QML kit used by splash and logout |
 | `lookandfeel/` | global theme `Schiefer` including splash screen and logout dialog |
 | `plymouth/` | boot screen: Plymouth script theme with machine banner, systemd units as they start, progress bar and passphrase prompt; generator, dracut module, test tools |
-| `konsole/` | Konsole color schemes and profiles `Schiefer` and `Schiefer Broica` (black on the light text field of the palette, contrast-checked by `make_konsole.py`) the Midnight Commander skin shared by both, and kmscon palettes in the colors of the boot screen, one per palette (`kmscon/<palette>.conf`) |
+| `konsole/` | Konsole color schemes and profiles `Schiefer` and `Schiefer Broica` (black on the light text field of the palette, contrast-checked by `make_konsole.py`), the Midnight Commander skin shared by both, and kmscon palettes in the colors of the boot screen, one per palette (`kmscon/<palette>.conf`) |
 | `settings/` | System Settings module `kcm_schiefer` for options, palettes and the login screen; kded module for the exact GTK colors; KAuth helper for the settings of all users; lock screen refresh at login |
 | `packaging/` | ebuild templates for `x11-themes/schiefer{,-kde,-themes,-dock,-backdrop,-plymouth}` |
 
@@ -129,14 +129,15 @@ greeter/test-lock.sh out.png dialog        # lock screen in an isolated session
 plymouth/make_plymouth.py                  # boot screen images and script template
 python3 konsole/make_konsole.py            # Konsole schemes and profiles; fails if a color pair is hard to read
 PLY_PREFIX=... plymouth/test-plymouth.sh out.png [boot|password|shutdown]   # see plymouth/README.md
-tools/make-dist.sh                         # release tarball and ebuilds in dist/
+tools/make-dist.sh                         # release tarball and ebuilds in dist/ (needs a committed tree; SCHIEFER_DIRTY=1 warns only)
 QT_PLUGIN_PATH=settings/build/bin kcmshell6 kcm_schiefer   # settings module from the build directory
 ```
 
 `tools/screenshot.sh` documents its environment variables (`BR_WIDTH`, `BR_SCALE`, `BR_DATA_DIRS`,
 `BR_SHELL_CMD`, ...) in its header. Build directories are `<part>/build` (`cmake -S <part> -B <part>/build -G Ninja`).
 
-Releases: set `VERSION`, run `tools/make-dist.sh`, attach `dist/schiefer-<version>.tar.xz` to a GitHub release
+Releases: set `VERSION` and the same version in `greeter/sddm/schiefer/metadata.desktop` and
+`lookandfeel/schiefer.desktop/metadata.json`, commit, run `tools/make-dist.sh`, attach `dist/schiefer-<version>.tar.xz` to a GitHub release
 `v<version>`, and copy the ebuilds from `dist/overlay` into the overlay with a new Manifest.
 
 ## Known limitations
@@ -149,16 +150,23 @@ Releases: set `VERSION`, run `tools/make-dist.sh`, attach `dist/schiefer-<versio
   System Settings the kded module appends the exact colors again. GTK3 applications pick them up right away,
   GTK4 applications at their next start.
   CSS cannot draw the notches of the KWin frame.
+- The Plasma style draws panels, dialogs, tooltips, buttons, fields, radio buttons, sliders and switches.
+  Check boxes, progress bars, the calendar and other widgets in Plasma popups keep the Breeze look.
 - Firefox and Thunderbird draw their own toolbars and forms; they follow the colors but not the Motif edges.
 - The dock's system tray features rely on Plasma internals; see "Plasma internals used by the dock" in `UPSTREAM.md`.
 - The lock screen is a copy of the Plasma shell package, because Plasma 6 loads the lock screen only from the
-  shell package. A login script refreshes the copy after updates.
+  shell package. A login script refreshes the copy after updates. Turn the Schiefer lock screen off before
+  uninstalling; otherwise remove `~/.local/share/plasma/shells/org.kde.plasma.desktop` afterwards.
 - The splash screen always uses the Schiefer palette for its pattern.
+- Applying the global theme with "Desktop and window layout" sets the title bar buttons to M / IAX as
+  System Settings defaults. Other global themes do not reset them; remove `ButtonsOnLeft` and
+  `ButtonsOnRight` from `~/.config/kdedefaults/kwinrc` [org.kde.kdecoration2] to get the KWin defaults back.
 - The boot screen draws text from glyph images, because Plymouth 22 has no fonts in the initramfs. With
   Plymouth's device scale 2 (HiDPI laptops) Plymouth enlarges these images, so the text is slightly soft.
 
 ## License
 
-GPL-2.0-or-later, except the color formula (LGPL-2.1-or-later, Motif) and the files taken from Breeze and
-KDecoration, which keep their SPDX headers. The glyph images of the boot screen are rendered from Noto Sans
-and Noto Sans Mono (SIL Open Font License 1.1).
+GPL-2.0-or-later, except the color formula (LGPL-2.1-or-later, Motif), the CDE icons in `dock/common/cde/`
+(LGPL-2.0-or-later, CDE) and the files taken from Breeze and KDecoration, which keep their SPDX headers
+(some under MIT). The glyph images of the boot screen are rendered from Noto Sans
+and Noto Sans Mono (SIL Open Font License 1.1, `LICENSES/OFL-1.1.txt`).

@@ -100,8 +100,8 @@ void systemApply(const QString &palette, const QString &backdrop, QStringList &n
 // ---------------------------------------------------------------- GTK colors and lock screen
 
 // Adds (on) or removes (off) the exact Motif colors in both colors.css files; writes only on a change.
-// Returns the number of files that have the block.
-int gtkColorsWrite(bool on);
+// Returns the number of files that have the block; write errors go to errors.
+int gtkColorsWrite(bool on, QStringList *errors = nullptr);
 bool gtkColorsEnabled();
 QStringList gtkColorsFiles();
 

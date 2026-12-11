@@ -103,6 +103,7 @@ Item {
             root.askName(root.userName);
         }
         function onLoginSucceeded() { root.message = ""; }
+        function onInformationMessage(msg) { root.message = msg; }
     }
 
     // pattern backdrop like the desktop (twill): one tile texel is round(dpr) device pixels,
@@ -181,6 +182,7 @@ Item {
                         Layout.preferredWidth: 18 * pal.u
                         onAccepted: root.proceed()
                         input.Keys.onEscapePressed: root.startOver()
+                        onAltPressed: e => root.mnemonic(e)
                         KeyNavigation.tab: okButton
                     }
                 }
@@ -214,7 +216,7 @@ Item {
                     Item { Layout.fillWidth: true }
                     MButton { id: againButton; pal: pal; text: T.t("&Neu beginnen", "&Start Over"); enabled: root.stage !== "busy"; onClicked: root.startOver(); Layout.preferredWidth: 7 * pal.u; KeyNavigation.tab: optButton }
                     Item { Layout.fillWidth: true }
-                    MButton { id: optButton; pal: pal; text: T.t("O&ptionen …", "O&ptions …"); onClicked: root.openOptions(); Layout.preferredWidth: 7 * pal.u; KeyNavigation.tab: field.input }
+                    MButton { id: optButton; pal: pal; text: T.t("O&ptionen …", "O&ptions …"); enabled: root.stage !== "busy"; onClicked: root.openOptions(); Layout.preferredWidth: 7 * pal.u; KeyNavigation.tab: field.input }
                     Item { Layout.fillWidth: true }
                 }
             }
@@ -258,7 +260,8 @@ Item {
     }
 
     // Alt+letter triggers the button with this mnemonic (Motif always shows them)
-    Keys.onPressed: e => {
+    Keys.onPressed: e => mnemonic(e)
+    function mnemonic(e) {
         if (!(e.modifiers & Qt.AltModifier) || menu.visible) return;
         const c = e.text.toLowerCase() || String.fromCharCode(e.key).toLowerCase();
         for (const b of [okButton, againButton, optButton]) {

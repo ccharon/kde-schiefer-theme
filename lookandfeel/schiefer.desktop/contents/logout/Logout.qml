@@ -191,7 +191,7 @@ Item {
                     isDefault: sdtype === ShutdownType.ShutdownTypeReboot
                     onClicked: softwareUpdatePending ? root.rebootUpdateRequested() : root.rebootRequested() }
                 MButton { id: bHalt; pal: pal; Layout.fillWidth: true
-                    text: softwareUpdatePending ? T.t("Aktualisieren + &Aus", "Update + Shut &Down") : T.t("&Herunterfahren", "Shut &Down")
+                    text: softwareUpdatePending ? T.t("Aktualisieren + Aus&schalten", "Update + Shut &Down") : T.t("&Herunterfahren", "Shut &Down")
                     visible: maysd && (sdtype === ShutdownType.ShutdownTypeHalt || root.showAllOptions)
                     isDefault: sdtype === ShutdownType.ShutdownTypeHalt
                     onClicked: softwareUpdatePending ? root.haltUpdateRequested() : root.haltRequested() }

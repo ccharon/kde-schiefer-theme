@@ -66,8 +66,18 @@ fun MakeFont(l_name, l_h, l_x, l_w, l_adv) {
 # ------------------------------------------------------------------ geometry
 Window.SetBackgroundTopColor(screen_r, screen_g, screen_b);
 Window.SetBackgroundBottomColor(screen_r, screen_g, screen_b);
-W = Window.GetWidth();
-H = Window.GetHeight();
+# Plymouth centers smaller heads in a canvas of the largest one, and GetX/GetY give the offset of the
+# smallest head; lay out for the smallest head so everything is visible on every head.
+FullW = Window.GetWidth();
+FullH = Window.GetHeight();
+W = FullW;
+H = FullH;
+Hi = 0;
+while (Window.GetWidth(Hi)) {
+    if (Window.GetWidth(Hi) < W) W = Window.GetWidth(Hi);
+    if (Window.GetHeight(Hi) < H) H = Window.GetHeight(Hi);
+    Hi = Hi + 1;
+}
 X0 = Window.GetX();
 Y0 = Window.GetY();
 # UI scale, one of the atlas sizes. The base follows the pixel height (1 below 1550 px, 2 up to 4K).
@@ -135,9 +145,11 @@ fun Text(l_font, l_s, l_x, l_y, l_z, l_max) {
     l_t.n = 0;
     l_t.w = 0;
     l_p = 0;
-    while (l_s.CharAt(l_p) != "" && (l_max == 0 || l_t.n < l_max)) {
+    l_cols = 0;
+    while (l_s.CharAt(l_p) != "" && (l_max == 0 || l_cols < l_max)) {
         l_idx = GlyphAt(l_font, l_s, l_p);
         l_p = l_p + GlyphLen;
+        l_cols = l_cols + 1;
         if (l_idx != Fonts[l_font].map[" "]) {
             l_sp = Sprite(GlyphImage(l_font, l_idx));
             l_sp.SetPosition(l_x + l_t.w, l_y, l_z);
@@ -502,7 +514,7 @@ fun ShowDialog(l_title, l_body, l_more, l_password, l_label, l_error) {
     l_h = l_h + 2 * U + 2 * Edge + 2 * U + l_btnH + 2 * l_ring + 2 * U;
     l_y = Y0 + Math.Int((H - l_h) / 2);
 
-    l_d.dim = Rect(Img.trough, X0, Y0, W, H, 50);
+    l_d.dim = Rect(Img.trough, 0, 0, FullW, FullH, 50);
     l_d.dim.SetOpacity(0.6);
     l_d.win = Bevel(Img.panel, Img.panelTop, Img.panelBottom, l_x, l_y, l_w, l_h, Edge, 60, 0);
     l_d.bar = Bevel(Img.bar, Img.barTop, Img.barBottom, l_x + 2 * Edge, l_y + 2 * Edge, l_w - 4 * Edge, l_titleH, Edge, 63, 0);

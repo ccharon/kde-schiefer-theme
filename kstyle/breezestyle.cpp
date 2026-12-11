@@ -165,11 +165,9 @@ public:
 
             auto c = option.palette.brush((option.state & QStyle::State_Enabled) ? QPalette::Normal : QPalette::Disabled, HighlightColor).color();
 
-            painter->setPen(c);
+            // Schiefer: square selection without outline, as in lists and menus
             c.setAlphaF(c.alphaF() * Metrics::Blend_Value);
-            painter->setBrush(c);
-            auto radius = Metrics::Frame_FrameRadius - (0.5 * PenWidth::Frame);
-            painter->drawRoundedRect(QRectF(option.rect).adjusted(0.5, 0.5, -0.5, -0.5), radius, radius);
+            painter->fillRect(option.rect, c);
         }
 
         // and ask the base class to do everything else for us besides the selected/highlighted part which we just did
@@ -325,7 +323,7 @@ void Style::polish(QWidget *widget)
     // register widget to animations
     _animations->registerWidget(widget);
     _windowManager->registerWidget(widget);
-    _frameShadowFactory->registerWidget(widget, _helper);
+    // Schiefer: the Motif field edge and highlight ring come from PE_Frame, without Breeze frame shadows
     _mdiWindowShadowFactory->registerWidget(widget);
     _shadowHelper->registerWidget(widget);
     _splitterFactory->registerWidget(widget);
@@ -1343,17 +1341,9 @@ bool Style::drawWidgetPrimitive(const QStyleOption *option, QPainter *painter, c
 
         auto color = _toolsAreaManager->palette().brush(mw->isActiveWindow() ? QPalette::Active : QPalette::Inactive, QPalette::Window);
 
-        if (drawBackground) {
-            // Schiefer: the bar area raised like the CDE menu bar (Motif shadow on XmMenuBar)
-            const QColor base = color.color();
-            _helper->renderBevelPanel(painter, rect, base, base, false, _helper->bevelWidth());
-            painter->restore();
-            return true;
-        }
-
-        painter->setPen(_helper->separatorColor(_toolsAreaManager->palette()));
-        painter->drawLine(rect.bottomLeft(), rect.bottomRight());
-
+        // Schiefer: the bar area raised like the CDE menu bar (Motif shadow on XmMenuBar)
+        const QColor base = color.color();
+        _helper->renderBevelPanel(painter, rect, base, base, false, _helper->bevelWidth());
         painter->restore();
     } else if (auto dialog = qobject_cast<const QDialog *>(widget)) {
         if (dialog->isFullScreen()) {
@@ -1382,16 +1372,9 @@ bool Style::drawWidgetPrimitive(const QStyleOption *option, QPainter *painter, c
                 // Add contentsMargins + separator
                 rect.setHeight(rect.height() + widget->devicePixelRatio() + vLayout->contentsMargins().top());
 
-                if (drawBackground) {
-                    // Schiefer: raised like the CDE menu bar
-                    const QColor base = color.color();
-                    _helper->renderBevelPanel(painter, rect, base, base, false, _helper->bevelWidth());
-                    return true;
-                }
-
-                painter->setPen(QPen(_helper->separatorColor(_toolsAreaManager->palette()), widget->devicePixelRatio()));
-                painter->drawLine(rect.bottomLeft(), rect.bottomRight());
-
+                // Schiefer: raised like the CDE menu bar
+                const QColor base = color.color();
+                _helper->renderBevelPanel(painter, rect, base, base, false, _helper->bevelWidth());
                 return true;
             }
         }
@@ -1634,58 +1617,36 @@ void Style::drawItemText(QPainter *painter,
         }
     }
 
+    // Schiefer: disabled text etched as in Motif 2.3 (Label.c): shadow color over a copy in the
+    // light color, one pixel (whole device pixels) down and right. Selected text stays flat.
+    if (!enabled && !text.isEmpty() && textRole != QPalette::HighlightedText) {
+        const QPalette::ColorRole bgRole = textRole == QPalette::ButtonText ? QPalette::Button
+            : textRole == QPalette::Text                                   ? QPalette::Base
+                                                                           : QPalette::Window;
+        const QColor bg = palette.color(bgRole);
+        const qreal dpr = _helper->devicePixelRatio(painter);
+        const qreal u = std::max<qreal>(1, std::round(dpr)) / dpr;
+        const QPalette::ColorRole role = textRole == QPalette::NoRole ? QPalette::WindowText : textRole;
+        auto drawIn = [&](const QColor &color, qreal offset) {
+            QPalette p(palette);
+            p.setColor(palette.currentColorGroup(), role, color);
+            painter->save();
+            painter->translate(offset, offset);
+            ParentStyleClass::drawItemText(painter, rect, flags, p, true, text, role);
+            painter->restore();
+        };
+        drawIn(_helper->bevelLight(bg), u);
+        drawIn(_helper->bevelDark(bg), 0);
+        return;
+    }
+
     // fallback
     return ParentStyleClass::drawItemText(painter, rect, flags, palette, enabled, text, textRole);
 }
 
 bool Style::event(QEvent *e)
 {
-    // Adapted from QMacStyle::event()
-    if (e->type() == QEvent::FocusIn) {
-        QWidget *target = nullptr;
-        auto focusWidget = QApplication::focusWidget();
-        if (auto graphicsView = qobject_cast<QGraphicsView *>(focusWidget)) {
-            QGraphicsItem *focusItem = graphicsView->scene() ? graphicsView->scene()->focusItem() : nullptr;
-            if (focusItem && focusItem->type() == QGraphicsProxyWidget::Type) {
-                auto proxy = static_cast<QGraphicsProxyWidget *>(focusItem);
-                if (proxy->widget()) {
-                    focusWidget = proxy->widget()->focusWidget();
-                }
-            }
-        }
-
-        if (focusWidget) {
-            auto focusEvent = static_cast<QFocusEvent *>(e);
-            auto focusReason = focusEvent->reason();
-            bool hasKeyboardFocusReason = focusReason == Qt::TabFocusReason || focusReason == Qt::BacktabFocusReason || focusReason == Qt::ShortcutFocusReason;
-            if (hasKeyboardFocusReason) {
-                auto focusProxy = focusWidget->focusProxy();
-                while (focusProxy != nullptr) {
-                    focusWidget = focusProxy;
-                    focusProxy = focusWidget->focusProxy();
-                }
-                // by default we want to draw a focus frame only for the following widgets
-                if (focusWidget->inherits("QLineEdit") || focusWidget->inherits("QTextEdit") || focusWidget->inherits("QAbstractSpinBox")
-                    || focusWidget->inherits("QComboBox") || focusWidget->inherits("QPushButton") || focusWidget->inherits("QToolButton")
-                    || focusWidget->inherits("QCheckBox") || focusWidget->inherits("QRadioButton") || focusWidget->inherits("QSlider")
-                    || focusWidget->inherits("QDial") || focusWidget->inherits("QGroupBox")) {
-                    target = focusWidget;
-                }
-            }
-        }
-
-        if (_focusFrame) {
-            // sets to nullptr or a widget
-            _focusFrame->setWidget(target);
-        } else if (target) { // only create if there is a widget
-            _focusFrame = new QFocusFrame(target);
-            _focusFrame->setWidget(target);
-        }
-    } else if (e->type() == QEvent::FocusOut) {
-        if (_focusFrame) {
-            _focusFrame->setWidget(nullptr);
-        }
-    }
+    // Schiefer: widgets draw their own Motif highlight ring, so no QFocusFrame is created
     return ParentStyleClass::event(e);
 }
 
@@ -2092,9 +2053,10 @@ void Style::loadGlobalAnimationSettings()
 
     const int animationsDuration = cg.readEntry("AnimationDurationFactor", StyleConfigData::animationsDuration() / 100.0f) * 100;
     if (animationsDuration > 0) {
+        // Schiefer: [Style] AnimationsEnabled in schieferrc decides (default off); reloading it undoes
+        // an earlier speed of 0, which disables them
+        StyleConfigData::self()->load();
         StyleConfigData::setAnimationsDuration(animationsDuration);
-        // Schiefer: the global animation speed does not enable animations; [Style] AnimationsEnabled
-        // in schieferrc decides (default off). A speed of 0 still disables them.
     } else {
         StyleConfigData::setAnimationsEnabled(false);
     }
@@ -2820,108 +2782,95 @@ QRect Style::genericLayoutItemRect(const QStyleOption *option, const QWidget *) 
 QRect Style::groupBoxSubControlRect(const QStyleOptionComplex *option, SubControl subControl, const QWidget *widget) const
 {
     QRect rect = option->rect;
+    const auto groupBoxOption = qstyleoption_cast<const QStyleOptionGroupBox *>(option);
+    if (!groupBoxOption) {
+        return ParentStyleClass::subControlRect(CC_GroupBox, option, subControl, widget);
+    }
+
+    const bool flat(groupBoxOption->features & QStyleOptionFrame::Flat);
+    const bool emptyText(groupBoxOption->text.isEmpty());
+    const bool checkable(groupBoxOption->subControls & QStyle::SC_GroupBoxCheckBox);
+
+    QFont font = widget ? widget->font() : qApp->font("QGroupBox");
+    if (flat && !checkable && font.isCopyOf(qApp->font("QGroupBox"))) {
+        font.setPointSize(font.pointSize() + 1);
+        font.setBold(true);
+    }
+    const QFontMetrics fontMetrics(font);
+
+    int titleHeight(0);
+    int titleWidth(0);
+    if (!emptyText) {
+        titleHeight = fontMetrics.height();
+        titleWidth += fontMetrics.size(_mnemonics->textFlags(), groupBoxOption->text).width();
+    }
+    if (checkable) {
+        titleHeight = qMax(titleHeight, int(Metrics::CheckBox_Size));
+        titleWidth += Metrics::CheckBox_Size;
+        if (!emptyText) {
+            titleWidth += Metrics::CheckBox_ItemSpacing;
+        }
+    }
+
+    // Schiefer: like XmFrame, the title sits on the top edge of the frame and the edge runs
+    // through its middle; flat group boxes have no frame and keep the title above the contents
+    const bool titleOnEdge = !flat && titleHeight > 0;
+
     switch (subControl) {
     case SC_GroupBoxFrame:
+        if (titleOnEdge) {
+            rect.setTop(rect.top() + titleHeight / 2);
+        }
         return rect;
 
-    case SC_GroupBoxContents: {
-        // cast option and check
-        const auto groupBoxOption = qstyleoption_cast<const QStyleOptionGroupBox *>(option);
-        if (!groupBoxOption) {
-            break;
+    case SC_GroupBoxContents:
+        if (titleOnEdge) {
+            rect = insideMargin(rect, Metrics::Frame_FrameWidth);
+            rect.setTop(option->rect.top() + titleHeight + Metrics::GroupBox_TitleMarginWidth);
+            return rect;
         }
-
-        // take out frame width
         rect = insideMargin(rect, Metrics::Frame_FrameWidth);
-
-        // get state
-        const bool checkable(groupBoxOption->subControls & QStyle::SC_GroupBoxCheckBox);
-        const bool emptyText(groupBoxOption->text.isEmpty());
-
-        // calculate title height
-        int titleHeight(0);
-        if (!emptyText) {
-            titleHeight = groupBoxOption->fontMetrics.height();
-        }
-        if (checkable) {
-            titleHeight = qMax(titleHeight, int(Metrics::CheckBox_Size));
-        }
-
-        // add margin
         if (titleHeight > 0) {
-            titleHeight += 2 * Metrics::GroupBox_TitleMarginWidth;
+            rect.adjust(0, titleHeight + 2 * Metrics::GroupBox_TitleMarginWidth, 0, 0);
         }
-
-        rect.adjust(0, titleHeight, 0, 0);
         return rect;
-    }
 
     case SC_GroupBoxCheckBox:
     case SC_GroupBoxLabel: {
-        // cast option and check
-        const auto groupBoxOption = qstyleoption_cast<const QStyleOptionGroupBox *>(option);
-        if (!groupBoxOption) {
-            break;
-        }
-
-        // take out frame width
-        rect = insideMargin(rect, Metrics::Frame_FrameWidth);
-
-        const bool emptyText(groupBoxOption->text.isEmpty());
-        const bool checkable(groupBoxOption->subControls & QStyle::SC_GroupBoxCheckBox);
-
-        QFont font = widget ? widget->font() : qApp->font("QGroupBox");
-        if (groupBoxOption->features == QStyleOptionFrame::Flat && !(groupBoxOption->subControls & SC_GroupBoxCheckBox)
-            && font.isCopyOf(qApp->font("QGroupBox"))) {
-            font.setPointSize(font.pointSize() + 1);
-            font.setBold(true);
-        }
-        const QFontMetrics fontMetrics(font);
-
-        // calculate title height
-        int titleHeight(0);
-        int titleWidth(0);
-        if (!emptyText) {
-            titleHeight = qMax(titleHeight, fontMetrics.height());
-            titleWidth += fontMetrics.size(_mnemonics->textFlags(), groupBoxOption->text).width();
-        }
-
-        if (checkable) {
-            titleHeight = qMax(titleHeight, int(Metrics::CheckBox_Size));
-            titleWidth += Metrics::CheckBox_Size;
-            if (!emptyText) {
-                titleWidth += Metrics::CheckBox_ItemSpacing;
+        QRect titleRect;
+        if (titleOnEdge) {
+            // Motif childHorizontalSpacing: the title starts a little inside the frame corner
+            const QRect inner = rect.adjusted(Metrics::Frame_FrameWidth + 2 * Metrics::GroupBox_TitleMarginWidth,
+                                              0,
+                                              -(Metrics::Frame_FrameWidth + 2 * Metrics::GroupBox_TitleMarginWidth),
+                                              0);
+            int left = inner.left();
+            if (groupBoxOption->textAlignment & Qt::AlignHCenter) {
+                left = inner.left() + (inner.width() - titleWidth) / 2;
+            } else if (groupBoxOption->textAlignment & Qt::AlignRight) {
+                left = inner.right() + 1 - titleWidth;
             }
+            titleRect = QRect(left, rect.top(), titleWidth, titleHeight);
+        } else {
+            rect = insideMargin(rect, Metrics::Frame_FrameWidth);
+            titleRect = rect;
+            titleRect.setHeight(titleHeight);
+            titleRect.translate(0, Metrics::GroupBox_TitleMarginWidth);
+            titleRect = centerRect(titleRect, titleWidth, titleHeight);
         }
-
-        // adjust height
-        auto titleRect(rect);
-        titleRect.setHeight(titleHeight);
-        titleRect.translate(0, Metrics::GroupBox_TitleMarginWidth);
-
-        // center
-        titleRect = centerRect(titleRect, titleWidth, titleHeight);
 
         if (subControl == SC_GroupBoxCheckBox) {
-            // vertical centering
             titleRect = centerRect(titleRect, titleWidth, Metrics::CheckBox_Size);
-
-            // horizontal positioning
             const QRect subRect(titleRect.topLeft(), QSize(Metrics::CheckBox_Size, titleRect.height()));
-            return visualRect(option->direction, titleRect, subRect);
-
-        } else {
-            // vertical centering
-            QFontMetrics fontMetrics = option->fontMetrics;
-            titleRect = centerRect(titleRect, titleWidth, fontMetrics.height());
-
-            // horizontal positioning
-            auto subRect(titleRect);
-            if (checkable) {
-                subRect.adjust(Metrics::CheckBox_Size + Metrics::CheckBox_ItemSpacing, 0, 0, 0);
-            }
-            return visualRect(option->direction, titleRect, subRect);
+            return visualRect(option->direction, option->rect, subRect);
         }
+
+        titleRect = centerRect(titleRect, titleWidth, option->fontMetrics.height());
+        auto subRect(titleRect);
+        if (checkable) {
+            subRect.adjust(Metrics::CheckBox_Size + Metrics::CheckBox_ItemSpacing, 0, 0, 0);
+        }
+        return visualRect(option->direction, option->rect, subRect);
     }
 
     default:
@@ -3021,6 +2970,12 @@ QRect Style::comboBoxSubControlRect(const QStyleOptionComplex *option, SubContro
         // remove margins
         if (!flat && rect.height() >= option->fontMetrics.height() + 2 * frameWidth) {
             labelRect.adjust(frameWidth, frameWidth, 0, -frameWidth);
+        }
+
+        // Schiefer: the line edit ends inside the sunken field drawn left of the arrow column
+        if (editable && !flat) {
+            const int arrowLeft = insideMargin(rect, Metrics::Frame_FrameWidth).right() - Metrics::MenuButton_IndicatorWidth + 1;
+            labelRect.setRight(qMin(labelRect.right(), arrowLeft - 1 - frameWidth));
         }
 
         return visualRect(option, labelRect);
@@ -3975,12 +3930,6 @@ bool Style::drawFramePrimitive(const QStyleOption *option, QPainter *painter, co
         _helper->renderSidePanelFrame(painter, rect, outline, side);
 
     } else {
-        if (_frameShadowFactory->isRegistered(widget)) {
-            // update frame shadow factory
-            _frameShadowFactory->updateShadowsGeometry(widget, rect);
-            _frameShadowFactory->updateState(widget, hasFocus, mouseOver, opacity, mode);
-        }
-
         // Schiefer: sunken field
         Q_UNUSED(opacity)
         Q_UNUSED(mode)
@@ -4221,21 +4170,8 @@ bool Style::drawFrameGroupBoxPrimitive(const QStyleOption *option, QPainter *pai
         return true;
     }
 
-    // normal frame
-    const auto &palette(option->palette);
-    const auto background(_helper->frameBackgroundColor(palette));
-    const auto outline(_helper->frameOutlineColor(palette));
-
-    /*
-     * need to reset painter's clip region in order to paint behind textbox label
-     * (was taken out in QCommonStyle)
-     */
-
-    painter->setClipRegion(option->rect);
-    // Schiefer: etched group box frame without its own fill
-    Q_UNUSED(background)
-    Q_UNUSED(outline)
-    _helper->renderEtchedFrame(painter, option->rect, palette.color(QPalette::Window));
+    // Schiefer: etched frame without fill; the caller's clip region leaves the title gap
+    _helper->renderEtchedFrame(painter, option->rect, option->palette.color(QPalette::Window));
 
     return true;
 }
@@ -6360,6 +6296,7 @@ bool Style::drawProgressBarLabelControl(const QStyleOption *option, QPainter *pa
 //___________________________________________________________________________________
 bool Style::drawScrollBarSliderControl(const QStyleOption *option, QPainter *painter, const QWidget *widget) const
 {
+    Q_UNUSED(widget)
     // cast option and check
     const auto sliderOption(qstyleoption_cast<const QStyleOptionSlider *>(option));
     if (!sliderOption) {
@@ -6381,68 +6318,12 @@ bool Style::drawScrollBarSliderControl(const QStyleOption *option, QPainter *pai
         _helper->renderScrollBarHandle(painter, r, palette.color(QPalette::Button), palette.color(QPalette::Window));
         return true;
     }
-
-    // need to make it center due to the thin line separator
-    QRect rect = option->rect;
-
-    if (option->state & State_Horizontal) {
-        rect.setTop(PenWidth::Frame);
-    } else if (option->direction == Qt::RightToLeft) {
-        rect.setRight(rect.right() - qRound(PenWidth::Frame));
-    } else {
-        rect.setLeft(PenWidth::Frame);
-    }
-
-    // try to understand if anywhere the widget is under mouse, not just the handle, use _animations in case of QWidget, option->styleObject in case of QML
-    bool widgetMouseOver((option->state & State_MouseOver));
-    if (widget) {
-        widgetMouseOver = _animations->scrollBarEngine().isHovered(widget, QStyle::SC_ScrollBarGroove);
-    } else if (option->styleObject) {
-        widgetMouseOver = option->styleObject->property("hover").toBool();
-    }
-
-    qreal grooveAnimationOpacity(_animations->scrollBarEngine().opacity(widget, QStyle::SC_ScrollBarGroove));
-    if (grooveAnimationOpacity == AnimationData::OpacityInvalid) {
-        grooveAnimationOpacity = (widgetMouseOver ? 1 : 0);
-    }
-
-    // define handle rect
-    QRect handleRect;
-    const State &state(option->state);
-    const bool horizontal(state & State_Horizontal);
-    if (horizontal) {
-        handleRect = centerRect(rect, rect.width(), Metrics::ScrollBar_SliderWidth);
-    } else {
-        handleRect = centerRect(rect, Metrics::ScrollBar_SliderWidth, rect.height());
-    }
-
-    const bool enabled(state & State_Enabled);
-    const bool mouseOver(enabled && (state & State_MouseOver));
-
-    // check focus from relevant parent
-    const QWidget *parent(scrollBarParent(widget));
-    const bool hasFocus(enabled && ((widget && widget->hasFocus()) || (parent && parent->hasFocus())));
-
-    // enable animation state
-    const bool handleActive(sliderOption->activeSubControls & SC_ScrollBarSlider);
-    _animations->scrollBarEngine().updateState(widget, AnimationFocus, hasFocus);
-
-    _animations->scrollBarEngine().updateState(widget, AnimationHover, mouseOver && handleActive);
-
-    const auto mode(_animations->scrollBarEngine().animationMode(widget, SC_ScrollBarSlider));
-    const qreal opacity(_animations->scrollBarEngine().opacity(widget, SC_ScrollBarSlider));
-    auto color = _helper->scrollBarHandleColor(palette, mouseOver, hasFocus, opacity, mode);
-    if (StyleConfigData::animationsEnabled()) {
-        color.setAlphaF(color.alphaF() * (0.7 + Metrics::Blend_Value * grooveAnimationOpacity));
-    }
-
-    _helper->renderScrollBarHandle(painter, handleRect, color, palette.color(QPalette::Window));
-    return true;
 }
 
 //___________________________________________________________________________________
 bool Style::drawScrollBarAddLineControl(const QStyleOption *option, QPainter *painter, const QWidget *widget) const
 {
+    Q_UNUSED(widget)
     // do nothing if no buttons are defined
     if (_addLineButtons == NoButton) {
         return true;
@@ -6461,80 +6342,35 @@ bool Style::drawScrollBarAddLineControl(const QStyleOption *option, QPainter *pa
     // adjust rect, based on number of buttons to be drawn
     auto rect(scrollBarInternalSubControlRect(sliderOption, SC_ScrollBarAddLine));
 
-    // Schiefer: Motif arrow button (raised, sunken when pressed)
+    // Schiefer: Motif arrow buttons. CDE: the arrow is a bevelled triangle lying in the trough, no
+    // button around it; armed it sinks in and takes the select color
+    const int bw = _helper->bevelWidth();
+    const QColor button = option->palette.color(QPalette::Button);
+    auto motifArrow = [&](const QRect &area, SubControl control, ArrowOrientation orientation) {
+        const bool pressed = (state & State_Sunken) && (sliderOption->activeSubControls & control);
+        _helper->renderMotifArrow(painter, area.adjusted(bw, bw, -bw, -bw), pressed ? _helper->bevelSelect(button) : button, button, orientation, pressed);
+    };
+    const ArrowOrientation back = horizontal ? (reverseLayout ? ArrowRight : ArrowLeft) : ArrowUp;
+    const ArrowOrientation forward = horizontal ? (reverseLayout ? ArrowLeft : ArrowRight) : ArrowDown;
     if (_addLineButtons == SingleButton) {
-        // CDE: the arrow is a bevelled triangle lying in the trough, no button around it;
-        // armed it sinks in and takes the select color
-        const int bw = _helper->bevelWidth();
-        const QRect r = rect.adjusted(bw, bw, -bw, -bw);
-        const bool pressed = (state & State_Sunken) && (sliderOption->activeSubControls & SC_ScrollBarAddLine);
-        const QColor button = option->palette.color(QPalette::Button);
-        const ArrowOrientation orientation = horizontal ? (reverseLayout ? ArrowLeft : ArrowRight) : ArrowDown;
-        _helper->renderMotifArrow(painter, r, pressed ? _helper->bevelSelect(button) : button, button, orientation, pressed);
+        motifArrow(rect, SC_ScrollBarAddLine, forward);
         return true;
     }
 
-    // need to make it center due to the thin line separator
-    if (option->state & State_Horizontal) {
-        rect.setTop(PenWidth::Frame);
-    } else if (option->direction == Qt::RightToLeft) {
-        rect.setRight(rect.right() - qRound(PenWidth::Frame));
-    } else {
-        rect.setLeft(PenWidth::Frame);
-    }
-
-    QColor color;
-    QStyleOptionSlider copy(*sliderOption);
-    if (_addLineButtons == DoubleButton) {
-        if (horizontal) {
-            // Draw the arrows
-            const QSize halfSize(rect.width() / 2, rect.height());
-            const QRect leftSubButton(rect.topLeft(), halfSize);
-            const QRect rightSubButton(leftSubButton.topRight() + QPoint(1, 0), halfSize);
-
-            copy.rect = leftSubButton;
-            color = scrollBarArrowColor(&copy, reverseLayout ? SC_ScrollBarAddLine : SC_ScrollBarSubLine, widget);
-            _helper->renderArrow(painter, leftSubButton, color, ArrowLeft);
-
-            copy.rect = rightSubButton;
-            color = scrollBarArrowColor(&copy, reverseLayout ? SC_ScrollBarSubLine : SC_ScrollBarAddLine, widget);
-            _helper->renderArrow(painter, rightSubButton, color, ArrowRight);
-
-        } else {
-            const QSize halfSize(rect.width(), rect.height() / 2);
-            const QRect topSubButton(rect.topLeft(), halfSize);
-            const QRect botSubButton(topSubButton.bottomLeft() + QPoint(0, 1), halfSize);
-
-            copy.rect = topSubButton;
-            color = scrollBarArrowColor(&copy, SC_ScrollBarSubLine, widget);
-            _helper->renderArrow(painter, topSubButton, color, ArrowUp);
-
-            copy.rect = botSubButton;
-            color = scrollBarArrowColor(&copy, SC_ScrollBarAddLine, widget);
-            _helper->renderArrow(painter, botSubButton, color, ArrowDown);
-        }
-
-    } else if (_addLineButtons == SingleButton) {
-        copy.rect = rect;
-        color = scrollBarArrowColor(&copy, SC_ScrollBarAddLine, widget);
-        if (horizontal) {
-            if (reverseLayout) {
-                _helper->renderArrow(painter, rect, color, ArrowLeft);
-            } else {
-                _helper->renderArrow(painter, rect.translated(1, 0), color, ArrowRight);
-            }
-
-        } else {
-            _helper->renderArrow(painter, rect.translated(0, 1), color, ArrowDown);
-        }
-    }
-
+    // double buttons: back and forward arrow side by side, in reading direction
+    const QSize half = horizontal ? QSize(rect.width() / 2, rect.height()) : QSize(rect.width(), rect.height() / 2);
+    const QRect first(rect.topLeft(), half);
+    const QRect second(horizontal ? first.topRight() + QPoint(1, 0) : first.bottomLeft() + QPoint(0, 1), half);
+    const bool rtl = horizontal && reverseLayout;
+    motifArrow(rtl ? second : first, SC_ScrollBarSubLine, back);
+    motifArrow(rtl ? first : second, SC_ScrollBarAddLine, forward);
     return true;
 }
 
 //___________________________________________________________________________________
 bool Style::drawScrollBarSubLineControl(const QStyleOption *option, QPainter *painter, const QWidget *widget) const
 {
+    Q_UNUSED(widget)
     // do nothing if no buttons are set
     if (_subLineButtons == NoButton) {
         return true;
@@ -6553,74 +6389,28 @@ bool Style::drawScrollBarSubLineControl(const QStyleOption *option, QPainter *pa
     // adjust rect, based on number of buttons to be drawn
     auto rect(scrollBarInternalSubControlRect(sliderOption, SC_ScrollBarSubLine));
 
-    // Schiefer: Motif arrow button (raised, sunken when pressed)
+    // Schiefer: Motif arrow buttons. CDE: the arrow is a bevelled triangle lying in the trough, no
+    // button around it; armed it sinks in and takes the select color
+    const int bw = _helper->bevelWidth();
+    const QColor button = option->palette.color(QPalette::Button);
+    auto motifArrow = [&](const QRect &area, SubControl control, ArrowOrientation orientation) {
+        const bool pressed = (state & State_Sunken) && (sliderOption->activeSubControls & control);
+        _helper->renderMotifArrow(painter, area.adjusted(bw, bw, -bw, -bw), pressed ? _helper->bevelSelect(button) : button, button, orientation, pressed);
+    };
+    const ArrowOrientation back = horizontal ? (reverseLayout ? ArrowRight : ArrowLeft) : ArrowUp;
+    const ArrowOrientation forward = horizontal ? (reverseLayout ? ArrowLeft : ArrowRight) : ArrowDown;
     if (_subLineButtons == SingleButton) {
-        // CDE: the arrow is a bevelled triangle lying in the trough, no button around it;
-        // armed it sinks in and takes the select color
-        const int bw = _helper->bevelWidth();
-        const QRect r = rect.adjusted(bw, bw, -bw, -bw);
-        const bool pressed = (state & State_Sunken) && (sliderOption->activeSubControls & SC_ScrollBarSubLine);
-        const QColor button = option->palette.color(QPalette::Button);
-        const ArrowOrientation orientation = horizontal ? (reverseLayout ? ArrowRight : ArrowLeft) : ArrowUp;
-        _helper->renderMotifArrow(painter, r, pressed ? _helper->bevelSelect(button) : button, button, orientation, pressed);
+        motifArrow(rect, SC_ScrollBarSubLine, back);
         return true;
     }
 
-    // need to make it center due to the thin line separator
-    if (option->state & State_Horizontal) {
-        rect.setTop(PenWidth::Frame);
-    } else if (option->direction == Qt::RightToLeft) {
-        rect.setRight(rect.right() - qRound(PenWidth::Frame));
-    } else {
-        rect.setLeft(PenWidth::Frame);
-    }
-
-    QColor color;
-    QStyleOptionSlider copy(*sliderOption);
-    if (_subLineButtons == DoubleButton) {
-        if (horizontal) {
-            // Draw the arrows
-            const QSize halfSize(rect.width() / 2, rect.height());
-            const QRect leftSubButton(rect.topLeft(), halfSize);
-            const QRect rightSubButton(leftSubButton.topRight() + QPoint(1, 0), halfSize);
-
-            copy.rect = leftSubButton;
-            color = scrollBarArrowColor(&copy, reverseLayout ? SC_ScrollBarAddLine : SC_ScrollBarSubLine, widget);
-            _helper->renderArrow(painter, leftSubButton, color, ArrowLeft);
-
-            copy.rect = rightSubButton;
-            color = scrollBarArrowColor(&copy, reverseLayout ? SC_ScrollBarSubLine : SC_ScrollBarAddLine, widget);
-            _helper->renderArrow(painter, rightSubButton, color, ArrowRight);
-
-        } else {
-            const QSize halfSize(rect.width(), rect.height() / 2);
-            const QRect topSubButton(rect.topLeft(), halfSize);
-            const QRect botSubButton(topSubButton.bottomLeft() + QPoint(0, 1), halfSize);
-
-            copy.rect = topSubButton;
-            color = scrollBarArrowColor(&copy, SC_ScrollBarSubLine, widget);
-            _helper->renderArrow(painter, topSubButton, color, ArrowUp);
-
-            copy.rect = botSubButton;
-            color = scrollBarArrowColor(&copy, SC_ScrollBarAddLine, widget);
-            _helper->renderArrow(painter, botSubButton, color, ArrowDown);
-        }
-
-    } else if (_subLineButtons == SingleButton) {
-        copy.rect = rect;
-        color = scrollBarArrowColor(&copy, SC_ScrollBarSubLine, widget);
-        if (horizontal) {
-            if (reverseLayout) {
-                _helper->renderArrow(painter, rect.translated(1, 0), color, ArrowRight);
-            } else {
-                _helper->renderArrow(painter, rect, color, ArrowLeft);
-            }
-
-        } else {
-            _helper->renderArrow(painter, rect, color, ArrowUp);
-        }
-    }
-
+    // double buttons: back and forward arrow side by side, in reading direction
+    const QSize half = horizontal ? QSize(rect.width() / 2, rect.height()) : QSize(rect.width(), rect.height() / 2);
+    const QRect first(rect.topLeft(), half);
+    const QRect second(horizontal ? first.topRight() + QPoint(1, 0) : first.bottomLeft() + QPoint(0, 1), half);
+    const bool rtl = horizontal && reverseLayout;
+    motifArrow(rtl ? second : first, SC_ScrollBarSubLine, back);
+    motifArrow(rtl ? first : second, SC_ScrollBarAddLine, forward);
     return true;
 }
 
@@ -6823,8 +6613,7 @@ bool Style::drawFocusFrame(const QStyleOption *option, QPainter *painter, const 
         }
         innerRect = subControlRect(CC_GroupBox, &opt, SC_GroupBoxCheckBox, groupBox);
         innerRect.adjust(2, 2, -2, -2);
-        innerRect.translate(hmargin, vmargin);
-        innerRect = visualRect(option, innerRect);
+        innerRect.translate(hmargin, vmargin); // subControlRect is already visual (RTL)
         focusFramePath.addRoundedRect(innerRect, innerRadius, innerRadius);
         outerRect = innerRect.adjusted(-hmargin, -vmargin, hmargin, vmargin);
         focusFramePath.addRoundedRect(outerRect, outerRadius, outerRadius);
@@ -6862,101 +6651,16 @@ bool Style::drawRubberBandControl(const QStyleOption *option, QPainter *painter,
 //___________________________________________________________________________________
 bool Style::drawHeaderSectionControl(const QStyleOption *option, QPainter *painter, const QWidget *widget) const
 {
-    const auto &rect(option->rect);
-    const auto &palette(option->palette);
-    const auto &state(option->state);
-    const bool enabled(state & State_Enabled);
-    const bool mouseOver(enabled && (state & State_MouseOver));
-    const bool sunken(enabled && (state & (State_On | State_Sunken)));
-
-    const auto headerOption(qstyleoption_cast<const QStyleOptionHeader *>(option));
-    if (!headerOption) {
+    Q_UNUSED(widget)
+    if (!qstyleoption_cast<const QStyleOptionHeader *>(option)) {
         return true;
     }
-
-    const bool horizontal(headerOption->orientation == Qt::Horizontal);
-    const bool isCorner(widget && widget->inherits("QTableCornerButton"));
-    const bool reverseLayout(option->direction == Qt::RightToLeft);
-
-    // update animation state
-    _animations->headerViewEngine().updateState(widget, rect.topLeft(), mouseOver);
-    const bool animated(enabled && _animations->headerViewEngine().isAnimated(widget, rect.topLeft()));
-    const qreal opacity(_animations->headerViewEngine().opacity(widget, rect.topLeft()));
-
-    // fill
-    const auto &normal = palette.color(QPalette::Button);
-    const auto focus(KColorUtils::mix(normal, _helper->focusColor(palette), 0.2));
-    const auto hover(KColorUtils::mix(normal, _helper->hoverColor(palette), 0.2));
-
-    QColor color;
-    if (sunken) {
-        color = focus;
-    } else if (animated) {
-        color = KColorUtils::mix(normal, hover, opacity);
-    } else if (mouseOver) {
-        color = hover;
-    } else {
-        color = normal;
-    }
+    const State &state(option->state);
+    const bool sunken((state & State_Enabled) && (state & (State_On | State_Sunken)));
 
     // Schiefer: each column as a raised button, sunken when pressed
-    Q_UNUSED(color)
-    Q_UNUSED(isCorner)
-    Q_UNUSED(horizontal)
-    Q_UNUSED(reverseLayout)
-    _helper->renderBevelPanel(painter, rect, normal, normal, sunken, 1);
-    return true;
-
-    painter->setRenderHint(QPainter::Antialiasing, false);
-    painter->setBrush(color);
-    painter->setPen(Qt::NoPen);
-    painter->drawRect(rect);
-
-    // outline
-    painter->setBrush(Qt::NoBrush);
-    painter->setPen(_helper->alphaColor(palette.color(QPalette::WindowText), _helper->frameIntensityBias()));
-
-    if (isCorner) {
-        if (reverseLayout) {
-            painter->drawPoint(rect.bottomLeft());
-        } else {
-            painter->drawPoint(rect.bottomRight());
-        }
-
-    } else if (horizontal) {
-        painter->drawLine(rect.bottomLeft(), rect.bottomRight());
-
-    } else {
-        if (reverseLayout) {
-            painter->drawLine(rect.topLeft(), rect.bottomLeft());
-        } else {
-            painter->drawLine(rect.topRight(), rect.bottomRight());
-        }
-    }
-
-    // separators
-    painter->setPen(_helper->alphaColor(palette.color(QPalette::WindowText), _helper->frameIntensityBias()));
-
-    // If the separator is next to a "HeaderEmptyArea", skip it and let that draw
-    // the separator instead. This means that those separators are only visible when necessary.
-
-    if (horizontal) {
-        if (headerOption->position != QStyleOptionHeader::OnlyOneSection) {
-            if (reverseLayout && headerOption->position != QStyleOptionHeader::Beginning) {
-                painter->drawLine(rect.topLeft(), rect.bottomLeft() - QPoint(0, 1));
-            } else if (!reverseLayout && headerOption->position != QStyleOptionHeader::End) {
-                painter->drawLine(rect.topRight(), rect.bottomRight() - QPoint(0, 1));
-            }
-        }
-
-    } else if (headerOption->position != QStyleOptionHeader::End) {
-        if (reverseLayout) {
-            painter->drawLine(rect.bottomLeft() + QPoint(1, 0), rect.bottomRight());
-        } else {
-            painter->drawLine(rect.bottomLeft(), rect.bottomRight() - QPoint(1, 0));
-        }
-    }
-
+    const QColor normal = option->palette.color(QPalette::Button);
+    _helper->renderBevelPanel(painter, option->rect, normal, normal, sunken, 1);
     return true;
 }
 
@@ -7668,7 +7372,9 @@ bool Style::drawGroupBoxComplexControl(const QStyleOptionComplex *option, QPaint
 
     // Text for label
     QFont font = widget ? widget->font() : qApp->font("QGroupBox");
-    if (groupBoxOption->features == QStyleOptionFrame::Flat && !(groupBoxOption->subControls & SC_GroupBoxCheckBox)) {
+    // same condition as groupBoxSubControlRect, so the title fits its rect
+    if (groupBoxOption->features == QStyleOptionFrame::Flat && !(groupBoxOption->subControls & SC_GroupBoxCheckBox)
+        && font.isCopyOf(qApp->font("QGroupBox"))) {
         font.setPointSize(font.pointSize() + 1);
         font.setBold(true);
     }
@@ -7687,16 +7393,17 @@ bool Style::drawGroupBoxComplexControl(const QStyleOptionComplex *option, QPaint
         frame.rect = subControlRect(CC_GroupBox, option, SC_GroupBoxFrame, widget);
         SchieferPrivate::PainterStateSaver pss(painter);
         QRegion region(groupBoxOption->rect);
-        if (!groupBoxOption->text.isEmpty()) {
-            bool ltr = groupBoxOption->direction == Qt::LeftToRight;
+        const bool hasText = !groupBoxOption->text.isEmpty();
+        const bool checkable = groupBoxOption->subControls & QStyle::SC_GroupBoxCheckBox;
+        if (hasText || checkable) {
             QRect finalRect;
-            if (groupBoxOption->subControls & QStyle::SC_GroupBoxCheckBox) {
-                finalRect = checkBoxRect.united(textRect);
-                finalRect.adjust(ltr ? -Metrics::GroupBox_TitleMarginWidth : 0, 0, ltr ? 0 : Metrics::GroupBox_TitleMarginWidth, 0);
+            if (checkable) {
+                finalRect = hasText ? checkBoxRect.united(textRect) : checkBoxRect;
             } else {
                 finalRect = textRect;
             }
-            region -= finalRect;
+            // Schiefer: gap in the frame edge around the title
+            region -= finalRect.adjusted(-Metrics::GroupBox_TitleMarginWidth, 0, Metrics::GroupBox_TitleMarginWidth, 0);
         }
         painter->setClipRegion(region);
         drawPrimitive(PE_FrameGroupBox, &frame, painter, widget);
@@ -7775,7 +7482,7 @@ bool Style::drawGroupBoxComplexControl(const QStyleOptionComplex *option, QPaint
     }
 
     // render focus
-    _helper->renderFocusLine(painter, textRect, focusColor, widget ? widget->rect() : option->rect); // Schiefer: im Widget bleiben
+    _helper->renderFocusLine(painter, textRect, focusColor, widget ? widget->rect() : option->rect); // Schiefer: stay inside the widget
 
     return true;
 }
@@ -7949,47 +7656,6 @@ bool Style::drawComboBoxComplexControl(const QStyleOptionComplex *option, QPaint
             empty = comboBox && !comboBox->count();
         }
 
-        // arrow color
-        QColor arrowColor;
-        if (editable) {
-            if (empty || !enabled) {
-                arrowColor = option->palette.color(QPalette::Disabled, QPalette::Text);
-            } else {
-                // check animation state
-                const bool subControlHover(enabled && hovered && option->activeSubControls & SC_ComboBoxArrow);
-                _animations->comboBoxEngine().updateState(widget, AnimationHover, subControlHover);
-
-                const bool animated(enabled && _animations->comboBoxEngine().isAnimated(widget, AnimationHover));
-                const qreal opacity(_animations->comboBoxEngine().opacity(widget, AnimationHover));
-
-                // color
-                const auto normal(_helper->arrowColor(option->palette, QPalette::WindowText));
-                const auto hover(_helper->hoverColor(option->palette));
-
-                if (animated) {
-                    arrowColor = KColorUtils::mix(normal, hover, opacity);
-                } else if (subControlHover) {
-                    arrowColor = hover;
-                } else {
-                    arrowColor = normal;
-                }
-            }
-        } else if (flat) {
-            if (empty || !enabled) {
-                arrowColor = _helper->arrowColor(option->palette, QPalette::Disabled, QPalette::WindowText);
-            } else if (activeFocus && !hovered && down) {
-                arrowColor = option->palette.color(QPalette::WindowText);
-            } else {
-                arrowColor = _helper->arrowColor(option->palette, QPalette::WindowText);
-            }
-        } else if (empty || !enabled) {
-            arrowColor = _helper->arrowColor(option->palette, QPalette::Disabled, QPalette::ButtonText);
-        } else if (activeFocus && !hovered) {
-            arrowColor = option->palette.color(QPalette::WindowText);
-        } else {
-            arrowColor = _helper->arrowColor(option->palette, QPalette::ButtonText);
-        }
-
         // arrow rect
         auto arrowRect(subControlRect(CC_ComboBox, option, SC_ComboBoxArrow, widget));
 
@@ -7997,7 +7663,28 @@ bool Style::drawComboBoxComplexControl(const QStyleOptionComplex *option, QPaint
         if (!editable && !flat) {
             _helper->renderOptionMenuIndicator(painter, arrowRect, option->palette.color(QPalette::Button), enabled && !empty);
         } else {
-            _helper->renderArrow(painter, arrowRect, arrowColor, ArrowDown);
+            // Schiefer: DtComboBox uses a Motif arrow button, a bevelled triangle; it lies outside
+            // the text field on the window color, the field ends with its light edge
+            const QColor button = option->palette.color(QPalette::Button);
+            if (editable && !flat) {
+                // the column belongs to the parent's surface, also when the combo is disabled
+                const QColor window = option->palette.color(QPalette::Active, QPalette::Window);
+                const QRect &full = option->rect;
+                const bool rtl = option->direction == Qt::RightToLeft;
+                const QRect column = rtl ? QRect(QPoint(full.left(), full.top()), QPoint(arrowRect.right(), full.bottom()))
+                                         : QRect(QPoint(arrowRect.left(), full.top()), QPoint(full.right(), full.bottom()));
+                const QRect field = rtl ? QRect(QPoint(column.right() + 1, full.top()), full.bottomRight())
+                                        : QRect(full.topLeft(), QPoint(column.left() - 1, full.bottom()));
+                painter->fillRect(column, window);
+                _helper->renderSunkenField(painter, field, option->palette, enabled && activeFocus, false);
+            }
+            const QRect r = centerRect(arrowRect, Metrics::ComboBox_MotifArrowSize, Metrics::ComboBox_MotifArrowSize);
+            painter->save();
+            if (empty || !enabled) {
+                painter->setOpacity(0.4); // Schiefer: insensitive arrow fades into the window color
+            }
+            _helper->renderMotifArrow(painter, r, down ? _helper->bevelSelect(button) : button, button, ArrowDown, down);
+            painter->restore();
         }
     }
     return true;
@@ -8114,13 +7801,9 @@ bool Style::drawSliderComplexControl(const QStyleOptionComplex *option, QPainter
             // colors
             const auto reverse(option->direction == Qt::RightToLeft);
             const auto base(_helper->separatorColor(palette));
-            const auto &highlight = hasHighlightNeutral(widget, option, mouseOver, hasFocus) ? _helper->neutralText(palette) : palette.color(HighlightColor);
+            painter->setPen(base); // Schiefer: single-color scale
 
             while (current <= sliderOption->maximum) {
-                // adjust color
-                Q_UNUSED(highlight)
-                const auto color(base); // Schiefer: single-color scale
-                painter->setPen(color);
 
                 // calculate positions and draw lines
                 const int position(sliderPositionFromValue(sliderOption->minimum, sliderOption->maximum, current, available, upsideDown) + fudge);
@@ -8138,45 +7821,10 @@ bool Style::drawSliderComplexControl(const QStyleOptionComplex *option, QPainter
         }
     }
 
-    // groove
+    // groove (Schiefer: the whole groove, no fill up to the handle)
     if (sliderOption->subControls & SC_SliderGroove) {
-        // base color
         const auto grooveColor(_helper->alphaColor(palette.color(QPalette::WindowText), 0.2));
-
-        if (!enabled) {
-            _helper->renderSliderGroove(painter, grooveRect, grooveColor, palette.color(QPalette::Window));
-        } else {
-            const bool upsideDown(sliderOption->upsideDown);
-
-            // highlight color
-            const auto &highlight = hasHighlightNeutral(widget, option, mouseOver, hasFocus) ? _helper->neutralText(palette) : palette.color(HighlightColor);
-
-            if (sliderOption->orientation == Qt::Horizontal) {
-                auto leftRect(grooveRect);
-                leftRect.setRight(handleRect.right() - Metrics::Slider_ControlThickness / 2);
-
-                auto rightRect(grooveRect);
-                rightRect.setLeft(handleRect.left() + Metrics::Slider_ControlThickness / 2);
-
-                if (option->direction == Qt::RightToLeft) {
-                    std::swap(leftRect, rightRect);
-                }
-
-                // Schiefer: whole groove, no fill
-                Q_UNUSED(upsideDown)
-                Q_UNUSED(highlight)
-                _helper->renderSliderGroove(painter, grooveRect, grooveColor, palette.color(QPalette::Window));
-
-            } else {
-                auto topRect(grooveRect);
-                auto bottomRect(grooveRect);
-                topRect.setBottom(handleRect.bottom() - Metrics::Slider_ControlThickness / 2);
-                bottomRect.setTop(handleRect.top() + Metrics::Slider_ControlThickness / 2);
-
-                // Schiefer: whole groove, no fill
-                _helper->renderSliderGroove(painter, grooveRect, grooveColor, palette.color(QPalette::Window));
-            }
-        }
+        _helper->renderSliderGroove(painter, grooveRect, grooveColor, palette.color(QPalette::Window));
     }
 
     // handle
@@ -8201,7 +7849,7 @@ bool Style::drawSliderComplexControl(const QStyleOptionComplex *option, QPainter
         }
         const auto shadow(_helper->shadowColor(palette));
 
-        // render (Schiefer: Motif-Daumen)
+        // render (Schiefer: Motif thumb)
         Q_UNUSED(outline)
         Q_UNUSED(shadow)
         Q_UNUSED(sunken)
@@ -8234,64 +7882,6 @@ bool Style::drawDialComplexControl(const QStyleOptionComplex *option, QPainter *
         _helper->renderRetroDial(painter, grooveRect, palette, dialAngle(sliderOption, sliderOption->sliderPosition), hasFocus, enabled);
         return true;
     }
-
-    // do not render tickmarks
-    if (sliderOption->subControls & SC_DialTickmarks) { }
-
-    // groove
-    if (sliderOption->subControls & SC_DialGroove) {
-        // groove rect
-        auto grooveRect(subControlRect(CC_Dial, sliderOption, SC_SliderGroove, widget));
-
-        // groove
-        const auto grooveColor(KColorUtils::mix(palette.color(QPalette::Window), palette.color(QPalette::WindowText), 0.2));
-
-        // angles
-        const qreal first(dialAngle(sliderOption, sliderOption->minimum));
-        const qreal last(dialAngle(sliderOption, sliderOption->maximum));
-
-        // render groove
-        _helper->renderDialGroove(painter, grooveRect, grooveColor, palette.color(QPalette::Window), first, last);
-
-        if (enabled) {
-            // highlight
-            const auto &highlight = palette.color(HighlightColor);
-
-            // angles
-            const qreal second(dialAngle(sliderOption, sliderOption->sliderPosition));
-
-            // render contents
-            _helper->renderDialGroove(painter, grooveRect, highlight, palette.color(QPalette::Window), first, second);
-        }
-    }
-
-    // handle
-    if (sliderOption->subControls & SC_DialHandle) {
-        // get handle rect
-        auto handleRect(subControlRect(CC_Dial, sliderOption, SC_DialHandle, widget));
-        handleRect = centerRect(handleRect, Metrics::Slider_ControlThickness, Metrics::Slider_ControlThickness);
-
-        // handle state
-        const bool handleActive(mouseOver && handleRect.contains(_animations->dialEngine().position(widget)));
-        const bool sunken(state & (State_On | State_Sunken));
-
-        // animation state
-        _animations->dialEngine().setHandleRect(widget, handleRect);
-        _animations->dialEngine().updateState(widget, AnimationHover, handleActive && mouseOver);
-        _animations->dialEngine().updateState(widget, AnimationFocus, hasFocus);
-        const auto mode(_animations->dialEngine().buttonAnimationMode(widget));
-        const qreal opacity(_animations->dialEngine().buttonOpacity(widget));
-
-        // define colors
-        const auto &background = palette.color(QPalette::Button);
-        const auto outline(_helper->sliderOutlineColor(palette, handleActive && mouseOver, hasFocus, opacity, mode));
-        const auto shadow(_helper->shadowColor(palette));
-
-        // render
-        _helper->renderSliderHandle(painter, handleRect, background, outline, shadow, sunken);
-    }
-
-    return true;
 }
 
 //______________________________________________________________

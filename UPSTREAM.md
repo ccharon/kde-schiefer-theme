@@ -9,8 +9,9 @@ The Qt style in `kstyle/` is a fork of `kde-plasma/breeze` (subdirectory `kstyle
 3. **Schiefer changes**: everything that differs between `.upstream-base/` and `kstyle/` (mainly
    `breezehelper.cpp`, `breezemetrics.h`, `breezestyle.cpp`). Changed spots are marked `// Schiefer:`.
 
-The window decoration in `kdecoration/` is original code. It depends only on the KDecoration3 API and only needs
-a rebuild on Plasma updates.
+The window decoration in `kdecoration/` follows the structure of the Breeze decoration (GPL-2.0-only OR
+GPL-3.0-only) and is not synchronized with it. It depends only on the KDecoration3 API and only needs a rebuild
+on Plasma updates.
 
 ## Steps for a new Breeze version (for example 6.8.0)
 
@@ -36,7 +37,6 @@ tools/import-upstream.sh "$NEW" kstyle-new/.upstream-base
 # 6. Build, compare the preview, replace the old directory
 cmake -S kstyle-new -B kstyle-new/build -G Ninja -DCMAKE_INSTALL_PREFIX=/usr -DKDE_INSTALL_USE_QT_SYS_PATHS=ON
 cmake --build kstyle-new/build
-mkdir -p kstyle-new/build/plugins/styles && ln -sf ../../bin/schiefer6.so kstyle-new/build/plugins/styles/
 kstyle-new/render.sh /tmp/preview.png
 mv kstyle kstyle-old && mv kstyle-new kstyle
 ```

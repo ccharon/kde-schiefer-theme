@@ -11,6 +11,8 @@ Bevel {
     property alias input: input
     property bool password: false
     signal accepted()
+    // Alt+key while the field has focus; accept the event to keep it out of the text
+    signal altPressed(var event)
 
     base: pal.bg
     sunken: true
@@ -49,6 +51,7 @@ Bevel {
         inputMethodHints: f.password ? Qt.ImhSensitiveData | Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase | Qt.ImhHiddenText : Qt.ImhNoAutoUppercase
         selectByMouse: true
         onAccepted: f.accepted()
+        Keys.onPressed: e => { if (e.modifiers & Qt.AltModifier) f.altPressed(e); }
         cursorDelegate: Item {
             id: cur
             width: 5

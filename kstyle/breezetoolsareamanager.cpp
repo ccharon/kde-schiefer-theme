@@ -250,6 +250,10 @@ void ToolsAreaManager::configUpdated()
 
 void ToolsAreaManager::registerMenu(QWidget *menu)
 {
+    // a palette the application set on the menu stays
+    if (menu->testAttribute(Qt::WA_SetPalette) && !menu->property("schiefer_menu_palette").toBool()) {
+        return;
+    }
     menu->setProperty("schiefer_header_menu", true);
     applyMenuPalette(menu);
 }
@@ -259,8 +263,10 @@ void ToolsAreaManager::applyMenuPalette(QWidget *menu)
     // only for schemes with header colors; otherwise the menu inherits the application palette
     if (_colorSchemeHasHeaderColor) {
         menu->setPalette(_palette);
-    } else if (menu->testAttribute(Qt::WA_SetPalette)) {
+        menu->setProperty("schiefer_menu_palette", true);
+    } else if (menu->property("schiefer_menu_palette").toBool()) {
         menu->setPalette(QPalette());
+        menu->setProperty("schiefer_menu_palette", false);
     }
 }
 

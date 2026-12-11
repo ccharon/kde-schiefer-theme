@@ -38,8 +38,9 @@ Item {
     }
 
     KCoreAddons.KUser { id: kuser }
-    readonly property string userName: kscreenlocker_userName
-    readonly property string fullName: kuser.fullName && kuser.fullName !== userName ? kuser.fullName : ""
+    // login name from KUser: kscreenlocker_userName is the full name when one is set
+    readonly property string loginName: kuser.loginName
+    readonly property string fullName: kuser.fullName && kuser.fullName !== loginName ? kuser.fullName : ""
     readonly property date lockedAt: new Date()
     property date now: new Date()
     Timer { interval: 1000; running: true; repeat: true; onTriggered: ui.now = new Date() }
@@ -90,7 +91,7 @@ Item {
 
     function unlock() {
         if (noPassword) { Qt.quit(); return; }
-        if (!screen.uiVisible) return;
+        if (!screen.uiVisible || authenticator.graceLocked || graceLockTimer.running) return;
         okButton.forceActiveFocus();       // works around QTBUG-55460 like the Plasma shell
         authenticator.respond(field.text);
     }
@@ -123,6 +124,11 @@ Item {
         }
         Keys.onPressed: event => {
             if (event.key === Qt.Key_Escape) { event.accepted = false; return; }
+            // a bare modifier does not wake the dialog, so the key that follows it still sees it hidden
+            if ([Qt.Key_Shift, Qt.Key_Control, Qt.Key_Alt, Qt.Key_AltGr, Qt.Key_Meta, Qt.Key_Super_L, Qt.Key_Super_R].indexOf(event.key) >= 0) {
+                event.accepted = false;
+                return;
+            }
             const wasVisible = uiVisible;
             uiVisible = true;
             // the key that woke the dialog goes into the password field instead of being lost
@@ -133,7 +139,8 @@ Item {
                 event.accepted = true;
                 return;
             }
-            event.accepted = false;
+            // a mnemonic that wakes the dialog only wakes it, so Alt+U never sends an empty password
+            event.accepted = !wasVisible && (event.modifiers & Qt.AltModifier) !== 0;
         }
 
         Timer {
@@ -202,7 +209,7 @@ Item {
                     pal: pal
                     greeting: T.t("Gesperrt seit %1", "Locked since %1").arg(ui.lockedAt.toLocaleTimeString(Qt.locale(), "HH:mm"))
                     host: kuser.host
-                    subtitle: ui.fullName !== "" ? ui.fullName + " (" + ui.userName + ")" : ui.userName
+                    subtitle: ui.fullName !== "" ? ui.fullName + " (" + ui.loginName + ")" : ui.loginName
                     now: ui.now
                     Layout.fillWidth: true
                 }
@@ -226,6 +233,7 @@ Item {
                     Layout.preferredWidth: 20 * pal.u
                     text: PasswordSync.password
                     onAccepted: ui.unlock()
+                    onAltPressed: e => ui.mnemonic(e)
                     KeyNavigation.tab: okButton
                 }
                 Binding { target: PasswordSync; property: "password"; value: field.text }
@@ -261,7 +269,7 @@ Item {
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: pal.u
-                    MButton { id: okButton; pal: pal; text: T.t("&Entsperren", "&Unlock"); isDefault: true; onClicked: ui.unlock(); Layout.fillWidth: true }
+                    MButton { id: okButton; pal: pal; text: T.t("&Entsperren", "&Unlock"); isDefault: true; enabled: !authenticator.graceLocked && !graceLockTimer.running; onClicked: ui.unlock(); Layout.fillWidth: true }
                     MButton { id: sleepButton; pal: pal; text: T.t("&Bereitschaft", "Slee&p"); visible: sessionManagement.canSuspend; onClicked: sessionManagement.suspend(); Layout.fillWidth: true }
                     MButton { id: hibButton; pal: pal; text: T.t("&Ruhezustand", "&Hibernate"); visible: sessionManagement.canHibernate; onClicked: sessionManagement.hibernate(); Layout.fillWidth: true }
                     MButton { id: switchButton; pal: pal; text: T.t("Benutzer &wechseln", "S&witch User"); visible: sessionManagement.canSwitchUser; onClicked: sessionManagement.switchUser(); Layout.fillWidth: true }
@@ -293,11 +301,12 @@ Item {
     }
 
     // Alt+letter triggers the matching button
-    Keys.onPressed: e => {
+    Keys.onPressed: e => mnemonic(e)
+    function mnemonic(e) {
         if (!(e.modifiers & Qt.AltModifier) || !screen.uiVisible) return;
         const c = e.text.toLowerCase() || String.fromCharCode(e.key).toLowerCase();
         for (const b of [okButton, sleepButton, hibButton, switchButton]) {
-            if (b.visible && b.mnemonic === c) { b.clicked(); e.accepted = true; return; }
+            if (b.visible && b.enabled && b.mnemonic === c) { b.clicked(); e.accepted = true; return; }
         }
     }
 }

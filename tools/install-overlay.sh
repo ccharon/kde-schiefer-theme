@@ -20,7 +20,7 @@ if [ -d "$HERE/overlay" ] && [ -f "$HERE/VERSION" ]; then
 else
     DIST="$(cd "$HERE/.." && pwd)/dist"
     if [ "$(id -u)" -ne 0 ]; then
-        "$HERE/make-dist.sh"
+        SCHIEFER_DIRTY=1 "$HERE/make-dist.sh"
     fi
 fi
 

@@ -9,7 +9,7 @@
 #include "breeze.h"
 #include "breezepropertynames.h"
 #include "breezestyleconfigdata.h" // Schiefer: option RadioDiamond
-#include "schiefercolors.h" // Schiefer: Motif-Farbkern
+#include "schiefercolors.h" // Schiefer: Motif color formula
 
 #include <KColorScheme>
 #include <KColorUtils>
@@ -82,14 +82,27 @@ void fillBevel(QPainter *painter, const QRect &rect, const QColor &hi, const QCo
         painter->fillRect(QRect(x + w - 1, y + 1, 1, h - 1), lo); // right
     }
 }
+
+// Ring of `width` logical pixels, `offset` logical pixels inside `logical`, on the same device grid as
+// renderBevelPanel's inset and edge
+void fillRing(QPainter *painter, const QRect &logical, const QColor &color, int offset, int width)
+{
+    painter->save();
+    painter->setRenderHint(QPainter::Antialiasing, false);
+    if (const qreal scale = bevelDeviceScale(painter)) {
+        const int d = qRound(offset * scale);
+        fillBevel(painter, beginDevicePixels(painter, logical).adjusted(d, d, -d, -d), color, color, qMax(1, qRound(width * scale)));
+    } else {
+        fillBevel(painter, logical.adjusted(offset, offset, -offset, -offset), color, color, width);
+    }
+    painter->restore();
+}
 }
 
 //* contrast for arrow and treeline rendering
 static const qreal arrowShade = 0.15;
 
-static const qreal highlightBackgroundAlpha = Metrics::Blend_Value;
 
-static const auto radioCheckSunkenDarkeningFactor = 110;
 
 PaletteChangedEventFilter::PaletteChangedEventFilter(Helper *helper)
     : QObject(helper)
@@ -431,7 +444,7 @@ void Helper::renderFocusRect(QPainter *painter, const QRectF &rect, const QBrush
 
         QRectF copy(strokedRect(rect));
 
-        const qreal radius(0); // Schiefer: eckig
+        const qreal radius(0); // Schiefer: square
         if (!(sides & SideTop)) {
             copy.adjust(0, -radius, 0, 0);
         }
@@ -711,28 +724,37 @@ void Helper::renderEtchedFrame(QPainter *painter, const QRectF &rectF, const QCo
 void Helper::renderSunkenField(QPainter *painter, const QRectF &rect, const QPalette &palette, bool hasFocus, bool fill) const
 {
     const QRect r = rect.toAlignedRect();
+    const QColor window = palette.color(QPalette::Window);
     if (bevelWidth() == 1) {
         // CDE (enableThinThickness): 1 px highlight ring outside, in the focus color when focused,
         // then the 1 px sunken edge (Motif highlightThickness 1, shadowThickness 1)
-        renderBevelPanel(painter, r, fill ? palette.color(QPalette::Base) : QColor(), palette.color(QPalette::Window), true, 1, 1);
-        if (hasFocus) {
+        if (const qreal scale = bevelDeviceScale(painter)) {
+            // ring and edge share the 2 logical px frame width, so the viewport covers neither
             painter->save();
             painter->setRenderHint(QPainter::Antialiasing, false);
-            painter->setPen(palette.color(QPalette::Highlight));
-            painter->setBrush(Qt::NoBrush);
-            painter->drawRect(r.adjusted(0, 0, -1, -1));
+            const QRect dev = beginDevicePixels(painter, r);
+            const int edge = qMax(1, qRound(scale));
+            const int ring = qMax(1, qFloor(2 * scale + 1e-4) - edge);
+            const QRect inner = dev.adjusted(ring, ring, -ring, -ring);
+            if (fill && !inner.isEmpty()) {
+                painter->fillRect(inner, palette.color(QPalette::Base));
+            }
+            fillBevel(painter, inner, bevelDark(window), bevelLight(window), edge);
+            if (hasFocus) {
+                fillBevel(painter, dev, palette.color(QPalette::Highlight), palette.color(QPalette::Highlight), ring);
+            }
             painter->restore();
+            return;
+        }
+        renderBevelPanel(painter, r, fill ? palette.color(QPalette::Base) : QColor(), window, true, 1, 1);
+        if (hasFocus) {
+            fillRing(painter, r, palette.color(QPalette::Highlight), 0, 1);
         }
         return;
     }
-    renderBevelPanel(painter, r, fill ? palette.color(QPalette::Base) : QColor(), palette.color(QPalette::Window), true, 2);
+    renderBevelPanel(painter, r, fill ? palette.color(QPalette::Base) : QColor(), window, true, 2);
     if (hasFocus) {
-        painter->save();
-        painter->setRenderHint(QPainter::Antialiasing, false);
-        painter->setPen(palette.color(QPalette::Highlight).darker(130));
-        painter->setBrush(Qt::NoBrush);
-        painter->drawRect(r.adjusted(2, 2, -3, -3));
-        painter->restore();
+        fillRing(painter, r, palette.color(QPalette::Highlight).darker(130), 0, 1);
     }
 }
 
@@ -796,30 +818,7 @@ QRegion Helper::menuFrameRegion(const QMenu *widget)
         return {};
     }
 
-    const bool hasAlpha(hasAlphaChannel(widget));
-    const auto seamlessEdges = menuSeamlessEdges(widget);
-    const auto roundCorners = false && hasAlpha; // Schiefer: eckig
-
-    if (roundCorners) {
-        QRectF frameRect(widget->rect());
-
-        qreal radius(Metrics::Frame_FrameRadius);
-
-        frameRect.adjust( //
-            seamlessEdges.testFlag(Qt::LeftEdge) ? -radius : 0,
-            seamlessEdges.testFlag(Qt::TopEdge) ? -radius : 0,
-            seamlessEdges.testFlag(Qt::RightEdge) ? radius : 0,
-            seamlessEdges.testFlag(Qt::BottomEdge) ? radius : 0);
-
-        // outline is always valid/drawn
-        frameRect = strokedRect(frameRect);
-        radius = frameRadiusForNewPenWidth(radius, PenWidth::Frame);
-
-        QPainterPath path;
-        path.addRoundedRect(frameRect, radius, radius);
-        return QRegion(path.toFillPolygon().toPolygon()).intersected(widget->rect());
-    }
-
+    // Schiefer: square menus
     return QRegion(widget->rect());
 }
 
@@ -874,9 +873,7 @@ void Helper::renderButtonFrame(QPainter *painter,
         const QRect focusRect = r.adjusted(inset, inset, -inset, -inset);
         renderBevelPanel(painter, focusRect, fill, base, sunken, 1, 1);
         if (visualFocus && enabled) {
-            painter->setPen(palette.color(QPalette::Highlight));
-            painter->setBrush(Qt::NoBrush);
-            painter->drawRect(focusRect.adjusted(0, 0, -1, -1));
+            fillRing(painter, focusRect, palette.color(QPalette::Highlight), 0, 1);
         }
         painter->restore();
         return;
@@ -895,9 +892,7 @@ void Helper::renderButtonFrame(QPainter *painter,
 
     // keyboard focus: dark rectangle inside
     if (visualFocus && enabled) {
-        painter->setPen(QPen(palette.color(QPalette::Highlight).darker(130), 1));
-        painter->setBrush(Qt::NoBrush);
-        painter->drawRect(r.adjusted(3, 3, -4, -4));
+        fillRing(painter, r, palette.color(QPalette::Highlight).darker(130), 3, 1);
     }
     painter->restore();
 }
@@ -981,18 +976,15 @@ void Helper::renderCheckBoxBackground(QPainter *painter,
                                       bool sunken,
                                       qreal animation) const
 {
-    // Schiefer: sunken check box
-    Q_UNUSED(state)
-    Q_UNUSED(animation)
+    // Schiefer: Motif ToggleB fillOnSelect: window color off, select color on
     const QRect box = rect.toAlignedRect().adjusted(2, 2, -2, -2);
-    QColor fill = palette.color(QPalette::Base);
-    if (sunken) {
-        fill = bevelSelect(fill); // Schiefer: Motif selectColor
-    }
+    const QColor base = palette.color(QPalette::Window);
+    const bool on = state == CheckOn || state == CheckPartial || (state == CheckAnimated && animation >= 0.5);
+    QColor fill = on || sunken ? bevelSelect(base) : base;
     if (neutalHighlight) {
         fill = KColorUtils::mix(fill, neutralText(palette), 0.25);
     }
-    renderBevelPanel(painter, box, fill, palette.color(QPalette::Window), true, bevelWidth());
+    renderBevelPanel(painter, box, fill, base, true, bevelWidth());
 }
 
 //______________________________________________________________________________
@@ -1007,6 +999,8 @@ void Helper::renderCheckBox(QPainter *painter,
                             qreal animation,
                             qreal hoverAnimation) const
 {
+    Q_UNUSED(mouseOver)
+    Q_UNUSED(neutalHighlight)
     Q_UNUSED(sunken)
     Q_UNUSED(hoverAnimation)
 
@@ -1016,21 +1010,6 @@ void Helper::renderCheckBox(QPainter *painter,
     // copy rect and radius
     QRectF frameRect(rect);
     frameRect.adjust(2, 2, -2, -2);
-
-    if (false && mouseOver) { // Schiefer: kein Hover-Ring
-        painter->save();
-
-        if (hoverAnimation != AnimationData::OpacityInvalid) {
-            painter->setOpacity(hoverAnimation);
-        }
-
-        painter->setPen(QPen(neutalHighlight ? neutralText(palette).lighter() : focusColor(palette), PenWidth::Frame));
-        painter->setBrush(Qt::NoBrush);
-
-        painter->drawRoundedRect(frameRect.adjusted(0.5, 0.5, -0.5, -0.5), Metrics::CheckBox_Radius, Metrics::CheckBox_Radius);
-
-        painter->restore();
-    }
 
     // check
     auto leftPoint = frameRect.center();
@@ -1116,10 +1095,7 @@ void Helper::renderRadioButtonBackground(QPainter *painter,
         const QColor base = palette.color(QPalette::Window);
         // checked (also from halfway through a toggle animation): Motif selectColor
         const bool on = state == RadioOn || (state == RadioAnimated && animation >= 0.5);
-        QColor fill = on ? bevelSelect(base) : palette.color(QPalette::Base);
-        if (sunken && !on) {
-            fill = bevelSelect(fill); // pressed: as for the check box
-        }
+        QColor fill = on || sunken ? bevelSelect(base) : base;
         if (neutalHighlight) {
             fill = KColorUtils::mix(fill, neutralText(palette), 0.25);
         }
@@ -1127,15 +1103,12 @@ void Helper::renderRadioButtonBackground(QPainter *painter,
         return;
     }
 
-    // Schiefer: sunken circle (CDE, enableToggleVisual/enableToggleColor): checked, the whole
-    // circle is filled with the highlight color (in CDE the active frame color)
+    // Schiefer: sunken circle (CDE, enableToggleVisual/enableToggleColor): off in the background
+    // color, checked filled with the highlight color (in CDE the active frame color)
     const QRectF r = QRectF(rect).adjusted(3, 3, -3, -3);
     const QColor base = palette.color(QPalette::Window);
     const bool on = state == RadioOn || (state == RadioAnimated && animation >= 0.5);
-    QColor fill = on ? palette.color(QPalette::Highlight) : palette.color(QPalette::Base);
-    if (sunken && !on) {
-        fill = bevelSelect(fill); // Schiefer: Motif selectColor
-    }
+    QColor fill = on ? SchieferColors::radioFill(palette.color(QPalette::Highlight), base) : sunken ? bevelSelect(base) : base;
     if (neutalHighlight) {
         fill = KColorUtils::mix(fill, neutralText(palette), 0.25);
     }
@@ -1169,59 +1142,16 @@ void Helper::renderRadioButton(QPainter *painter,
                                qreal animation,
                                qreal animationHover) const
 {
-    Q_UNUSED(sunken)
-    Q_UNUSED(animationHover)
-
-    // Schiefer: renderRadioButtonBackground draws the complete diamond, fill included
-    if (StyleConfigData::radioDiamond()) {
-        return;
-    }
-
-    // copy rect
-    QRectF frameRect(rect);
-    frameRect.adjust(1, 1, -1, -1);
-
-    if (false && mouseOver) { // Schiefer: kein Hover-Ring
-        painter->save();
-
-        if (animationHover != AnimationData::OpacityInvalid) {
-            painter->setOpacity(animationHover);
-        }
-
-        painter->setPen(QPen(neutralHighlight ? neutralText(palette).lighter() : focusColor(palette), PenWidth::Frame));
-        painter->setBrush(Qt::NoBrush);
-
-        const QRectF contentRect(frameRect.adjusted(1, 1, -1, -1).adjusted(0.5, 0.5, -0.5, -0.5));
-        painter->drawEllipse(contentRect);
-
-        painter->restore();
-    }
-
-    // Schiefer: the background already fills the checked circle (CDE), no extra dot
+    // Schiefer: renderRadioButtonBackground draws the complete indicator, the checked fill included
+    Q_UNUSED(painter)
+    Q_UNUSED(rect)
+    Q_UNUSED(palette)
+    Q_UNUSED(mouseOver)
     Q_UNUSED(state)
+    Q_UNUSED(neutralHighlight)
+    Q_UNUSED(sunken)
     Q_UNUSED(animation)
-    return;
-
-    painter->setRenderHint(QPainter::Antialiasing, true);
-    painter->setBrush(palette.color(QPalette::Highlight));
-    painter->setPen(Qt::NoPen);
-
-    const int radius = (std::min(frameRect.width(), frameRect.height()) - 10) / 2;
-    const QPointF center = frameRect.center();
-
-    // mark
-    switch (state) {
-    case RadioOn:
-        painter->drawEllipse(center, radius, radius);
-        break;
-    case RadioAnimated: {
-        const qreal animationRadius = radius * animation;
-        painter->drawEllipse(center, animationRadius, animationRadius);
-        break;
-    }
-    default:
-        break;
-    }
+    Q_UNUSED(animationHover)
 }
 
 //______________________________________________________________________________
@@ -1309,8 +1239,6 @@ void Helper::renderDialGroove(QPainter *painter, const QRectF &rect, const QColo
 {
     // setup painter
     painter->setRenderHint(QPainter::Antialiasing, true);
-
-    const QRectF baseRect(rect);
 
     // content
     if (fg.isValid()) {
@@ -2079,7 +2007,7 @@ void Helper::renderRetroDial(QPainter *painter, const QRectF &rect, const QPalet
 
     // sunken well
     painter->setPen(Qt::NoPen);
-    painter->setBrush(bevelSelect(base)); // Schiefer: Mulde in Motif-Auswahlfarbe
+    painter->setBrush(bevelSelect(base)); // Schiefer: well in the Motif select color
     painter->drawEllipse(outer);
     const int bw = bevelWidth();
     QPen pen(bevelDark(base), bw);

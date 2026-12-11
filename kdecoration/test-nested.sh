@@ -8,7 +8,7 @@ CFG="${XDG_RUNTIME_DIR:-/tmp}/schiefer-test-config"
 rm -rf "$CFG"; mkdir -p "$CFG"
 cp ~/.config/kdeglobals "$CFG/kdeglobals" 2>/dev/null
 # merge the Schiefer color scheme (all groups from the .colors file)
-python3 - "$HERE/../colors/Schiefer.colors" "$CFG/kdeglobals" <<'PY'
+python3 -I - "$HERE/../colors/Schiefer.colors" "$CFG/kdeglobals" <<'PY'
 import configparser, sys
 src = configparser.ConfigParser(interpolation=None, strict=False); src.optionxform = str
 src.read(sys.argv[1])

@@ -153,11 +153,15 @@ def check(label, fg, bg, need, ref=None):
         problems.append(label)
 
 
-def mc_color(name, default, palette=None):
+def mc_color(name, default, palette=None, bold=False):
     name = name.strip()
     if name in ("", "default"):
         return default
-    return palette[MC_NAMES[name]] if palette else color(MC_NAMES[name])
+    i = MC_NAMES[name]
+    # Konsole draws bold text in colors 0-7 with the intense color i + 8
+    if bold and i < 8:
+        i += 8
+    return palette[i] if palette else color(i)
 
 
 def check_skin(path, need, editor_need, skip_sections=(), against_breeze=False):
@@ -181,12 +185,17 @@ def check_skin(path, need, editor_need, skip_sections=(), against_breeze=False):
             if key in ("disabled", "inputunchanged", "menuinactive", "shadow", "editwhitespace",
                        "editrightmargin", "temp", "editnonprintable"):
                 continue        # deliberately faint
-            fg_rgb = mc_color(parts[0], FOREGROUND)
+            bold = len(parts) > 2 and "bold" in parts[2]
+            fg_rgb = mc_color(parts[0], FOREGROUND, bold=bold)
             bg_rgb = mc_color(bg, BACKGROUND)
             ref = None
             if against_breeze:
-                ref = contrast(mc_color(parts[0], BREEZE_FG, BREEZE), mc_color(bg, BREEZE_BG, BREEZE))
-            check(f"[{sec}] {key} = {val.strip()}", fg_rgb, bg_rgb, editor_need if sec == "editor" else need, ref)
+                ref = contrast(mc_color(parts[0], BREEZE_FG, BREEZE, bold), mc_color(bg, BREEZE_BG, BREEZE))
+            target = editor_need if sec == "editor" else need
+            # bold text in the intense color only needs what the shell check asks of bold text
+            if bold:
+                target = min(target, 3.0)
+            check(f"[{sec}] {key} = {val.strip()}", fg_rgb, bg_rgb, target, ref)
 
 
 def check_scheme(scheme):

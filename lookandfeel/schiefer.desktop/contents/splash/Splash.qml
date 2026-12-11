@@ -5,6 +5,7 @@
  */
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Window
 import org.kde.kirigami as Kirigami
 import org.kde.coreaddons as KCoreAddons
 import "../kit"
@@ -30,10 +31,19 @@ Rectangle {
     }
     KCoreAddons.KUser { id: kuser }
 
+    // tiled in device pixels: one tile pixel is round(dpr) device pixels, as in the backdrop plugin
     Image {
-        anchors.fill: parent
+        readonly property real dpr: Window.window?.devicePixelRatio ?? Screen.devicePixelRatio
+        readonly property int px: Math.max(1, Math.round(dpr))
+        width: Math.ceil(parent.width * dpr / px)
+        height: Math.ceil(parent.height * dpr / px)
+        scale: px / dpr
+        transformOrigin: Item.TopLeft
         source: "images/backdrop.png"
         fillMode: Image.Tile
+        // tiles start at the top left like the backdrop shader
+        horizontalAlignment: Image.AlignLeft
+        verticalAlignment: Image.AlignTop
         smooth: false
     }
 

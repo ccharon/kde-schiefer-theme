@@ -1,6 +1,6 @@
 #!/bin/bash
 # Shows and captures the window switcher in the test session (as BR_SHELL_CMD of tools/screenshot.sh):
-#   B=<directory for eikey and images> BR_DATA_DIRS=<directory with kwin-wayland/tabbox/schiefer> \
+#   B=<directory for eikey and images> BR_DATA_DIRS=<directory with kwin/tabbox/schiefer> \
 #   BR_SHELL_CMD="bash kwin/test/tab6.sh" tools/screenshot.sh out.png dolphin kwrite
 # eikey is built from eikey.c when needed (needs libei). Images: $B/${OUTN:-tab}N.png
 HERE="$(cd "$(dirname "$0")" && pwd)"

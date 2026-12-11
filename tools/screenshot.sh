@@ -6,6 +6,7 @@
 #   GTK applications use the theme gtk/Schiefer (BR_GTK_THEME=Breeze for comparison).
 #   BR_SHELL_CMD="qdbus6 org.kde.plasmashell /PlasmaShell activateLauncherMenu" runs a command afterwards.
 #   BR_DATA_DIRS=a:b prepends data directories (for example wallpaper/plugin/build/data for the backdrop plugin).
+#   BR_COLORS=<file.colors> color scheme (default colors/Schiefer.colors); BR_LOG=<file> collects the applications' output.
 #   BR_SCALE=1.5 scales the virtual output (tests fractional scaling; BR_WIDTH/BR_HEIGHT stay logical, the image gets larger).
 set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -15,7 +16,7 @@ if [ -z "${SCHIEFER_INNER:-}" ]; then
     # containers often have no login session and therefore no runtime directory
     RTD=""; [ -n "${XDG_RUNTIME_DIR:-}" ] || { RTD=$(mktemp -d); export XDG_RUNTIME_DIR="$RTD"; }
     # background services of the test session would otherwise inherit stdout and keep pipes open
-    SCHIEFER_INNER=1 timeout 150 dbus-run-session -- "$0" "$OUT" "${APPS[@]}" >/dev/null 2>&1 </dev/null
+    SCHIEFER_INNER=1 SCHIEFER_OUTER_BUS="${DBUS_SESSION_BUS_ADDRESS:-none}" timeout 150 dbus-run-session -- "$0" "$OUT" "${APPS[@]}" >/dev/null 2>&1 </dev/null
     [ -n "$RTD" ] && rm -rf "$RTD"
     [ -s "$OUT" ] && echo "$OUT" || { echo "no image produced" >&2; exit 1; }
     exit 0
@@ -32,7 +33,8 @@ cleanup() {
     kill -9 ${PIDS[@]+"${PIDS[@]}"} $K 2>/dev/null
     # stop everything attached to the bus of this test session (services started by the bus
     # otherwise outlive dbus-run-session and keep for example the activities database open)
-    for p in $(pgrep -u "$(id -u)"); do
+    # only on the private bus of dbus-run-session, never on the bus of the calling session
+    [ -n "${SCHIEFER_OUTER_BUS:-}" ] && [ "$DBUS_SESSION_BUS_ADDRESS" != "$SCHIEFER_OUTER_BUS" ] && for p in $(pgrep -u "$(id -u)"); do
         [ "$p" = "$$" ] && continue
         tr '\0' '\n' < /proc/$p/environ 2>/dev/null | grep -qxF "DBUS_SESSION_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS" && kill "$p" 2>/dev/null
     done

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
 """Compares the fixed GTK approximations (retro.css: retro_light/_dark/_select/_title_*) per palette
 with the exact Motif formula (common/schiefercolors.py) as used by the Qt style and the decoration.
 
@@ -59,7 +60,7 @@ def main():
         win = sc.parse(cp["Colors:Window"]["BackgroundNormal"])
         d = max(diff(sc.motif_colors(btn)["top"], gtk_mix(win, *factor("retro_light"))),
                 diff(sc.motif_colors(btn)["bottom"], gtk_mix(win, *factor("retro_dark"))))
-        out.append(f"Knopfkanten {d}")
+        out.append(f"button edges {d}")
         print(f"{os.path.basename(f):<26} " + ", ".join(out))
     print(f"largest deviation: {worst} steps (of 255)")
 
