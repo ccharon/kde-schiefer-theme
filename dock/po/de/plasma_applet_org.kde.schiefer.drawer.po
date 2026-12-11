@@ -58,8 +58,8 @@ msgstr "Der Ordner ist leer"
 msgid "No folder chosen"
 msgstr "Kein Ordner gewählt"
 
-msgid "Drop an icon here"
-msgstr "Symbol hier ablegen"
+msgid "Install Icon"
+msgstr "Symbol installieren"
 
 msgid "Use as Main Icon in the Panel"
 msgstr "Als Hauptsymbol ins Panel"

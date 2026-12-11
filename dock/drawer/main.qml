@@ -161,12 +161,20 @@ PlasmoidItem {
     }
     // bindings that ask about windows read this so they follow the task list
     property int taskRevision: 0
+    // roles the bindings depend on; click handlers read windowsOf() fresh
+    readonly property var taskRoles: [TaskManager.AbstractTasksModel.IsWindow, TaskManager.AbstractTasksModel.IsStartup,
+        TaskManager.AbstractTasksModel.IsDemandingAttention, TaskManager.AbstractTasksModel.LauncherUrlWithoutIcon,
+        TaskManager.AbstractTasksModel.AppId]
     Connections {
         target: tasks
         function onRowsInserted() { root.taskRevision++; }
         function onRowsRemoved() { root.taskRevision++; }
         function onModelReset() { root.taskRevision++; }
-        function onDataChanged() { root.taskRevision++; }
+        // geometry and title changes arrive constantly and do not matter here
+        function onDataChanged(topLeft, bottomRight, roles) {
+            if (!roles || roles.length === 0 || roles.some(r => root.taskRoles.includes(r)))
+                root.taskRevision++;
+        }
     }
     // launcher URL of a task -> desktop entry id; KService lookups only once per URL
     property var appIdCache: ({})
@@ -186,7 +194,7 @@ PlasmoidItem {
     function windowsOf(url) {
         root.taskRevision;
         const id = url ? helper.appId(url).toLowerCase() : "";
-        const result = { windows: [], starting: false };
+        const result = { windows: [], starting: false, attention: false };
         if (!id) return result;
         for (let i = 0; i < tasks.count; ++i) {
             const idx = tasks.makeModelIndex(i);
@@ -194,6 +202,8 @@ PlasmoidItem {
             if (tasks.data(idx, TaskManager.AbstractTasksModel.IsStartup) === true) {
                 result.starting = true;
             } else if (tasks.data(idx, TaskManager.AbstractTasksModel.IsWindow) === true) {
+                if (tasks.data(idx, TaskManager.AbstractTasksModel.IsDemandingAttention) === true)
+                    result.attention = true;
                 const t = tasks.data(idx, TaskManager.AbstractTasksModel.LastActivated);
                 result.windows.push({
                     index: idx,
@@ -207,6 +217,10 @@ PlasmoidItem {
         return result;
     }
     function runningCount(url) { return url ? root.windowsOf(url).windows.length : 0; }
+    function demandsAttention(url) { return url ? root.windowsOf(url).attention : false; }
+    // CDE monitor arrow (FpupY/FpdownY): an entry in the drawer wants attention
+    readonly property bool drawerAttention: isSystem ? trayAttention.count > 0
+        : (!isFolder && drawerUrls.some(u => root.demandsAttention(u)))
     // none of its windows active: the most recently used one; otherwise the next one in opening order
     function activateNext(windows) {
         const a = windows.findIndex(w => w.active);
@@ -288,6 +302,15 @@ PlasmoidItem {
         }
     }
     readonly property alias trayAllModel: trayAll
+    // visible entries that want attention: effectiveStatus folds NeedsAttention into Active,
+    // only the raw status keeps it
+    KItemModels.KSortFilterProxyModel {
+        id: trayAttention
+        sourceModel: trayAll
+        filterRoleName: "status"
+        filterRowCallback: (sourceRow, sourceParent) =>
+            sourceModel.data(sourceModel.index(sourceRow, 0, sourceParent), filterRole) === PlasmaCore.Types.NeedsAttentionStatus
+    }
 
     // only for tools/screenshot.sh: SCHIEFER_DOCK_OPEN=<title> opens this drawer on start
     Timer {
@@ -365,6 +388,8 @@ PlasmoidItem {
             visible: root.drawerUrls.length > 0 || root.drawerOpen || root.isSystem || root.isFolder
             up: !root.drawerOpen
             sunken: true
+            // edges stay in the panel color
+            fill: root.drawerAttention ? Scheme.lampColor : base
         }
         MouseArea {
             id: tabMouse

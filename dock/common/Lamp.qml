@@ -8,6 +8,6 @@ import QtQuick
 Rectangle {
     property bool on: false
     width: 3
-    color: "#ffd700"
+    color: Scheme.lampColor
     visible: on
 }

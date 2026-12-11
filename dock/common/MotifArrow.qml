@@ -11,6 +11,8 @@ Canvas {
     property bool up: true
     property bool sunken: false
     property color base: Kirigami.Theme.backgroundColor
+    // face of the triangle; the edges always follow base
+    property color fill: base
     readonly property var motif: Scheme.motifColors(base)
     readonly property color lightColor: motif.top
     readonly property color darkColor: motif.bottom
@@ -18,6 +20,7 @@ Canvas {
     onUpChanged: requestPaint()
     onSunkenChanged: requestPaint()
     onBaseChanged: requestPaint()
+    onFillChanged: requestPaint()
     onWidthChanged: requestPaint()
     onHeightChanged: requestPaint()
 
@@ -31,7 +34,7 @@ Canvas {
         const lit = sunken ? darkColor : lightColor;
         const shade = sunken ? lightColor : darkColor;
         ctx.lineWidth = 1;
-        ctx.fillStyle = base;
+        ctx.fillStyle = fill;
         ctx.beginPath(); ctx.moveTo(mid, top); ctx.lineTo(r, base_); ctx.lineTo(l, base_); ctx.closePath(); ctx.fill();
         // left flank light; right flank and base line (tip up) dark
         ctx.strokeStyle = up ? lit : shade;

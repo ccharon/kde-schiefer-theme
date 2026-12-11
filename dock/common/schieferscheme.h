@@ -14,6 +14,7 @@
  *    invalid if the scheme has none.
  *  - inactiveTitle / inactiveTitleText: the same for inactive windows (CDE color set 2), for the
  *    icon box (title, well and icon labels as in dtwm).
+ *  - lampColor: lit indicator lamp and attention arrow (CDE FpindcY/FpupY, iconColor6).
  *  - hoverColor(): hover tint from the Motif formula, a third of the way to the light edge.
  *  - tintFrames(): tints the Plasma frames (panel background, popup background) in the window
  *    of an item with the front panel color, or resets them.
@@ -52,6 +53,7 @@ class SchieferScheme : public QObject
     Q_PROPERTY(QColor activeTitleText READ activeTitleText NOTIFY changed)
     Q_PROPERTY(QColor inactiveTitle READ inactiveTitle NOTIFY changed)
     Q_PROPERTY(QColor inactiveTitleText READ inactiveTitleText NOTIFY changed)
+    Q_PROPERTY(QColor lampColor READ lampColor CONSTANT)
 
 public:
     explicit SchieferScheme(QObject *parent = nullptr);
@@ -68,6 +70,7 @@ public:
     QColor activeTitleText() const { return m_activeTitleText; }
     QColor inactiveTitle() const { return m_inactiveTitle; }
     QColor inactiveTitleText() const { return m_inactiveTitleText; }
+    QColor lampColor() const { return QColor(0xff, 0xd7, 0x00); }
 
     // {top, bottom, select, foreground} for the base color, Motif formula
     Q_INVOKABLE QVariantMap motifColors(const QColor &base) const;

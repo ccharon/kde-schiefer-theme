@@ -3,7 +3,8 @@
  * thin raised window frame, dtwm title bar with window menu button in the active title
  * color, drop field ("Install Icon") with an etched separator below it, then flat entries.
  * Entries have no bevel of their own: hover shows the 1 px focus frame in the active title
- * color, pressing sinks the entry. Spacing 5 px as in the subpanel form.
+ * color, pressing sinks the entry. Spacing 5 px as in the subpanel form. Drawers whose entries
+ * can light an indicator lamp indent them by 15 px for the lamp, as dtwm does for monitors.
  * The dialog has no Plasma background; frame, title bar and form come from common/Subpanel.qml,
  * the entry frame from common/EntryFrame.qml.
  * SPDX-License-Identifier: GPL-2.0-or-later
@@ -28,7 +29,9 @@ Subpanel {
     required property var helper
 
     readonly property int rowHeight: Kirigami.Units.iconSizes.medium + 2 * Kirigami.Units.smallSpacing + 4
-    readonly property int listWidth: Math.max(Kirigami.Units.gridUnit * (drawer.isSystem ? 15 : 11), maxLabel + Kirigami.Units.iconSizes.medium + 4 * Kirigami.Units.largeSpacing)
+    // launcher and system entries can light a lamp, folder entries cannot
+    readonly property int lampIndent: drawer.isFolder ? 0 : 15
+    readonly property int listWidth: lampIndent + Math.max(Kirigami.Units.gridUnit * (drawer.isSystem ? 15 : 11), maxLabel + Kirigami.Units.iconSizes.medium + 4 * Kirigami.Units.largeSpacing)
     property int maxLabel: 0
 
     // frame, dtwm title bar and form: common/Subpanel.qml
@@ -46,7 +49,7 @@ Subpanel {
     ColumnLayout {
         id: column
         anchors.fill: parent
-        spacing: 3
+        spacing: 5
 
         // system drawer: system tray entries
         Repeater {
@@ -56,6 +59,7 @@ Subpanel {
                 required property var model
                 required property int index
                 Layout.fillWidth: true
+                Layout.leftMargin: content.lampIndent
                 implicitHeight: content.rowHeight
 
                 EntryFrame {
@@ -65,10 +69,10 @@ Subpanel {
                 }
                 // CDE indicator lamp of a monitored control: lit while the entry wants attention
                 Lamp {
-                    x: 2
+                    x: -content.lampIndent - 3
                     anchors.verticalCenter: parent.verticalCenter
                     height: Math.round(parent.height * 0.5)
-                    on: trayRow.model.effectiveStatus === PlasmaCore.Types.NeedsAttentionStatus
+                    on: trayRow.model.status === PlasmaCore.Types.NeedsAttentionStatus
                 }
                 RowLayout {
                     anchors.fill: parent
@@ -119,6 +123,7 @@ Subpanel {
         // system drawer: configure the system tray
         Item {
             Layout.fillWidth: true
+            Layout.leftMargin: content.lampIndent
             visible: content.drawer.isSystem
             implicitHeight: content.rowHeight
             EntryFrame {
@@ -160,7 +165,7 @@ Subpanel {
             Layout.fillWidth: true
             readonly property int maxRows: Math.max(4, Math.floor((Screen.height * 0.6) / (content.rowHeight + spacing)))
             Layout.preferredHeight: visible ? Math.min(count, maxRows) * (content.rowHeight + spacing) - (count ? spacing : 0) : 0
-            spacing: 3
+            spacing: 5
             clip: true
             boundsBehavior: Flickable.StopAtBounds
             model: content.drawer.isFolder ? content.drawer.folder : null
@@ -226,7 +231,7 @@ Subpanel {
             opacity: 0.7
         }
 
-        // drop field ("Install Icon")
+        // drop field ("Install Icon"); sinks while something is dragged over it (XmDRAG_UNDER_SHADOW_IN)
         Item {
             visible: !content.drawer.isSystem && !content.drawer.isFolder
             Layout.fillWidth: true
@@ -234,22 +239,30 @@ Subpanel {
             EntryFrame {
                 anchors.fill: parent
                 hovered: dropMouse.containsMouse
-                pressed: dropMouse.pressed && dropMouse.containsMouse
+                pressed: (dropMouse.pressed && dropMouse.containsMouse) || dropZone.urlDragInside
             }
             RowLayout {
                 anchors.fill: parent
                 anchors.margins: Kirigami.Units.smallSpacing + 2
                 spacing: Kirigami.Units.largeSpacing
-                // empty sunken well in place of an icon, lighter while something is dragged over it
-                Bevel {
+                Item {
                     Layout.preferredWidth: Kirigami.Units.iconSizes.medium
                     Layout.preferredHeight: Kirigami.Units.iconSizes.medium
-                    sunken: true
-                    fill: dropZone.containsDrag ? Qt.tint(base, Qt.rgba(1, 1, 1, 0.35)) : Qt.tint(base, Qt.rgba(1, 1, 1, 0.12))
+                    // whole icon pixels that fit the icon field, placed on device pixels
+                    CdePixmap {
+                        readonly property real dpr: Window.window?.devicePixelRatio ?? Screen.devicePixelRatio
+                        wantedScale: Math.max(1, Math.floor(parent.width * dpr / 32))
+                        x: Math.round((parent.width - width) / 2 * dpr) / dpr
+                        y: Math.round((parent.height - height) / 2 * dpr) / dpr
+                        width: implicitWidth
+                        height: implicitHeight
+                        source: ":/schiefer/cde/Fpdropz.m.pm"
+                        base: Kirigami.Theme.backgroundColor
+                    }
                 }
                 PlasmaComponents3.Label {
                     Layout.fillWidth: true
-                    text: i18n("Drop an icon here")
+                    text: i18n("Install Icon")
                     elide: Text.ElideRight
                 }
             }
@@ -261,12 +274,12 @@ Subpanel {
             }
             DragAndDrop.DropArea {
                 id: dropZone
-                property bool containsDrag: false
+                property bool urlDragInside: false
                 anchors.fill: parent
-                onDragEnter: event => { if (event.mimeData.hasUrls) containsDrag = true; else event.ignore(); }
-                onDragLeave: containsDrag = false
+                onDragEnter: event => { if (event.mimeData.hasUrls) urlDragInside = true; else event.ignore(); }
+                onDragLeave: urlDragInside = false
                 onDrop: event => {
-                    containsDrag = false;
+                    urlDragInside = false;
                     event.mimeData.urls.forEach(u => content.drawer.addToDrawer(u.toString(), -1));
                 }
             }
@@ -277,8 +290,6 @@ Subpanel {
             Layout.fillWidth: true
             Layout.leftMargin: 1 - content.bodyPad
             Layout.rightMargin: 1 - content.bodyPad
-            Layout.topMargin: 2
-            Layout.bottomMargin: 2
             implicitHeight: 2
             readonly property var motif: Scheme.motifColors(Kirigami.Theme.backgroundColor)
             Rectangle { width: parent.width; height: 1; color: parent.motif.bottom }
@@ -292,17 +303,25 @@ Subpanel {
                 required property string modelData
                 required property int index
                 readonly property var info: content.helper.launcherData(modelData)
-                readonly property int running: content.drawer.runningCount(modelData)
+                readonly property var windows: content.drawer.windowsOf(modelData)
+                readonly property int running: windows.windows.length
                 // open windows for the context menu, read when it opens
                 property var menuWindows: []
 
                 Layout.fillWidth: true
+                Layout.leftMargin: content.lampIndent
                 implicitHeight: content.rowHeight
 
                 EntryFrame {
                     anchors.fill: parent
                     hovered: mouse.containsMouse
                     pressed: mouse.pressed && mouse.containsMouse
+                }
+                Lamp {
+                    x: -content.lampIndent - 3
+                    anchors.verticalCenter: parent.verticalCenter
+                    height: Math.round(parent.height * 0.5)
+                    on: entry.windows.attention
                 }
                 RowLayout {
                     anchors.fill: parent
