@@ -19,3 +19,15 @@ msgstr "Rechts (Knopf mit Quadrat)"
 msgctxt "@title"
 msgid "General"
 msgstr "Allgemein"
+
+msgid "Actions:"
+msgstr "Aktionen:"
+
+msgid "Button shows the desktop"
+msgstr "Knopf zeigt die Arbeitsfläche"
+
+msgid "Button opens the program menu"
+msgstr "Knopf öffnet das Programmmenü"
+
+msgid "Click on the ribs shows all windows, the mouse wheel switches the virtual desktop"
+msgstr "Klick auf die Rippen zeigt alle Fenster, das Mausrad wechselt die Arbeitsfläche"

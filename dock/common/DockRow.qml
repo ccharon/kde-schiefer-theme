@@ -10,6 +10,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 import QtQuick
+import QtQuick.Window
 
 PanelGeometry {
     id: row
@@ -44,16 +45,19 @@ PanelGeometry {
     readonly property int raiseAbove: active ? Math.min(raise, Math.max(0, me.y - edgeT - frameGap)) : 0
     readonly property int raiseBelow: raise - raiseAbove
 
-    // ledge: dark line, 2 px panel surface, 2 px shadow at the bottom of the panel window
+    // one CDE pixel in whole device pixels
+    readonly property real dpr: Window.window?.devicePixelRatio ?? Screen.devicePixelRatio
+    readonly property real u: Math.max(1, Math.round(dpr)) / dpr
+    // ledge at the bottom of the panel window, 2 CDE pixels each: dark line, panel surface, shadow
     readonly property bool ledge: active && Scheme.ledge
-    readonly property int ledgeHeight: 5
+    readonly property real ledgeHeight: 6 * u
     readonly property int ledgeLeft: ledge ? reach(gapBefore, ledgeBefore, me.x - edgeL, true) : 0
     readonly property int ledgeRight: ledge ? reach(gapAfter, ledgeAfter, winSize.width - edgeR - me.x - me.width, false) : 0
     // ledge top in applet coordinates, and how much of the applet it covers
-    readonly property int ledgeY: winSize.height - me.y - ledgeHeight
-    readonly property int ledgeOverlap: ledge ? Math.max(0, target.height - ledgeY + 1) : 0
+    readonly property real ledgeY: winSize.height - me.y - ledgeHeight
+    readonly property int ledgeOverlap: ledge ? Math.max(0, Math.ceil(target.height - ledgeY + 1)) : 0
 
-    // the marked item (schieferLedge defined) inside an applet container, or null
+    // the marked item (schieferLedge defined, true or false) inside an applet container, or null
     function dockItem(c, depth) {
         if (c.schieferLedge !== undefined) return c;
         if (depth <= 0) return null;
@@ -83,7 +87,7 @@ PanelGeometry {
         gapAfter = aGap;
         tabsBefore = !!(before && before.schieferTabRow);
         tabsAfter = !!(after && after.schieferTabRow);
-        ledgeBefore = !!before;
-        ledgeAfter = !!after;
+        ledgeBefore = !!(before && before.schieferLedge);
+        ledgeAfter = !!(after && after.schieferLedge);
     }
 }

@@ -16,7 +16,7 @@ RESTRICT="test"
 
 # libplasma:6= triggers a rebuild when the Plasma ABI changes (the applets link against libplasma)
 DEPEND="
-	dev-qt/qtbase:6=[dbus,gui]
+	dev-qt/qtbase:6=[dbus,gui,widgets]
 	dev-qt/qtdeclarative:6
 	kde-frameworks/kconfig:6
 	kde-frameworks/kcoreaddons:6

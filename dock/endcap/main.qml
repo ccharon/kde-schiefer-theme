@@ -1,9 +1,9 @@
 /*
  * Schiefer end piece: purely decorative end of the dock like the handles on the left and
  * right edge of the CDE front panel (Solaris 10, CDE 1.6): a button as high as the tab row,
- * 20 px wide on an 86 px panel (left with a raised bar, right with a raised square), below it
- * ribs alternating 1 px light and dark down to the ledge. On its outer side it draws the front
- * panel's own 1 px edge, towards the icons a 1 px line. Edges are whole device pixels.
+ * 20 px wide (left with a raised bar, right with a raised square: Fpmenu.l.pm, Fpmin.l.pm), below it
+ * ribs alternating 1 px light and dark down to the panel edge, without ledge. On its outer side it draws
+ * the front panel's own 1 px edge, towards the icons a 1 px line. Edges are whole device pixels.
  * Vertical panels keep the simple form.
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
@@ -32,8 +32,8 @@ PlasmoidItem {
     // one CDE pixel: whole device pixels
     readonly property real dpr: Window.window?.devicePixelRatio ?? Screen.devicePixelRatio
     readonly property real u: Math.max(1, Math.round(dpr)) / dpr
-    // button width as on Solaris: 20 of 86 px panel height
-    readonly property real buttonWidth: Math.round(row.winSize.height * 20 / 86 / u) * u
+    // dtwm: menu and minimize button 20 CDE pixels wide
+    readonly property real buttonWidth: 20 * u
 
     preferredRepresentation: fullRepresentation
     Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
@@ -42,15 +42,42 @@ PlasmoidItem {
     Kirigami.Theme.inherit: !Scheme.usePanelColor
     Kirigami.Theme.backgroundColor: Scheme.usePanelColor ? Scheme.panelColor : undefined
     FrameTint {}
-    // DockRow: the button joins the tab row of the drawers, the ledge runs underneath
+    // DockRow: the button joins the tab row of the drawers; no ledge underneath (as in CDE)
     readonly property bool schieferTabRow: true
-    readonly property bool schieferLedge: true
+    readonly property bool schieferLedge: false
     DockRow {
         id: row
         target: root
         vertical: root.vertical
     }
-    Ledge { row: row }
+    EndcapActions { id: actions }
+    readonly property bool buttonActive: Plasmoid.configuration.buttonAction
+    readonly property bool gripActive: Plasmoid.configuration.gripActions
+    // left button: the desktop's program menu; right button: show the desktop (as dtwm's minimize)
+    function pressButton(anchor) {
+        if (rightSide) actions.kwinShortcut("Show Desktop");
+        else actions.programMenu(Plasmoid, anchor);
+    }
+    // ribs: click shows all windows, the wheel switches the virtual desktop
+    function gripWheel(wheel) {
+        const delta = wheel.angleDelta.y || wheel.angleDelta.x;
+        if (delta !== 0) actions.kwinShortcut(delta > 0 ? "Switch to Previous Desktop" : "Switch to Next Desktop");
+    }
+    // only the left button: the right one keeps Plasma's context menu of the widget
+    component ButtonArea: MouseArea {
+        property Item anchorItem: parent
+        anchors.fill: parent
+        enabled: root.buttonActive
+        acceptedButtons: Qt.LeftButton
+        onClicked: root.pressButton(anchorItem)
+    }
+    component GripArea: MouseArea {
+        anchors.fill: parent
+        enabled: root.gripActive
+        acceptedButtons: Qt.LeftButton
+        onClicked: actions.kwinShortcut("Overview")
+        onWheel: wheel => root.gripWheel(wheel)
+    }
     Plasmoid.icon: "align-horizontal-left"
     toolTipMainText: ""
 
@@ -73,6 +100,8 @@ PlasmoidItem {
             anchors.bottomMargin: 1
             // only slightly raised, like the tabs next to it
             depth: 1
+            sunken: knobArea.pressed || (!root.rightSide && actions.menuOpen)
+            fill: sunken ? motif.select : base
         }
         // left: raised bar, right: small raised square
         Bevel {
@@ -83,6 +112,7 @@ PlasmoidItem {
             height: root.rightSide ? thick : len
             depth: 1
         }
+        ButtonArea { id: knobArea }
     }
 
     // ribbed grip right of the button, columns alternating light and dark
@@ -109,6 +139,7 @@ PlasmoidItem {
                 ctx.fillRect(p, 0, 1, h);
             }
         }
+        GripArea {}
     }
 
     // ---------- horizontal panel ----------
@@ -126,8 +157,8 @@ PlasmoidItem {
         // tab row height; its last line belongs to the ribs (light line under the tabs)
         readonly property real tabRow: root.tabSize + Scheme.tabRaise
         readonly property real ribsTop: tabRow - u
-        // down to the ledge's dark line (or the panel's lower edge)
-        height: (row.ledge ? row.ledgeY : row.winSize.height - row.me.y) - y
+        // down to the panel's lower edge
+        height: row.winSize.height - row.me.y - y
         readonly property real buttonX: atLeft ? u : 0
         readonly property real buttonW: width - u
 
@@ -135,7 +166,7 @@ PlasmoidItem {
         Rectangle {
             x: piece.atLeft ? 0 : piece.width - piece.u
             width: piece.u
-            height: piece.height + (row.ledge ? 1 : 0)
+            height: piece.height
             color: piece.atLeft ? root.lightColor : root.darkColor
         }
         Rectangle {
@@ -144,6 +175,7 @@ PlasmoidItem {
             color: root.lightColor
         }
 
+        // pressed as in FpmenuY/FpminY: sunken in the select color, the symbol stays raised
         Bevel {
             id: button
             x: piece.buttonX
@@ -152,34 +184,34 @@ PlasmoidItem {
             height: piece.ribsTop - piece.u
             depth: 1
             crisp: true
+            sunken: buttonArea.pressed || (!root.rightSide && actions.menuOpen)
+            fill: sunken ? motif.select : base
+            ButtonArea { id: buttonArea }
         }
-        // left: raised bar (CDE: 12x4 in a 20x14 button), right: raised square (4x4)
+        // left: raised bar 12x4, right: raised square 4x4 (CDE pixels, as in the pixmaps)
         Bevel {
-            readonly property real thick: Math.max(3, Math.round(button.height * 4 / 14 / piece.u)) * piece.u
-            readonly property real len: Math.max(3, Math.round(button.width * 12 / 20 / piece.u)) * piece.u
-            width: root.rightSide ? thick : len
-            height: thick
+            width: (root.rightSide ? 4 : 12) * piece.u
+            height: 4 * piece.u
             x: button.x + Math.round((button.width - width) / 2 / piece.u) * piece.u
             y: button.y + Math.round((button.height - height) / 2 / piece.u) * piece.u
             depth: 1
             crisp: true
         }
 
-        // ribs: dark ground, light ribs every second CDE pixel, the first right under the
-        // button, the last one followed by a dark one
+        // ribs: dark ground, light ribs every second CDE pixel from the first right under the button
         Item {
             id: grip
             y: piece.ribsTop
             x: piece.atLeft ? piece.u : -piece.u
             width: piece.buttonW + piece.u
             height: piece.height - y
-            readonly property int count: Math.floor(height / piece.u)
+            readonly property int count: Math.max(0, Math.ceil(Math.floor(height / piece.u) / 2))
             Rectangle {
                 anchors.fill: parent
                 color: root.darkColor
             }
             Repeater {
-                model: Math.max(0, Math.floor(grip.count / 2))
+                model: grip.count
                 delegate: Rectangle {
                     required property int index
                     y: 2 * index * piece.u
@@ -195,6 +227,7 @@ PlasmoidItem {
                 height: grip.height
                 color: piece.atLeft ? root.lightColor : root.darkColor
             }
+            GripArea {}
         }
     }
 }

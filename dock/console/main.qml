@@ -25,10 +25,10 @@ PlasmoidItem {
     // one CDE pixel: whole device pixels
     readonly property real dpr: Window.window?.devicePixelRatio ?? Screen.devicePixelRatio
     readonly property real u: Math.max(1, Math.round(dpr)) / dpr
-    // the raised box: from the top of the tab row down to the ledge, across the panel spacing
-    // up to the neighbors
+    // the raised box: from the top of the tab row across the panel spacing up to the neighbors;
+    // its dark lower edge is the upper half of the ledge's dark line
     readonly property real boxTop: row.active ? -row.raiseAbove : 0
-    readonly property real boxBottom: row.active ? (row.ledge ? row.ledgeY : row.winSize.height - row.me.y) : height
+    readonly property real boxBottom: row.active ? (row.ledge ? row.ledgeY + u : row.winSize.height - row.me.y) : height
     readonly property real gapLeft: row.active ? Math.max(0, row.gapBefore) : 0
     readonly property real gapRight: row.active ? Math.max(0, row.gapAfter) : 0
     // inside the box: below the front panel's and the box's light line, above the box's dark line

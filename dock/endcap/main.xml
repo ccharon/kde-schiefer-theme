@@ -6,5 +6,9 @@
   <group name="General">
     <!-- left: button with a bar (window menu) | right: button with a square (minimize) -->
     <entry name="side" type="String"><default>left</default></entry>
+    <!-- left button opens the program menu, right button shows the desktop -->
+    <entry name="buttonAction" type="Bool"><default>true</default></entry>
+    <!-- click on the ribs shows all windows, the wheel switches the virtual desktop -->
+    <entry name="gripActions" type="Bool"><default>true</default></entry>
   </group>
 </kcfg>
