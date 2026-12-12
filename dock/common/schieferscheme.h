@@ -38,11 +38,8 @@ class SchieferScheme : public QObject
     QML_NAMED_ELEMENT(Scheme)
     QML_SINGLETON
 
-    Q_PROPERTY(QString schemeName READ schemeName NOTIFY changed)
     // empty if the scheme has no [Schiefer] group
     Q_PROPERTY(QStringList desktopColors READ desktopColors NOTIFY changed)
-    Q_PROPERTY(QColor frontPanel READ frontPanel NOTIFY changed)
-    Q_PROPERTY(bool hasFrontPanel READ hasFrontPanel NOTIFY changed)
     // option frontpanel-color on and the scheme has FrontPanel
     Q_PROPERTY(bool usePanelColor READ usePanelColor NOTIFY changed)
     // front panel color if usePanelColor, otherwise invalid
@@ -58,10 +55,7 @@ class SchieferScheme : public QObject
 public:
     explicit SchieferScheme(QObject *parent = nullptr);
 
-    QString schemeName() const { return m_name; }
     QStringList desktopColors() const { return m_desktopColors; }
-    QColor frontPanel() const { return m_frontPanel; }
-    bool hasFrontPanel() const { return m_frontPanel.isValid(); }
     bool usePanelColor() const { return m_panelEnabled && m_frontPanel.isValid(); }
     QColor panelColor() const { return usePanelColor() ? m_frontPanel : QColor(); }
     int tabRaise() const { return m_tabRaise; }

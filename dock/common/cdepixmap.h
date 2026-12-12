@@ -18,7 +18,6 @@ class CdePixmap : public QQuickPaintedItem
     // color behind the icon; its Motif colors replace the symbolic shadow and select colors
     Q_PROPERTY(QColor base READ base WRITE setBase NOTIFY baseChanged)
     // device pixels per icon pixel: wantedScale, or round(dpr) while it is 0; at least 1
-    Q_PROPERTY(int pixelScale READ pixelScale NOTIFY pixelScaleChanged)
     Q_PROPERTY(int wantedScale READ wantedScale WRITE setWantedScale NOTIFY wantedScaleChanged)
 
 public:
@@ -28,7 +27,6 @@ public:
     void setSource(const QString &source);
     QColor base() const { return m_base; }
     void setBase(const QColor &base);
-    int pixelScale() const { return m_scale; }
     int wantedScale() const { return m_wantedScale; }
     void setWantedScale(int wantedScale);
 
@@ -37,7 +35,6 @@ public:
 Q_SIGNALS:
     void sourceChanged();
     void baseChanged();
-    void pixelScaleChanged();
     void wantedScaleChanged();
 
 protected:

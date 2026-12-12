@@ -175,10 +175,7 @@ void CdePixmap::updateScale()
 {
     const qreal dpr = window() ? window()->effectiveDevicePixelRatio() : 1.0;
     const int scale = std::max(1, m_wantedScale > 0 ? m_wantedScale : int(std::lround(dpr)));
-    if (scale != m_scale) {
-        m_scale = scale;
-        Q_EMIT pixelScaleChanged();
-    }
+    m_scale = scale;
     setImplicitSize(m_image.width() * m_scale / dpr, m_image.height() * m_scale / dpr);
 }
 

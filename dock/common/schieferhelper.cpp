@@ -1,7 +1,7 @@
 /*
  * Schiefer: small helpers for the dock widgets
  * Launcher part after the Quicklaunch applet from kdeplasma-addons (David Rosca, GPL-2.0-only OR GPL-3.0-only)
- * SPDX-License-Identifier: GPL-2.0-or-later
+ * SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only
  */
 #include "schieferhelper.h"
 

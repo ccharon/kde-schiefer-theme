@@ -62,8 +62,8 @@ panels().forEach(function (p) { if (["bottom", "left", "right"].indexOf(p.locati
 
 var panel = new Panel;
 panel.location = "bottom";
-// the workspace switch in the console looks best at 80 px
-panel.height = 80;
+// 80 px holds the console's 74 px CDE box plus the panel edges; larger fonts get more room
+panel.height = Math.max(80, Math.round(gridUnit * 4));
 panel.floating = false;
 panel.alignment = "center";
 panel.lengthMode = "fit";
@@ -81,6 +81,8 @@ function drawer(face, main, list, title) {
     w.currentConfigGroup = ["General"];
     w.writeConfig("face", face);
     if (main) w.writeConfig("mainUrl", main);
+    // the main launcher is never listed again in its own drawer
+    list = list.filter(function (u) { return u != main; });
     if (list.length) w.writeConfig("drawerUrls", list);
     if (title) w.writeConfig("title", title.text);
     var old = takeDrawer(face, title);
