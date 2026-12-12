@@ -51,7 +51,7 @@ if git -C "$ROOT" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
         [ "${SCHIEFER_DIRTY:-}" = 1 ] || exit 1
         echo "SCHIEFER_DIRTY=1: packing anyway; DISTDIR then holds a tarball that differs from the release." >&2
     fi
-    untracked="$(git -C "$ROOT" ls-files --others --exclude-standard -- "${FILES[@]}" packaging/x11-themes tools/install-overlay.sh | grep -vE '(^|/)(build|__pycache__)/|^(kstyle|greeter)/test/|^kstyle/render\.sh$|comparison\.png$' || true)"
+    untracked="$(git -C "$ROOT" ls-files --others --exclude-standard -- "${FILES[@]}" packaging/x11-themes tools/install-overlay.sh | grep -vE '(^|/)(build|__pycache__)/|^(kstyle|greeter|settings)/test/|^kstyle/render\.sh$|comparison\.png$' || true)"
     changed="$(git -C "$ROOT" diff --name-only HEAD -- "${FILES[@]}" packaging/x11-themes tools/install-overlay.sh)"
     if [ -n "$untracked$changed" ]; then
         printf 'Not committed:\n%s\n' "$(printf '%s\n%s' "$untracked" "$changed" | sed '/^$/d')" >&2
@@ -65,7 +65,7 @@ printf 'masters = gentoo\nthin-manifests = true\n' > "$DIST/overlay/metadata/lay
 echo schiefer-dist > "$DIST/overlay/profiles/repo_name"
 tar -C "$ROOT" --transform "s,^,schiefer-$V/,SH" \
     --exclude=build --exclude=.upstream-base --exclude=__pycache__ --exclude=comparison.png \
-    --anchored --exclude='kstyle/preview*.png' --exclude=kstyle/test --exclude=greeter/test --exclude=kstyle/render.sh \
+    --anchored --exclude='kstyle/preview*.png' --exclude=kstyle/test --exclude=greeter/test --exclude=settings/test --exclude=kstyle/render.sh \
     --sort=name --owner=0 --group=0 --numeric-owner --mode=u+rwX,go+rX,go-w \
     -cJf "$DIST/schiefer-$V.tar.xz" "${FILES[@]}"
 
