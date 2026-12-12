@@ -39,18 +39,26 @@ Item {
         onTriggered: item.activate()
     }
 
+    // aboutToActivate may close the list or drawer holding this item: read everything before it, and give
+    // the tray a source that outlives the popup (plasmashell positions SNI menus at it after a D-Bus reply)
     function activate() {
+        const t = tray, plasmoid = isPlasmoid, applet = appletItem;
+        const sni = model?.itemType === "StatusNotifier" ? model.DataEngineSource : "";
         aboutToActivate();
-        if (anchorSelf) tray.popupAnchor = item;
-        if (isPlasmoid) tray.togglePlasmoid(appletItem);
-        else if (model?.itemType === "StatusNotifier") tray.activateSni(model.DataEngineSource, item);
-        else tray.toggleTrayPopup();
+        if (anchorSelf) t.popupAnchor = item;
+        const source = anchorSelf ? item : t.popupAnchor;
+        if (plasmoid) t.togglePlasmoid(applet);
+        else if (sni) t.activateSni(sni, source);
+        else t.toggleTrayPopup();
     }
     function contextMenu() {
+        const t = tray;
+        const sni = model?.itemType === "StatusNotifier" ? model.DataEngineSource : "";
         aboutToActivate();
-        if (anchorSelf) tray.popupAnchor = item;
-        if (model?.itemType === "StatusNotifier") tray.sniContextMenu(model.DataEngineSource, item);
-        else tray.toggleTrayPopup();
+        if (anchorSelf) t.popupAnchor = item;
+        const source = anchorSelf ? item : t.popupAnchor;
+        if (sni) t.sniContextMenu(sni, source);
+        else t.toggleTrayPopup();
     }
 
     Kirigami.Icon {
