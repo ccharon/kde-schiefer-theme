@@ -33,7 +33,7 @@ def index_pgm(out, pattern="koeper"):
 
 
 def palettes():
-    """One tile per palette in the first desktop color, for theme.conf.user files that still name one."""
+    """One tile per palette in the first desktop color; theme.conf.user may name one as background."""
     colors = os.path.join(HERE, "..", "colors")
     out = os.path.join(HERE, "sddm", "schiefer", "backdrops")
     os.makedirs(out, exist_ok=True)
@@ -48,8 +48,10 @@ def palettes():
 def main():
     if sys.argv[1:] == ["--palettes"]:
         palettes()
-    else:
+    elif len(sys.argv) in (3, 4):
         tile(*sys.argv[1:4])
+    else:
+        sys.exit(__doc__)
 
 if __name__ == "__main__":
     main()

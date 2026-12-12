@@ -91,6 +91,7 @@ Item {
                         }
                     }
                     Text {
+                        textFormat: Text.PlainText
                         renderType: menu.pal.renderType
                         id: txt
                         x: row.modelData.type === "title" ? Math.round(menu.pal.u * 0.5) : 2 * menu.pal.u

@@ -79,7 +79,7 @@ Bevel {
             for (let g = 0; g < groups; ++g) {
                 if (g > 0) colon();
                 digit(Math.floor(vals[g] / 10), x); x += dw + gap;
-                digit(vals[g] % 10, x); x += dw + (g < groups - 1 ? 0 : 0);
+                digit(vals[g] % 10, x); x += dw;
             }
         }
     }

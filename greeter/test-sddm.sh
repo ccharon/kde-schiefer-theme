@@ -1,7 +1,7 @@
 #!/bin/bash
 # Offscreen image of the SDDM theme (no window): greeter/test-sddm.sh out.png [WIDTH HEIGHT]
 #   SCHIEFER_TEST_STAGE=empty|user|pass|busy  SCHIEFER_TEST_MENU=1  SCHIEFER_TEST_MSG=1  SCHIEFER_TEST_HOST=name
-set -eu
+set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 OUT="$(realpath -m "$1")"; W="${2:-1600}"; H="${3:-1000}"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
@@ -19,8 +19,23 @@ Item { id: r; width: $W; height: $H
       if ("${SCHIEFER_TEST_MSG:-}") m.message = "Login incorrect. Please try again.";
       if ("${SCHIEFER_TEST_MENU:-}") m.openOptions();
   } }
-  Timer { interval: 2500; running: true; onTriggered: l.grabToImage(res => { res.saveToFile("$OUT"); Qt.quit(); }) } }
+  Timer { interval: 2500; running: true; onTriggered: {
+      if (l.status !== Loader.Ready) console.error("Main.qml did not load");
+      l.grabToImage(res => res.saveToFile("$OUT"));
+  } } }
 QML
 sed -i 's/MainScript=Main.qml/MainScript=t.qml/' "$T/metadata.desktop"
 [ -n "${SCHIEFER_TEST_HOST:-}" ] && printf '[General]\nhostName=%s\n' "$SCHIEFER_TEST_HOST" > "$T/theme.conf.user"
-QT_QPA_PLATFORM=offscreen timeout 15 sddm-greeter-qt6 --test-mode --theme "$T" 2>&1 | grep -vE "Socket error|^Reading|portal|High-DPI|Loading|Adding view" || true
+rm -f "$OUT"
+# the greeter has no quit in test mode: stop it once the image is written
+QT_QPA_PLATFORM=offscreen sddm-greeter-qt6 --test-mode --theme "$T" >"$T/log" 2>&1 &
+PID=$!
+for _ in $(seq 150); do
+    [ -s "$OUT" ] && break
+    kill -0 "$PID" 2>/dev/null || break
+    sleep 0.1
+done
+kill "$PID" 2>/dev/null || true
+wait "$PID" 2>/dev/null || true
+grep -vE "Socket error|^Reading|portal|High-DPI|Loading|Adding view" "$T/log" || true
+[ -s "$OUT" ] || { echo "no image written" >&2; exit 1; }

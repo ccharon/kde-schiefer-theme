@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 import QtQuick
+import "T.js" as T
 import QtQuick.Layouts
 
 RowLayout {
@@ -21,8 +22,9 @@ RowLayout {
         spacing: 0
         Layout.fillWidth: true
         Layout.alignment: Qt.AlignVCenter
-        Text { renderType: head.pal.renderType; text: head.greeting; visible: text !== ""; font: head.pal.font; color: head.pal.fg }
+        Text { textFormat: Text.PlainText; renderType: head.pal.renderType; text: head.greeting; visible: text !== ""; font: head.pal.font; color: head.pal.fg }
         Text {
+            textFormat: Text.PlainText
             renderType: head.pal.renderType
             text: head.host
             color: head.pal.fg
@@ -32,7 +34,7 @@ RowLayout {
             elide: Text.ElideRight
             Layout.fillWidth: true
         }
-        Text { renderType: head.pal.renderType; text: head.subtitle; visible: text !== ""; font: head.pal.font; color: head.pal.fg; opacity: 0.8; elide: Text.ElideRight; Layout.fillWidth: true }
+        Text { textFormat: Text.PlainText; renderType: head.pal.renderType; text: head.subtitle; visible: text !== ""; font: head.pal.font; color: head.pal.fg; opacity: 0.8; elide: Text.ElideRight; Layout.fillWidth: true }
     }
     ColumnLayout {
         visible: head.showClock
@@ -40,9 +42,10 @@ RowLayout {
         Layout.alignment: Qt.AlignTop
         SevenSeg { pal: head.pal; now: head.now; Layout.alignment: Qt.AlignHCenter }
         Text {
+            textFormat: Text.PlainText
             renderType: head.pal.renderType
             Layout.alignment: Qt.AlignHCenter
-            text: head.now.toLocaleDateString(Qt.locale(), "ddd, d. MMM yyyy")
+            text: head.now.toLocaleDateString(Qt.locale(), T.t("ddd, d. MMM yyyy", "ddd, MMM d, yyyy"))
             font: head.pal.font
             color: head.pal.fg
         }

@@ -36,6 +36,7 @@ Item {
         fill: ma.containsMouse ? o.pal.hover(o.pal.bg) : o.pal.bg
 
         Text {
+            textFormat: Text.PlainText
             id: label
             renderType: o.pal.renderType
             anchors.verticalCenter: parent.verticalCenter

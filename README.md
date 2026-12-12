@@ -115,7 +115,7 @@ The SDDM theme reads `/usr/share/sddm/themes/schiefer/theme.conf`, overridden by
 
 | Key | Type | Default | Effect |
 |---|---|---|---|
-| `hostName` | text | system host name | large name on the panel |
+| `hostName` | text | system host name | name in the greeting "Welcome to <name>" |
 | `subtitle` | text | empty | line below the host name; empty hides the line |
 | `fontSize` | points | system font, at least 10 | text size |
 | `logo` | file | empty: emblem (workstation with a globe) | image in the picture panel on the left, path relative to the theme or absolute; the user picture replaces it after the user name |
@@ -132,6 +132,7 @@ greeter/test-sddm.sh out.png               # SDDM theme offscreen
 SCHIEFER_TEST_STAGE=empty SCHIEFER_TEST_HOST=workstation LC_ALL=C.UTF-8 \
   greeter/test-sddm.sh greeter/sddm/schiefer/preview.png 1280 800   # preview on the SDDM settings page
 greeter/test-lock.sh out.png dialog        # lock screen in an isolated session
+greeter/test-lock-keys.sh                  # lock screen keyboard handling (qmltestrunner)
 plymouth/make_plymouth.py                  # boot screen images and script template
 python3 konsole/make_konsole.py            # Konsole schemes and profiles; fails if a color pair is hard to read
 PLY_PREFIX=... plymouth/test-plymouth.sh out.png [boot|password|shutdown]   # see plymouth/README.md

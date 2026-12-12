@@ -1,4 +1,5 @@
 // launch lamp like the one above EXIT on the dock: sunken socket, blinks while something runs
+// SPDX-License-Identifier: GPL-2.0-or-later
 import QtQuick
 
 Bevel {

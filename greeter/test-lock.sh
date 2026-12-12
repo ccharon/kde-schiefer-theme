@@ -3,7 +3,7 @@
 #   greeter/test-lock.sh out.png [dialog]     "dialog" shows the password panel right away
 # Builds the shell copy with settings/build/bin/schiefer-lockscreen-refresh in a test directory; the real
 # session stays untouched.
-set -eu
+set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$(realpath -m "$1")"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT

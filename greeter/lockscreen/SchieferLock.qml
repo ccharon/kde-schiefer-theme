@@ -72,7 +72,7 @@ Item {
         function onInfoMessageChanged() { ui.handleMessage(authenticator.infoMessage); }
         function onErrorMessageChanged() { ui.handleMessage(authenticator.errorMessage); }
         function onPromptChanged(msg) { ui.handleMessage(authenticator.prompt); }
-        function onPromptForSecretChanged(msg) { field.grab(); }
+        function onPromptForSecretChanged(msg) { ui.focusInput(); }
     }
 
     SessionManagement { id: sessionManagement }
@@ -82,17 +82,23 @@ Item {
     Connections {
         target: root
         function onClearPassword() {
-            field.grab();
+            ui.focusInput();
             field.input.text = "";
             field.input.text = Qt.binding(() => PasswordSync.password);
         }
         function onNotificationRepeated() { shake.restart(); }
     }
 
+    // a hidden field with focus would swallow the keys that should wake the dialog
+    function focusInput() {
+        if (screen.uiVisible) field.grab();
+        else screen.forceActiveFocus();
+    }
+
     function unlock() {
         if (noPassword) { Qt.quit(); return; }
         if (!screen.uiVisible || authenticator.graceLocked || graceLockTimer.running) return;
-        okButton.forceActiveFocus();       // works around QTBUG-55460 like the Plasma shell
+        okButton.forceActiveFocus();       // commits the input method preedit text, as the Plasma shell does
         authenticator.respond(field.text);
     }
 
@@ -176,16 +182,18 @@ Item {
                     Layout.alignment: Qt.AlignHCenter
                 }
                 Text {
+                    textFormat: Text.PlainText
                     renderType: pal.renderType
                     Layout.alignment: Qt.AlignHCenter
-                    text: ui.now.toLocaleDateString(Qt.locale(), "dddd, d. MMMM yyyy")
+                    text: ui.now.toLocaleDateString(Qt.locale(), T.t("dddd, d. MMMM yyyy", "dddd, MMMM d, yyyy"))
                     font: pal.font
                     color: pal.panelText
                 }
                 Text {
+                    textFormat: Text.PlainText
                     renderType: pal.renderType
                     Layout.alignment: Qt.AlignHCenter
-                    text: T.t("%1 – gesperrt", "%1 – locked").arg(kuser.host)
+                    text: T.t("%1 (gesperrt)", "%1 (locked)").arg(kuser.host)
                     font.family: pal.font.family
                     font.bold: true
                     font.pixelSize: Math.round(pal.u * 1.1)
@@ -207,7 +215,7 @@ Item {
 
                 Header {
                     pal: pal
-                    greeting: T.t("Gesperrt seit %1", "Locked since %1").arg(ui.lockedAt.toLocaleTimeString(Qt.locale(), "HH:mm"))
+                    greeting: T.t("Gesperrt seit %1", "Locked since %1").arg(ui.lockedAt.toLocaleTimeString(Qt.locale(), Locale.ShortFormat))
                     host: kuser.host
                     subtitle: ui.fullName !== "" ? ui.fullName + " (" + ui.loginName + ")" : ui.loginName
                     now: ui.now
@@ -216,6 +224,7 @@ Item {
                 Etch { base: pal.bg; Layout.fillWidth: true }
 
                 Text {
+                    textFormat: Text.PlainText
                     renderType: pal.renderType
                     Layout.alignment: Qt.AlignHCenter
                     font: pal.font
@@ -240,10 +249,15 @@ Item {
 
                 RowLayout {
                     Layout.alignment: Qt.AlignHCenter
-                    Layout.preferredHeight: pal.u
+                    Layout.minimumHeight: pal.u
+                    Layout.maximumWidth: 24 * pal.u
                     spacing: Math.round(pal.u / 2)
                     Lamp { pal: pal; busy: graceLockTimer.running; visible: busy }
                     Text {
+                        textFormat: Text.PlainText
+                        Layout.fillWidth: true
+                        Layout.maximumWidth: 24 * pal.u
+                        wrapMode: Text.WordWrap
                         renderType: pal.renderType
                         font: pal.font
                         color: root.notification !== "" ? pal.alert : pal.fg

@@ -21,13 +21,13 @@ Item {
 
     Pal {
         id: pal
-        bg: config.dialogColor || "#bec2d3"
-        field: config.fieldColor || "#e2e5ed"
-        active: config.activeColor || "#60729e"
-        activeText: config.activeTextColor || "#ffffff"
-        fg: config.textColor || "#000000"
-        fieldText: config.fieldTextColor || fg
-        alert: config.alertColor || "#a02828"
+        bg: root.color(config.dialogColor, "#bec2d3")
+        field: root.color(config.fieldColor, "#e2e5ed")
+        active: root.color(config.activeColor, "#60729e")
+        activeText: root.color(config.activeTextColor, "#ffffff")
+        fg: root.color(config.textColor, "#000000")
+        fieldText: root.color(config.fieldTextColor, fg)
+        alert: root.color(config.alertColor, "#a02828")
         fontPoints: Number(config.fontSize) || 0
     }
 
@@ -142,10 +142,11 @@ Item {
     // An empty or missing background file gives twill in backgroundColor. The SDDM settings page deletes the
     // previous image when it sets or clears one, even the tile of the Schiefer settings outside the theme.
     // Built as XPM text: a Canvas resamples at fractional scales.
-    readonly property color backdropColor: {
-        // Qt.color throws on a hand-edited value it cannot parse.
-        try { return Qt.color(config.backgroundColor || "#8fa3bf"); } catch (e) { return "#8fa3bf"; }
+    // Qt.color throws on a hand-edited value it cannot parse; the fallback keeps the dialog readable
+    function color(value, fallback) {
+        try { return value ? Qt.color(value) : fallback; } catch (e) { return fallback; }
     }
+    readonly property color backdropColor: color(config.backgroundColor, "#8fa3bf")
     function twillUrl() {
         const c = root.backdropColor;
         const levels = Twill.ramp8(Math.round(c.r * 255), Math.round(c.g * 255), Math.round(c.b * 255));
@@ -201,6 +202,8 @@ Item {
                             ? root.currentInfo.realName + " (" + root.userName + ")" : root.userName)
                 Layout.fillHeight: true
                 Layout.preferredWidth: 14 * pal.u
+                // dropped on screens too narrow for the whole dialog
+                visible: root.width >= 48 * pal.u
             }
 
             ColumnLayout {
@@ -211,6 +214,7 @@ Item {
                 Layout.margins: Math.round(pal.u * 0.5)
 
                 Text {
+                    textFormat: Text.PlainText
                     renderType: pal.renderType
                     Layout.fillWidth: true
                     Layout.topMargin: Math.round(pal.u * 0.5)
@@ -222,6 +226,7 @@ Item {
                     font.pixelSize: Math.round(pal.u * 1.3)
                 }
                 Text {
+                    textFormat: Text.PlainText
                     renderType: pal.renderType
                     Layout.fillWidth: true
                     horizontalAlignment: Text.AlignHCenter
@@ -239,6 +244,7 @@ Item {
                     Layout.alignment: Qt.AlignHCenter
                     spacing: Math.round(pal.u * 0.25)
                     Text {
+                        textFormat: Text.PlainText
                         renderType: pal.renderType
                         font: pal.font
                         color: pal.fg
@@ -260,10 +266,16 @@ Item {
                 // message line: errors, Caps Lock, login in progress
                 RowLayout {
                     Layout.alignment: Qt.AlignHCenter
-                    Layout.preferredHeight: pal.u
+                    Layout.minimumHeight: pal.u
+                    Layout.maximumWidth: 28 * pal.u
                     spacing: Math.round(pal.u / 2)
                     Lamp { pal: pal; busy: root.stage === "busy"; visible: busy; Layout.alignment: Qt.AlignVCenter }
                     Text {
+                        textFormat: Text.PlainText
+                        Layout.fillWidth: true
+                        Layout.maximumWidth: 28 * pal.u
+                        wrapMode: Text.WordWrap
+                        horizontalAlignment: Text.AlignHCenter
                         renderType: pal.renderType
                         font: pal.font
                         color: root.message !== "" ? pal.alert : pal.fg
