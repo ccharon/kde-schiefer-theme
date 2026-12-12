@@ -370,10 +370,7 @@ PlasmoidItem {
                                 tray: tray
                                 interactive: false
                                 anchorSelf: false
-                                onAboutToActivate: {
-                                    listPopup.visible = false;
-                                    tray.popupAnchor = moreTile;
-                                }
+                                onAboutToActivate: tray.popupAnchor = moreTile
                             }
                         }
                 }

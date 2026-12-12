@@ -86,7 +86,6 @@ Subpanel {
                         index: trayRow.index
                         tray: content.drawer.tray
                         interactive: false
-                        onAboutToActivate: content.drawer.closeDrawer()
                     }
                     ColumnLayout {
                         Layout.fillWidth: true

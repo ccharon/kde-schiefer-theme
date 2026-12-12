@@ -17,7 +17,7 @@ Item {
     property bool interactive: true
     // open system tray popups at this icon instead of the bridge's popupAnchor
     property bool anchorSelf: false
-    // called before activating (for example to close the drawer)
+    // called before activating; closing the holding list here would close the new popup too
     signal aboutToActivate()
 
     readonly property bool isPlasmoid: model?.itemType === "Plasmoid"
@@ -39,8 +39,7 @@ Item {
         onTriggered: item.activate()
     }
 
-    // aboutToActivate may close the list or drawer holding this item: read everything before it. Entries
-    // of a popup give the tray the panel anchor, because plasmashell positions SNI menus after a D-Bus reply
+    // entries of a popup give the tray the panel anchor: plasmashell positions SNI menus after a D-Bus reply
     function activate() {
         const t = tray, plasmoid = isPlasmoid, applet = appletItem;
         const sni = model?.itemType === "StatusNotifier" ? model.DataEngineSource : "";
