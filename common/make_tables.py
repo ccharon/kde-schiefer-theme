@@ -45,7 +45,7 @@ def block(path, body):
 def twill_js():
     pgm = os.path.join(ROOT, "greeter", "sddm", "schiefer", "backdrops", "koeper.pgm")
     if not os.path.exists(pgm):
-        sys.exit(f"{pgm} is missing; python3 greeter/make_backdrop.py --palettes writes it")
+        sys.exit(f"{pgm} is missing; python3 greeter/make_backdrop.py --index writes it")
     with open(pgm, encoding="ascii", errors="replace") as f:
         tokens = f.read().split()
     if len(tokens) < 4 or tokens[0] != "P2" or not tokens[1].isdigit() or not tokens[2].isdigit() or tokens[3] != "5":

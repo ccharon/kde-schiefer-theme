@@ -2,8 +2,8 @@
 """Twill tile in a desktop color, colored exactly like the backdrop plugin does it
 (index tile + ramp from common/schiefercolors.py).
    python3 greeter/make_backdrop.py '#8fa3bf' out.png [pattern]
-   python3 greeter/make_backdrop.py --palettes   -> greeter/sddm/schiefer/backdrops/<palette>.png, koeper.pgm
-The splash screen tile is the one of the Schiefer palette (first desktop color). koeper.pgm holds the ramp
+   python3 greeter/make_backdrop.py --index      -> greeter/sddm/schiefer/backdrops/koeper.pgm
+The splash screen tile (splash/images/backdrop.png) is the one in #8fa3bf. koeper.pgm holds the ramp
 level (0-5) per pixel; the settings module colors it for the login backdrop. After a new koeper.pgm run
 common/make_tables.py; it writes the levels for the SDDM theme (backdrops/twill.js)."""
 import os, sys
@@ -32,22 +32,14 @@ def index_pgm(out, pattern="koeper"):
             f.write(" ".join(str(v) for v in lv[y * w:(y + 1) * w]) + "\n")
 
 
-def palettes():
-    """One tile per palette in the first desktop color; theme.conf.user may name one as background."""
-    colors = os.path.join(HERE, "..", "colors")
-    out = os.path.join(HERE, "sddm", "schiefer", "backdrops")
-    os.makedirs(out, exist_ok=True)
-    for fn in sorted(os.listdir(colors)):
-        if fn.startswith("Schiefer") and fn.endswith(".colors"):
-            short = (fn[len("Schiefer"):-len(".colors")] or "Schiefer").lower()
-            tile(sc.hexcolor(sc.login_roles(os.path.join(colors, fn))["desktop"]), os.path.join(out, short + ".png"))
-            print(os.path.join(out, short + ".png"))
-    index_pgm(os.path.join(out, "koeper.pgm"))
-    print(os.path.join(out, "koeper.pgm"))
+def index():
+    out = os.path.join(HERE, "sddm", "schiefer", "backdrops", "koeper.pgm")
+    index_pgm(out)
+    print(out)
 
 def main():
-    if sys.argv[1:] == ["--palettes"]:
-        palettes()
+    if sys.argv[1:] == ["--index"]:
+        index()
     elif len(sys.argv) in (3, 4):
         tile(*sys.argv[1:4])
     else:
