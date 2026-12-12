@@ -2,6 +2,7 @@
 # Captures the splash screen or the logout dialog in isolation (own KWin session):
 #   greeter/test-lnf.sh splash out.png        ksplashqml --test (stages advance by themselves in test mode)
 #   greeter/test-lnf.sh logout out.png        ksmserver-logout-greeter --windowed
+#   SCHIEFER_TEST_HOST=name SCHIEFER_TEST_USER=name   shown instead of the real host and user (for previews)
 # The global theme package is copied with symlinks resolved (KPackage rejects symlinks leaving the package).
 set -eu
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -9,6 +10,21 @@ WAS="$1"; OUT="$(realpath -m "$2")"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 mkdir -p "$T/plasma/look-and-feel"
 cp -rL "$ROOT/lookandfeel/schiefer.desktop" "$T/plasma/look-and-feel/"
+C="$T/plasma/look-and-feel/schiefer.desktop/contents"
+# values go in as JSON strings, so quotes in them stay text
+SCHIEFER_TEST_HOST="${SCHIEFER_TEST_HOST:-}" SCHIEFER_TEST_USER="${SCHIEFER_TEST_USER:-}" python3 -I - "$C/splash/Splash.qml" "$C/logout/Logout.qml" <<'PY'
+import json, os, sys
+host, user = os.environ["SCHIEFER_TEST_HOST"], os.environ["SCHIEFER_TEST_USER"]
+for path in sys.argv[1:]:
+    with open(path, encoding="utf-8") as f:
+        text = f.read()
+    if host:
+        text = text.replace("kuser.host", json.dumps(host))
+    if user:
+        text = text.replace("kuser.fullName || kuser.loginName", json.dumps(user)).replace("kuser.loginName", json.dumps(user))
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(text)
+PY
 case "$WAS" in
     splash) CMD="ksplashqml --test --window schiefer.desktop" ;;
     logout) G=$(ls /usr/libexec/ksmserver-logout-greeter /usr/lib/*/libexec/ksmserver-logout-greeter 2>/dev/null | head -1)

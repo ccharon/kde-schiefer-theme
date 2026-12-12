@@ -183,6 +183,8 @@ kstyle/render.sh out.png                   # Qt gallery offscreen
 greeter/test-sddm.sh out.png               # SDDM theme offscreen
 SCHIEFER_TEST_STAGE=empty SCHIEFER_TEST_HOST=workstation LC_ALL=C.UTF-8 \
   greeter/test-sddm.sh greeter/sddm/schiefer/preview.png 1280 800   # preview on the SDDM settings page
+BR_WIDTH=960 BR_HEIGHT=600 SCHIEFER_TEST_HOST=workstation SCHIEFER_TEST_USER="Jane Doe" LC_ALL=C.UTF-8 \
+  greeter/test-lnf.sh splash out.png       # then scaled to 640x400 as lookandfeel/.../previews/splash.png
 greeter/test-lock.sh out.png dialog        # lock screen in an isolated session
 greeter/test-lock-keys.sh                  # lock screen keyboard handling (qmltestrunner)
 plymouth/make_plymouth.py                  # boot screen images and script template
