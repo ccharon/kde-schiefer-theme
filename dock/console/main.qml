@@ -272,19 +272,35 @@ PlasmoidItem {
                         anchors.fill: parent
                         keys: ["application/x-schiefer-task"]
                         onDropped: drop => {
-                            const i = parseInt(drop.getDataAsString("application/x-schiefer-task"));
-                            if (!isNaN(i)) tasksModel.requestVirtualDesktops(tasksModel.makeModelIndex(i), [desk.desktopId]);
+                            // looked up by window id: rows can move while the drag runs
+                            const id = drop.getDataAsString("application/x-schiefer-task");
+                            for (let r = 0; id && r < tasksModel.count; ++r) {
+                                const idx = tasksModel.makeModelIndex(r);
+                                const ids = tasksModel.data(idx, TaskManager.AbstractTasksModel.WinIdList) ?? [];
+                                if (Array.from(ids).some(w => String(w) === id)) {
+                                    tasksModel.requestVirtualDesktops(idx, [desk.desktopId]);
+                                    break;
+                                }
+                            }
                             drop.accept(Qt.MoveAction);
                         }
                     }
                 }
             }
-            // the mouse wheel switches desktops
+            // the mouse wheel switches desktops, one per notch (120); touchpads send many small steps
             WheelHandler {
+                property int acc: 0
                 onWheel: event => {
+                    const d = event.angleDelta.y || event.angleDelta.x;
+                    if (d === 0) return;
+                    if ((d > 0) !== (acc > 0)) acc = 0;
+                    acc += d;
+                    const steps = Math.trunc(acc / 120);
+                    if (steps === 0) return;
+                    acc -= steps * 120;
                     const ids = desktopInfo.desktopIds;
                     const cur = ids.indexOf(desktopInfo.currentDesktop);
-                    const next = (cur + (event.angleDelta.y < 0 ? 1 : -1) + ids.length) % ids.length;
+                    const next = ((cur - steps) % ids.length + ids.length) % ids.length;
                     helper.setCurrentDesktop(ids[next]);
                 }
             }
@@ -354,6 +370,7 @@ PlasmoidItem {
                         up: !overflowPopup.visible
                     }
                     PlasmaComponents3.Label {
+                        textFormat: Text.PlainText
                         text: root.columnWidth < Kirigami.Units.gridUnit * 8 ? "+" + (root.taskCount - root.shownTasks)
                             : i18np("%1 more window", "%1 more windows", root.taskCount - root.shownTasks)
                     }

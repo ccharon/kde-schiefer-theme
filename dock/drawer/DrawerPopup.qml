@@ -92,6 +92,7 @@ Subpanel {
                         Layout.fillWidth: true
                         spacing: 0
                         PlasmaComponents3.Label {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             text: trayRow.model.displayText ?? ""
                             elide: Text.ElideRight
@@ -141,6 +142,7 @@ Subpanel {
                     source: "configure"
                 }
                 PlasmaComponents3.Label {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     text: i18n("Configure System Tray…")
                     elide: Text.ElideRight
@@ -205,6 +207,7 @@ Subpanel {
                             Component.onCompleted: content.maxLabel = Math.max(content.maxLabel, Math.min(implicitWidth, Kirigami.Units.gridUnit * 20))
                         }
                         PlasmaComponents3.Label {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             visible: text.length > 0
                             text: fileEntry.detail
@@ -223,6 +226,7 @@ Subpanel {
             }
         }
         PlasmaComponents3.Label {
+            textFormat: Text.PlainText
             visible: content.drawer.isFolder && content.drawer.folder.count === 0
             Layout.fillWidth: true
             Layout.margins: Kirigami.Units.largeSpacing
@@ -261,6 +265,7 @@ Subpanel {
                     }
                 }
                 PlasmaComponents3.Label {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     text: i18n("Install Icon")
                     elide: Text.ElideRight
@@ -333,6 +338,7 @@ Subpanel {
                         source: entry.info.icon
                     }
                     PlasmaComponents3.Label {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         text: entry.info.name
                         elide: Text.ElideRight

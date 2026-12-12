@@ -9,7 +9,7 @@
     <entry name="sortMode" type="String"><default>opening</default></entry>
     <!-- also show open windows; off = minimized windows only -->
     <entry name="showNormalWindows" type="Bool"><default>true</default></entry>
-    <!-- list (Icon-Manager) | icons (mwm) -->
+    <!-- list (icon manager) | icons (mwm) -->
     <entry name="display" type="String"><default>list</default></entry>
     <!-- combine the windows of one application into a group with a side drawer -->
     <entry name="groupWindows" type="Bool"><default>true</default></entry>

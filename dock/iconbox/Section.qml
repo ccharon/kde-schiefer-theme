@@ -70,6 +70,7 @@ Column {
         }
         PlasmaComponents3.Label {
             id: headerLabel
+            textFormat: Text.PlainText
             anchors.fill: parent
             anchors.leftMargin: 6
             anchors.rightMargin: 6
@@ -101,7 +102,9 @@ Column {
         function onRowsMoved() { rankTimer.restart(); }
         function onModelReset() { rankTimer.restart(); }
         function onLayoutChanged() { rankTimer.restart(); }
-        function onDataChanged() { rankTimer.restart(); }
+        function onDataChanged(topLeft, bottomRight, roles) {
+            if (section.box.relevantRoles(roles)) rankTimer.restart();
+        }
     }
     Connections {
         target: section.box.cfg

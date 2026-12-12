@@ -74,11 +74,24 @@ void SchieferTray::setApplet(QObject *applet)
     if (a == m_applet) {
         return;
     }
+    if (m_applet) {
+        disconnect(m_applet, nullptr, this, nullptr);
+    }
+    m_applet = a;
+    if (a) {
+        // dragged to another panel in edit mode: follow the new panel's tray
+        connect(a, &Plasma::Applet::containmentChanged, this, &SchieferTray::attachContainment);
+    }
+    attachContainment();
+    Q_EMIT appletChanged();
+}
+
+void SchieferTray::attachContainment()
+{
     if (m_containment) {
         disconnect(m_containment, nullptr, this, nullptr);
     }
-    m_applet = a;
-    m_containment = a ? a->containment() : nullptr;
+    m_containment = m_applet ? m_applet->containment() : nullptr;
     setTray(nullptr);
     if (m_containment) {
         connect(m_containment, &Plasma::Containment::appletAdded, this, &SchieferTray::findTray);
@@ -89,7 +102,6 @@ void SchieferTray::setApplet(QObject *applet)
             findTray();
         });
     }
-    Q_EMIT appletChanged();
     findTray();
 }
 
@@ -273,7 +285,7 @@ QObject *SchieferTray::findPopup() const
     if (!trayItem) {
         return nullptr;
     }
-    // Hauptpopup des Systrays: PlasmaCore.AppletPopup { objectName: "popupWindow"; visualParent: root }
+    // main popup of the system tray: PlasmaCore.AppletPopup { objectName: "popupWindow"; visualParent: root }
     QObject *popup = trayItem->findChild<QObject *>(popupObjectName);
     if (hasVisualParent(popup)) {
         return popup;
@@ -312,7 +324,7 @@ void SchieferTray::retargetPopup(bool warn)
     }
     if (popup->property("visualParent").value<QQuickItem *>() != m_anchor.data()) {
         popup->setProperty("visualParent", QVariant::fromValue<QQuickItem *>(m_anchor));
-        qCDebug(lcSchieferDock) << "Systray-Popup an" << m_anchor.data();
+        qCDebug(lcSchieferDock) << "system tray popup attached to" << m_anchor.data();
     }
     m_popupSetTo = m_anchor;
 }

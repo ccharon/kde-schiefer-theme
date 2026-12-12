@@ -26,7 +26,7 @@ Item {
             base: Kirigami.Theme.backgroundColor
             fill: paper.paperColor
         }
-        // Spiralbindung
+        // spiral binding
         Row {
             anchors.horizontalCenter: parent.horizontalCenter
             y: 1

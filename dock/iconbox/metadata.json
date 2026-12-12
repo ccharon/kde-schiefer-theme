@@ -6,8 +6,8 @@
             }
         ],
         "Category": "Windows and Tasks",
-        "Description": "Motif-style icon box listing all windows; minimized ones as icons, open ones faded",
-        "Description[de]": "Icon Box wie bei Motif: alle Fenster als Symbole, offene ausgegraut",
+        "Description": "Motif-style icon box listing all windows; minimized ones raised, open ones flat",
+        "Description[de]": "Icon Box wie bei Motif: alle Fenster als Symbole, minimierte erhaben, offene flach",
         "Icon": "view-list-icons",
         "License": "GPL-2.0+",
         "Name": "Schiefer Icon Box",

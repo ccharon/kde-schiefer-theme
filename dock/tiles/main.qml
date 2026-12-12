@@ -322,6 +322,7 @@ PlasmoidItem {
                         spacing: 0
                         PlasmaComponents3.Label {
                             id: rowLabel
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             elide: Text.ElideRight
                             Component.onCompleted: row.labelWidth(implicitWidth)
@@ -356,7 +357,8 @@ PlasmoidItem {
                             text: model?.displayText ?? ""
                             info: entryIcon.title !== text ? entryIcon.title : entryIcon.subTitle
                             sunken: entryIcon.expanded
-                            attention: model?.effectiveStatus === PlasmaCore.Types.NeedsAttentionStatus
+                            // effectiveStatus folds NeedsAttention into Active
+                            attention: model?.status === PlasmaCore.Types.NeedsAttentionStatus
                             onLabelWidth: w => list.maxLabel = Math.max(list.maxLabel, w)
                             onClicked: mouse => mouse.button === Qt.RightButton ? entryIcon.contextMenu() : entryIcon.activate()
                             TrayItemIcon {

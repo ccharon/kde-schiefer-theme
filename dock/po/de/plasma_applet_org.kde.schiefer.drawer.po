@@ -106,8 +106,8 @@ msgstr "Kein Programm"
 
 msgid "%1 entry. Click to open the folder."
 msgid_plural "%1 entries. Click to open the folder."
-msgstr[0] "%1 Eintrag – Klick öffnet den Ordner"
-msgstr[1] "%1 Einträge – Klick öffnet den Ordner"
+msgstr[0] "%1 Eintrag. Klick öffnet den Ordner."
+msgstr[1] "%1 Einträge. Klick öffnet den Ordner."
 
 msgid "Click to choose a folder"
 msgstr "Klicken, um einen Ordner zu wählen"

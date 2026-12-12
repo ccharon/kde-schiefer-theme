@@ -89,6 +89,7 @@ Item {
             border.color: Scheme.motifColors(Kirigami.Theme.backgroundColor).bottom
             PlasmaComponents3.Label {
                 id: countLabel
+                textFormat: Text.PlainText
                 anchors.centerIn: parent
                 text: win.model?.ChildCount ?? ""
                 font: Kirigami.Theme.smallFont
@@ -144,8 +145,8 @@ Item {
         // wheel on a group: through its windows; elsewhere the box scrolls
         onWheel: wheel => {
             if (!win.isGroup) { wheel.accepted = false; return; }
-            const d = wheel.angleDelta.y || wheel.angleDelta.x;
-            if (d !== 0) win.box.cycleGroup(win.tasksModel, win.modelIndex, d < 0 ? 1 : -1);
+            const n = win.box.wheelSteps(wheel.angleDelta.y || wheel.angleDelta.x);
+            if (n !== 0) win.box.cycleGroup(win.tasksModel, win.modelIndex, n < 0 ? 1 : -1);
         }
         onClicked: event => {
             if (event.button === Qt.RightButton) {

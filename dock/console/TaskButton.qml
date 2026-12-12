@@ -96,8 +96,7 @@ Item {
     Drag.dragType: Drag.Automatic
     Drag.supportedActions: Qt.MoveAction
     Drag.keys: ["application/x-schiefer-task"]
-    Drag.mimeData: { "application/x-schiefer-task": String(task.index) }
-    Drag.imageSource: task.model.decoration ? "image://icon/" + task.model.decoration : ""
+    Drag.mimeData: { "application/x-schiefer-task": String((task.model.WinIdList ?? [])[0] ?? "") }
 
     PlasmaCore.ToolTipArea {
         anchors.fill: parent

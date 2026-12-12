@@ -8,6 +8,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 import QtQuick
+import QtQuick.Window
 import org.kde.plasma.components as PlasmaComponents3
 import org.kde.kirigami as Kirigami
 
@@ -19,6 +20,15 @@ Item {
     property int contentHeight: 0
     default property alias content: holder.data
     signal closeRequested()
+
+    // takes the keyboard focus when its popup opens, so the caller's Escape handler runs
+    focus: true
+    Connections {
+        target: sub.Window.window
+        function onVisibleChanged() {
+            if (sub.Window.window?.visible) sub.forceActiveFocus();
+        }
+    }
 
     // outer frame 1 px, form bevel 1 px, then the 5 px offset of the subpanel form
     readonly property int frameWidth: 1
@@ -74,6 +84,7 @@ Item {
             Bevel { anchors.fill: parent; depth: 1; base: sub.titleColor }
             PlasmaComponents3.Label {
                 id: titleLabel
+                textFormat: Text.PlainText
                 anchors.centerIn: parent
                 width: parent.width - 2 * Kirigami.Units.smallSpacing
                 horizontalAlignment: Text.AlignHCenter

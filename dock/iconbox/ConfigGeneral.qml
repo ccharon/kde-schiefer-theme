@@ -1,4 +1,4 @@
-// Schiefer-Icon-Box – Einstellungen
+// Schiefer icon box: settings
 // SPDX-License-Identifier: GPL-2.0-or-later
 import QtQuick
 import QtQuick.Layouts
@@ -66,7 +66,7 @@ KCM.SimpleKCM {
             text: (cfg_desktopColors || []).join(", ")
             onEditingFinished: cfg_desktopColors = text.split(",").map(s => s.trim()).filter(s => s.length)
         }
-        QQC2.CheckBox { id: showTitle; Kirigami.FormData.label: i18n("Header:"); text: i18n("Show \"Windows\"") }
+        QQC2.CheckBox { id: showTitle; Kirigami.FormData.label: i18n("Header:"); text: i18n("Show \"Icons\"") }
         QQC2.Label {
             Layout.maximumWidth: Kirigami.Units.gridUnit * 22
             wrapMode: Text.Wrap

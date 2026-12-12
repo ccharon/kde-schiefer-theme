@@ -31,7 +31,7 @@ PlasmoidItem {
     readonly property int lanes: Math.max(1, cfg.columns)
     readonly property int pad: Kirigami.Units.smallSpacing
 
-    readonly property string currentDesktop: desktopInfo.currentDesktop
+    readonly property string currentDesktop: desktopInfo.currentDesktop ?? ""
     readonly property string currentActivity: activityInfo.currentActivity
 
     readonly property bool showTitle: cfg.showTitle
@@ -47,7 +47,7 @@ PlasmoidItem {
     // dtwm: XmFrame (thin raised edge) around the scrolled window, 3 px margin and spacing inside
     readonly property int frameMargin: 1 + 3
 
-    // icon view: image size from the column width, cell = image + two text lines
+    // icon view: image size from the column width, cell = image + one-line label strip
     // the scroll bar width stays reserved, else showing it shrinks the icons until it hides again
     readonly property int laneWidth: Math.floor((frame.width - 2 * frameMargin - 4 - scrollBar.implicitWidth - 3) / lanes)
     readonly property int iconSize: Math.max(Kirigami.Units.iconSizes.small, Math.min(Kirigami.Units.iconSizes.large, Math.floor(laneWidth * 0.5)))
@@ -130,6 +130,7 @@ PlasmoidItem {
     property int groupRow: -1              // current row of the group
     readonly property var groupIndex: groupModel && groupRow >= 0 ? groupModel.makeModelIndex(groupRow) : null
     property Item groupAnchor: null
+    property string groupTitle: ""
     readonly property bool groupVisible: groupPopup.visible
 
     function toggleGroup(model, index, anchor) {
@@ -141,6 +142,7 @@ PlasmoidItem {
         groupPersistent = model.makePersistentModelIndex(index.row);
         groupRow = index.row;
         groupAnchor = anchor;
+        groupTitle = model.data(index, TaskManager.AbstractTasksModel.AppName) || "";
         // order by use, frozen while the list is open
         groupSnapshot = groupOrder.usageKeys(model, model.makeModelIndex(index.row));
         groupRanks = groupOrder.ranks(model, model.makeModelIndex(index.row), "", groupSnapshot);
@@ -158,6 +160,7 @@ PlasmoidItem {
             closeGroup();
             return;
         }
+        groupTitle = groupModel.data(groupModel.makeModelIndex(groupRow), TaskManager.AbstractTasksModel.AppName) || "";
         groupRanks = groupOrder.ranks(groupModel, groupModel.makeModelIndex(groupRow), "", groupSnapshot);
     }
     // order of the windows in the open group (TaskOrder ranks by child row)
@@ -170,7 +173,9 @@ PlasmoidItem {
         function onRowsRemoved() { root.checkGroup(); }
         function onRowsMoved() { root.checkGroup(); }
         function onLayoutChanged() { root.checkGroup(); }
-        function onDataChanged() { root.checkGroup(); }
+        function onDataChanged(topLeft, bottomRight, roles) {
+            if (root.relevantRoles(roles)) root.checkGroup();
+        }
         function onModelReset() { root.closeGroup(); }
     }
 
@@ -213,15 +218,46 @@ PlasmoidItem {
         model.requestActivate(list[pick].index);
     }
 
+    // roles that change order, grouping or titles; geometry updates stream in while windows move
+    readonly property var orderRoles: [Qt.DisplayRole, TaskManager.AbstractTasksModel.AppId, TaskManager.AbstractTasksModel.AppName,
+        TaskManager.AbstractTasksModel.LastActivated, TaskManager.AbstractTasksModel.IsGroupParent,
+        TaskManager.AbstractTasksModel.ChildCount, TaskManager.AbstractTasksModel.WinIdList]
+    function relevantRoles(roles) {
+        return !roles || roles.length === 0 || roles.some(r => orderRoles.includes(r));
+    }
+
+    // wheel on a group: one window per notch (120); touchpads send many small steps
+    property int wheelAcc: 0
+    function wheelSteps(delta) {
+        if (delta === 0) return 0;
+        if ((delta > 0) !== (wheelAcc > 0)) wheelAcc = 0;
+        wheelAcc += delta;
+        const steps = Math.trunc(wheelAcc / 120);
+        wheelAcc -= steps * 120;
+        return steps;
+    }
+
     // ---------- Shared window menu ----------
+    // persistent, so an action hits the same window after rows moved; null once it is gone
     property var menuModel: null
-    property var menuIndex: null
+    property var menuPersistent: null
+    function menuIndex() {
+        if (!menuModel || !menuPersistent || !menuPersistent.valid) return null;
+        const p = menuPersistent.parent;
+        return p.valid ? menuModel.makeModelIndex(p.row, menuPersistent.row) : menuModel.makeModelIndex(menuPersistent.row);
+    }
     function role(r) {
-        return menuModel && menuIndex ? menuModel.data(menuIndex, r) : undefined;
+        const i = menuIndex();
+        return i ? menuModel.data(i, r) : undefined;
+    }
+    function menuRequest(fn) {
+        const i = menuIndex();
+        if (i) fn(i);
     }
     function showMenu(model, index, anchor) {
         menuModel = model;
-        menuIndex = index;
+        menuPersistent = index.parent.valid ? model.makePersistentModelIndex(index.parent.row, index.row)
+                                            : model.makePersistentModelIndex(index.row);
         windowMenu.visualParent = anchor;
         windowMenu.openRelative();
     }
@@ -295,6 +331,7 @@ PlasmoidItem {
             Bevel { anchors.fill: parent; depth: 1; base: root.boxColor }
             PlasmaComponents3.Label {
                 id: titleLabel
+                textFormat: Text.PlainText
                 anchors.centerIn: parent
                 width: parent.width - 2 * root.pad
                 horizontalAlignment: Text.AlignHCenter
@@ -384,6 +421,7 @@ PlasmoidItem {
 
     PlasmaComponents3.Label {
         id: emptyLabel
+        textFormat: Text.PlainText
         anchors.centerIn: well
         width: well.width - 2 * root.pad
         visible: root.totalCount === 0
@@ -406,7 +444,7 @@ PlasmoidItem {
         onVisibleChanged: if (!visible) root.groupAnchor = null
         mainItem: Subpanel {
             id: groupList
-            title: root.groupModel && root.groupIndex ? (root.groupModel.data(root.groupIndex, TaskManager.AbstractTasksModel.AppName) || "") : ""
+            title: root.groupTitle
             contentWidth: Kirigami.Units.gridUnit * 16
             contentHeight: groupRows.implicitHeight
             onCloseRequested: root.closeGroup()
@@ -458,31 +496,31 @@ PlasmoidItem {
             text: windowMenu.isGroup ? (windowMenu.minimized ? i18n("Restore All") : i18n("Minimize All"))
                                      : (windowMenu.minimized ? i18n("Restore") : i18n("Minimize"))
             icon: windowMenu.minimized ? "window-restore" : "window-minimize"
-            onClicked: root.menuModel.requestToggleMinimized(root.menuIndex)
+            onClicked: root.menuRequest(i => root.menuModel.requestToggleMinimized(i))
         }
         PlasmaExtras.MenuItem {
             visible: !windowMenu.isGroup
             text: windowMenu.maximized ? i18n("Unmaximize") : i18n("Maximize")
             icon: windowMenu.maximized ? "window-restore" : "window-maximize"
             enabled: root.role(TaskManager.AbstractTasksModel.IsMaximizable) === true
-            onClicked: root.menuModel.requestToggleMaximized(root.menuIndex)
+            onClicked: root.menuRequest(i => root.menuModel.requestToggleMaximized(i))
         }
         PlasmaExtras.MenuItem {
             visible: !windowMenu.isGroup
             text: windowMenu.allDesktops ? i18n("Only on This Desktop") : i18n("On All Desktops")
             icon: "virtual-desktops"
-            onClicked: root.menuModel.requestVirtualDesktops(root.menuIndex, windowMenu.allDesktops ? [root.currentDesktop] : [])
+            onClicked: root.menuRequest(i => root.menuModel.requestVirtualDesktops(i, windowMenu.allDesktops ? [root.currentDesktop] : []))
         }
         PlasmaExtras.MenuItem {
             text: i18n("New Window")
             icon: "window-new"
-            onClicked: root.menuModel.requestNewInstance(root.menuIndex)
+            onClicked: root.menuRequest(i => root.menuModel.requestNewInstance(i))
         }
         PlasmaExtras.MenuItem { separator: true }
         PlasmaExtras.MenuItem {
             text: windowMenu.isGroup ? i18n("Close All") : i18n("Close")
             icon: "window-close"
-            onClicked: root.menuModel.requestClose(root.menuIndex)
+            onClicked: root.menuRequest(i => root.menuModel.requestClose(i))
         }
     }
 

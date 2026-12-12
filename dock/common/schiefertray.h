@@ -71,6 +71,7 @@ Q_SIGNALS:
     void trayChanged();
 
 private:
+    void attachContainment();
     void findTray();
     void setTray(Plasma::Applet *tray);
     void applyHidden();

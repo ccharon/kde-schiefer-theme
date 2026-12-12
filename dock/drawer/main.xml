@@ -4,7 +4,7 @@
       xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0 http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
   <kcfgfile name=""/>
   <group name="General">
-    <!-- launcher | clock | date | system | folder -->
+    <!-- launcher | clock | digital | date | system | folder -->
     <entry name="face" type="String"><default>launcher</default></entry>
     <entry name="mainUrl" type="String"><default></default></entry>
     <entry name="drawerUrls" type="StringList"><default></default></entry>

@@ -55,8 +55,8 @@ msgstr "Eigene Farben der Arbeitsflächen:"
 msgid "Header:"
 msgstr "Kopfzeile:"
 
-msgid "Show \"Windows\""
-msgstr "„Fenster“ anzeigen"
+msgid "Show \"Icons\""
+msgstr "„Icons“ anzeigen"
 
 msgid "A click raises or restores a window; a click on the active window minimizes it. A click on a group raises its most recently used window; if the application is already active, it opens the windows to the side. The mouse wheel on a group switches between its windows. Middle click closes a window, right click opens the window menu. To keep windows clear of the box, set the panel to \"Dodge Windows\"."
 msgstr "Klick holt ein Fenster nach vorn oder stellt es wieder her, ein Klick auf das aktive Fenster minimiert es. Ein Klick auf eine Gruppe holt ihr zuletzt benutztes Fenster nach vorn; ist das Programm schon aktiv, klappt er die Fenster seitlich auf. Das Mausrad über einer Gruppe wechselt zwischen ihren Fenstern. Mittelklick schließt ein Fenster, Rechtsklick öffnet das Fenstermenü. Damit die Box Fenstern ausweicht, die Leiste auf „Fenstern ausweichen“ stellen."

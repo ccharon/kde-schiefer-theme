@@ -271,7 +271,7 @@ PlasmoidItem {
     Dialogs.FolderDialog {
         id: folderDialog
         title: i18n("Choose a folder for the drawer")
-        currentFolder: root.folderUrl || "file://" + StandardPaths.writableLocation(StandardPaths.HomeLocation)
+        currentFolder: root.folderUrl ? folder.url : StandardPaths.writableLocation(StandardPaths.HomeLocation)
         onAccepted: Plasmoid.configuration.folderUrl = selectedFolder.toString()
     }
 
@@ -403,7 +403,7 @@ PlasmoidItem {
         }
     }
 
-    // ---------- Symbolfeld ----------
+    // ---------- Icon field ----------
     Item {
         id: faceArea
         anchors { left: parent.left; right: parent.right; top: tab.bottom; bottom: parent.bottom }
