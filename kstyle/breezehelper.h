@@ -206,6 +206,9 @@ public:
     void renderRetroSliderThumb(QPainter *, const QRectF &, const QColor &, bool horizontal) const;
     //* sunken entry or view field (Base fill, 2 px edge, focus as a dark inner ring)
     void renderSunkenField(QPainter *, const QRectF &, const QPalette &, bool hasFocus, bool fill = true) const;
+
+    //* Schiefer: 1 px Motif highlight ring along the inside of rect
+    void renderFocusRing(QPainter *, const QRect &, const QPalette &) const;
     //@}
 
     //* generic frame, with separators only on the side
@@ -301,8 +304,6 @@ public:
     //* slider focus frame
     QRectF pathForSliderHandleFocusFrame(QPainterPath &, const QRectF &, int hmargin, int vmargin) const;
 
-    //* slider handle
-    void renderSliderHandle(QPainter *, const QRectF &, const QColor &, const QColor &outline, const QColor &shadow, bool sunken) const;
 
     //* dial groove
     void renderDialGroove(QPainter *, const QRectF &, const QColor &fg, const QColor &bg, qreal first, qreal last) const;

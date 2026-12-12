@@ -471,8 +471,8 @@ void Helper::renderFocusLine(QPainter *painter, const QRectF &rect, const QColor
         return;
     }
 
-    // Schiefer: Motif focus frame, 3 px left/right and 1 px above/below the text. Moved inward
-    // into the caller's area rather than clipped, so a focus change leaves no remnants.
+    // Schiefer: Motif focus frame, 3 px left/right and 1 px above/below the text, clamped into
+    // bounds so a focus change leaves no remnants.
     QRect frame = rect.toAlignedRect().adjusted(-3, -1, 3, 1);
     if (bounds.isValid()) {
         frame = frame.intersected(bounds);
@@ -762,8 +762,14 @@ void Helper::renderSunkenField(QPainter *painter, const QRectF &rect, const QPal
         renderBevelPanel(painter, r, fill ? palette.color(QPalette::Base) : QColor(), window, true, 2);
     }
     if (hasFocus) {
-        fillRing(painter, r, palette.color(QPalette::Highlight).darker(130), 0, 1);
+        fillRing(painter, r, SchieferColors::focusColor(palette.color(QPalette::Highlight)), 0, 1);
     }
+}
+
+//______________________________________________________________________________
+void Helper::renderFocusRing(QPainter *painter, const QRect &rect, const QPalette &palette) const
+{
+    fillRing(painter, rect, SchieferColors::focusColor(palette.color(QPalette::Highlight)), 0, 1);
 }
 
 //______________________________________________________________________________
@@ -935,7 +941,6 @@ void Helper::renderButtonFrame(QPainter *painter,
 
     // default button: extra dark ring as in Motif
     if (defaultButton && !flat) {
-        painter->setPen(Qt::NoPen);
         renderBevel(painter, r, base, true, 1);
     }
 
@@ -946,7 +951,7 @@ void Helper::renderButtonFrame(QPainter *painter,
 
     // keyboard focus: dark rectangle inside
     if (visualFocus && enabled) {
-        fillRing(painter, r, palette.color(QPalette::Highlight).darker(130), 3, 1);
+        fillRing(painter, r, SchieferColors::focusColor(palette.color(QPalette::Highlight)), 3, 1);
     }
     painter->restore();
 }
@@ -1352,17 +1357,6 @@ QRectF Helper::pathForSliderHandleFocusFrame(QPainterPath &focusFramePath, const
     frameRect.adjust(-hmargin, -vmargin, hmargin, vmargin);
     focusFramePath.addEllipse(frameRect);
     return frameRect;
-}
-
-//______________________________________________________________________________
-void Helper::renderSliderHandle(QPainter *painter, const QRectF &rect, const QColor &color, const QColor &outline, const QColor &shadow, bool sunken) const
-{
-    // Schiefer: raised square handle
-    Q_UNUSED(outline)
-    Q_UNUSED(shadow)
-    Q_UNUSED(sunken)
-    const QRect r = rect.toAlignedRect().adjusted(1, 1, -1, -1);
-    renderBevelPanel(painter, r, color, color, false, bevelWidth());
 }
 
 void Helper::renderRetroSliderThumb(QPainter *painter, const QRectF &rect, const QColor &color, bool horizontal) const
@@ -2050,7 +2044,7 @@ void Helper::renderRetroDial(QPainter *painter, const QRectF &rect, const QPalet
     const qreal rk = knob.width() / 2;
     const QPointF dir(std::cos(angle), -std::sin(angle));
     const QPointF p1 = c + dir * (rk * 0.25), p2 = c + dir * (rk - 3);
-    QColor notch = hasFocus ? palette.color(QPalette::Highlight).darker(130) : bevelDark(base).darker(130);
+    QColor notch = hasFocus ? SchieferColors::focusColor(palette.color(QPalette::Highlight)) : bevelDark(base).darker(130);
     if (!enabled) {
         notch = bevelDark(base);
     }

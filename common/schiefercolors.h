@@ -81,12 +81,6 @@ inline int brightness16(int red, int green, int blue)
     return ((intensity * XmINTENSITY_FACTOR) + (light * XmLIGHT_FACTOR) + (luminosity * XmLUMINOSITY_FACTOR)) / 100;
 }
 
-inline int brightness16(const QColor &c)
-{
-    const QRgba64 v = c.rgba64();
-    return brightness16(v.red(), v.green(), v.blue());
-}
-
 // Color.c: CalculateColorsRGB() with CalculateColorsFor{Dark,Light,Medium}Background()
 // Shadows and select keep the alpha of bg; the foreground is always opaque.
 inline MotifColors motifColors(const QColor &bg)
@@ -147,11 +141,6 @@ inline QColor selectColor(const QColor &bg)
     return motifColors(bg).select;
 }
 
-inline QColor foregroundColor(const QColor &bg)
-{
-    return motifColors(bg).foreground;
-}
-
 // WCAG relative luminance and contrast ratio
 inline double luminance(const QColor &c)
 {
@@ -168,6 +157,12 @@ inline double contrast(const QColor &a, const QColor &b)
     return (std::max(la, lb) + 0.05) / (std::min(la, lb) + 0.05);
 }
 
+// Motif traversal highlight on Schiefer's own focus rings; the settings module writes it as GTK @retro_focus
+inline QColor focusColor(const QColor &highlight)
+{
+    return highlight.darker(130);
+}
+
 // Fill of a checked radio button: the highlight color (CDE enableToggleColor), moved away from the
 // background in 5 % steps while the two are closer than 1.5:1
 inline QColor radioFill(const QColor &highlight, const QColor &bg)
@@ -180,9 +175,9 @@ inline QColor radioFill(const QColor &highlight, const QColor &bg)
     QColor c = highlight;
     for (int step = 1; step <= 20 && contrast(c, bg) < 1.5; ++step) {
         const double t = step * 0.05;
-        c = QColor(std::lround(highlight.red() + (target.red() - highlight.red()) * t),
-                   std::lround(highlight.green() + (target.green() - highlight.green()) * t),
-                   std::lround(highlight.blue() + (target.blue() - highlight.blue()) * t));
+        c = QColor(int(std::lround(highlight.red() + (target.red() - highlight.red()) * t)),
+                   int(std::lround(highlight.green() + (target.green() - highlight.green()) * t)),
+                   int(std::lround(highlight.blue() + (target.blue() - highlight.blue()) * t)));
     }
     return c;
 }

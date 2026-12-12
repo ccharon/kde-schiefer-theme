@@ -2041,13 +2041,18 @@ bool Style::eventFilterCommandLinkButton(QCommandLinkButton *button, QEvent *eve
 //_____________________________________________________________________
 void Style::configurationChanged()
 {
+    const bool thin = StyleConfigData::thinBevels();
+
     // reload
     StyleConfigData::self()->load();
 
     // reload configuration
     loadConfiguration();
 
-    // Schiefer: options such as ThinBevels change metrics, so open widgets lay out and paint again
+    // Schiefer: ThinBevels changes metrics, so open widgets lay out and paint again
+    if (thin == StyleConfigData::thinBevels()) {
+        return;
+    }
     const auto widgets = QApplication::allWidgets();
     for (QWidget *widget : widgets) {
         QEvent styleChange(QEvent::StyleChange);
@@ -6302,10 +6307,11 @@ bool Style::drawScrollBarSliderControl(const QStyleOption *option, QPainter *pai
     // Schiefer: raised slider across the whole groove width
     {
         QRect r = option->rect;
+        const int inset = _helper->bevelWidth();
         if (option->state & State_Horizontal) {
-            r.adjust(0, 2, 0, -2);
+            r.adjust(0, inset, 0, -inset);
         } else {
-            r.adjust(2, 0, -2, 0);
+            r.adjust(inset, 0, -inset, 0);
         }
         _helper->renderScrollBarHandle(painter, r, palette.color(QPalette::Button), palette.color(QPalette::Window));
         return true;
@@ -7001,7 +7007,9 @@ bool Style::drawTabBarTabShapeControl(const QStyleOption *option, QPainter *pain
 
     // overlap
     // for QtQuickControls, overlap is already accounted for in the option. Unlike in the qwidget case
-    const int overlap = isQtQuickControl || isStatic ? 0 : Metrics::TabBar_TabOverlap;
+    // Schiefer: square tabs side by side; an overlap would cover the dark right edge
+    const int overlap = 0;
+    Q_UNUSED(isStatic)
 
     // adjust rect and define corners based on tabbar orientation
     Corners corners;
@@ -7815,8 +7823,7 @@ bool Style::drawSliderComplexControl(const QStyleOptionComplex *option, QPainter
 
     // groove (Schiefer: the whole groove, no fill up to the handle)
     if (sliderOption->subControls & SC_SliderGroove) {
-        const auto grooveColor(_helper->alphaColor(palette.color(QPalette::WindowText), 0.2));
-        _helper->renderSliderGroove(painter, grooveRect, grooveColor, palette.color(QPalette::Window));
+        _helper->renderSliderGroove(painter, grooveRect, QColor(), palette.color(QPalette::Window));
     }
 
     // handle
@@ -7831,21 +7838,15 @@ bool Style::drawSliderComplexControl(const QStyleOptionComplex *option, QPainter
         const AnimationMode mode(_animations->widgetStateEngine().buttonAnimationMode(widget));
         const qreal opacity(_animations->widgetStateEngine().buttonOpacity(widget));
 
-        // define colors
-        const auto &background = palette.color(QPalette::Button);
-        auto outline(_helper->sliderOutlineColor(palette, handleActive && mouseOver, hasFocus, opacity, mode));
-        if (hasFocus || (handleActive && mouseOver)) {
-            outline = hasHighlightNeutral(widget, option, handleActive && mouseOver, hasFocus)
-                ? _helper->neutralText(palette).lighter(mouseOver || hasFocus ? 150 : 100)
-                : outline;
-        }
-        const auto shadow(_helper->shadowColor(palette));
-
-        // render (Schiefer: Motif thumb)
-        Q_UNUSED(outline)
-        Q_UNUSED(shadow)
         Q_UNUSED(sunken)
-        _helper->renderRetroSliderThumb(painter, handleRect, background, horizontal);
+        Q_UNUSED(mode)
+        Q_UNUSED(opacity)
+        _helper->renderRetroSliderThumb(painter, handleRect, palette.color(QPalette::Button), horizontal);
+    }
+
+    // Schiefer: Motif highlight ring around the whole scale
+    if (hasFocus && (state & State_KeyboardFocusChange)) {
+        _helper->renderFocusRing(painter, option->rect, palette);
     }
 
     return true;

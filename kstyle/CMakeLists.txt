@@ -1,5 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
-project(schiefer-style VERSION 0.1)
+file(STRINGS ${CMAKE_CURRENT_SOURCE_DIR}/../VERSION SCHIEFER_VERSION LIMIT_COUNT 1)
+project(schiefer-style VERSION ${SCHIEFER_VERSION})
 # Fork of the Breeze widget style (kde-plasma/breeze 6.7.6) with Motif/CDE drawing routines.
 
 set(CMAKE_CXX_STANDARD 20)
