@@ -24,6 +24,7 @@
 @define-color retro_trough @retro_select;
 @define-color retro_hover mix(@theme_button_background_normal_breeze, white, 0.12);
 @define-color retro_pressed mix(@theme_button_background_normal_breeze, black, 0.15);
+/* approximates SchieferColors::focusColor (common/schiefercolors.h); the settings module writes it exactly */
 @define-color retro_focus shade(@theme_selected_bg_color_breeze, 0.77);
 @define-color retro_outline mix(@theme_bg_color_breeze, black, 0.62);
 @define-color retro_title_light mix(@theme_titlebar_background_breeze, white, 0.54);

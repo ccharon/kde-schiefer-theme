@@ -168,16 +168,16 @@ headerbar button:backdrop:checked,
 }
 
 /* Window buttons: 16 x 16 px with a 1 px edge */
-headerbar button.titlebutton,
-.titlebar button.titlebutton {
+window headerbar button.titlebutton,
+window .titlebar button.titlebutton {
     min-width: 14px;
     min-height: 14px;
     padding: 0;
     margin: 3px 1px;
 }
 
-headerbar button.titlebutton image,
-.titlebar button.titlebutton image {
+window headerbar button.titlebutton image,
+window .titlebar button.titlebutton image {
     -gtk-icon-source: none;
     min-width: 0;
     min-height: 0;
@@ -187,15 +187,16 @@ headerbar button.titlebutton image,
 }
 
 /* no separator before the close button */
-headerbar separator {
+headerbar separator.vertical {
     background: none;
+    background-image: none;
     min-width: 0;
     min-height: 0;
 }
 
 
-headerbar button.titlebutton.minimize,
-.titlebar button.titlebutton.minimize {
+window headerbar button.titlebutton.minimize,
+window .titlebar button.titlebutton.minimize {
     border-radius: 0;
     border: 1px solid;
     border-color: @retro_title_light @retro_title_dark @retro_title_dark @retro_title_light;
@@ -209,8 +210,8 @@ headerbar button.titlebutton.minimize,
     background-repeat: no-repeat;
 }
 
-headerbar button.titlebutton.minimize:hover,
-.titlebar button.titlebutton.minimize:hover {
+window headerbar button.titlebutton.minimize:hover,
+window .titlebar button.titlebutton.minimize:hover {
     border-radius: 0;
     border: 1px solid;
     border-color: @retro_title_light @retro_title_dark @retro_title_dark @retro_title_light;
@@ -224,12 +225,12 @@ headerbar button.titlebutton.minimize:hover,
     background-repeat: no-repeat;
 }
 
-headerbar button.titlebutton.minimize:active,
-headerbar button.titlebutton.minimize:checked,
-headerbar button.titlebutton.minimize:active:hover,
-.titlebar button.titlebutton.minimize:active,
-.titlebar button.titlebutton.minimize:checked,
-.titlebar button.titlebutton.minimize:active:hover {
+window headerbar button.titlebutton.minimize:active,
+window headerbar button.titlebutton.minimize:checked,
+window headerbar button.titlebutton.minimize:active:hover,
+window .titlebar button.titlebutton.minimize:active,
+window .titlebar button.titlebutton.minimize:checked,
+window .titlebar button.titlebutton.minimize:active:hover {
     border-radius: 0;
     border: 1px solid;
     border-color: @retro_title_dark @retro_title_light @retro_title_light @retro_title_dark;
@@ -243,10 +244,10 @@ headerbar button.titlebutton.minimize:active:hover,
     background-repeat: no-repeat;
 }
 
-headerbar button.titlebutton.minimize:backdrop,
-headerbar button.titlebutton.minimize:backdrop:hover,
-.titlebar button.titlebutton.minimize:backdrop,
-.titlebar button.titlebutton.minimize:backdrop:hover {
+window headerbar button.titlebutton.minimize:backdrop,
+window headerbar button.titlebutton.minimize:backdrop:hover,
+window .titlebar button.titlebutton.minimize:backdrop,
+window .titlebar button.titlebutton.minimize:backdrop:hover {
     border-radius: 0;
     border: 1px solid;
     border-color: @retro_light @retro_dark @retro_dark @retro_light;
@@ -260,10 +261,10 @@ headerbar button.titlebutton.minimize:backdrop:hover,
     background-repeat: no-repeat;
 }
 
-headerbar button.titlebutton.minimize:backdrop:active,
-headerbar button.titlebutton.minimize:backdrop:checked,
-.titlebar button.titlebutton.minimize:backdrop:active,
-.titlebar button.titlebutton.minimize:backdrop:checked {
+window headerbar button.titlebutton.minimize:backdrop:active,
+window headerbar button.titlebutton.minimize:backdrop:checked,
+window .titlebar button.titlebutton.minimize:backdrop:active,
+window .titlebar button.titlebutton.minimize:backdrop:checked {
     border-radius: 0;
     border: 1px solid;
     border-color: @retro_dark @retro_light @retro_light @retro_dark;
@@ -277,8 +278,8 @@ headerbar button.titlebutton.minimize:backdrop:checked,
     background-repeat: no-repeat;
 }
 
-headerbar button.titlebutton.maximize,
-.titlebar button.titlebutton.maximize {
+window headerbar button.titlebutton.maximize,
+window .titlebar button.titlebutton.maximize {
     border-radius: 0;
     border: 1px solid;
     border-color: @retro_title_light @retro_title_dark @retro_title_dark @retro_title_light;
@@ -292,8 +293,8 @@ headerbar button.titlebutton.maximize,
     background-repeat: no-repeat;
 }
 
-headerbar button.titlebutton.maximize:hover,
-.titlebar button.titlebutton.maximize:hover {
+window headerbar button.titlebutton.maximize:hover,
+window .titlebar button.titlebutton.maximize:hover {
     border-radius: 0;
     border: 1px solid;
     border-color: @retro_title_light @retro_title_dark @retro_title_dark @retro_title_light;
@@ -307,12 +308,12 @@ headerbar button.titlebutton.maximize:hover,
     background-repeat: no-repeat;
 }
 
-headerbar button.titlebutton.maximize:active,
-headerbar button.titlebutton.maximize:checked,
-headerbar button.titlebutton.maximize:active:hover,
-.titlebar button.titlebutton.maximize:active,
-.titlebar button.titlebutton.maximize:checked,
-.titlebar button.titlebutton.maximize:active:hover {
+window headerbar button.titlebutton.maximize:active,
+window headerbar button.titlebutton.maximize:checked,
+window headerbar button.titlebutton.maximize:active:hover,
+window .titlebar button.titlebutton.maximize:active,
+window .titlebar button.titlebutton.maximize:checked,
+window .titlebar button.titlebutton.maximize:active:hover {
     border-radius: 0;
     border: 1px solid;
     border-color: @retro_title_dark @retro_title_light @retro_title_light @retro_title_dark;
@@ -326,10 +327,10 @@ headerbar button.titlebutton.maximize:active:hover,
     background-repeat: no-repeat;
 }
 
-headerbar button.titlebutton.maximize:backdrop,
-headerbar button.titlebutton.maximize:backdrop:hover,
-.titlebar button.titlebutton.maximize:backdrop,
-.titlebar button.titlebutton.maximize:backdrop:hover {
+window headerbar button.titlebutton.maximize:backdrop,
+window headerbar button.titlebutton.maximize:backdrop:hover,
+window .titlebar button.titlebutton.maximize:backdrop,
+window .titlebar button.titlebutton.maximize:backdrop:hover {
     border-radius: 0;
     border: 1px solid;
     border-color: @retro_light @retro_dark @retro_dark @retro_light;
@@ -343,10 +344,10 @@ headerbar button.titlebutton.maximize:backdrop:hover,
     background-repeat: no-repeat;
 }
 
-headerbar button.titlebutton.maximize:backdrop:active,
-headerbar button.titlebutton.maximize:backdrop:checked,
-.titlebar button.titlebutton.maximize:backdrop:active,
-.titlebar button.titlebutton.maximize:backdrop:checked {
+window headerbar button.titlebutton.maximize:backdrop:active,
+window headerbar button.titlebutton.maximize:backdrop:checked,
+window .titlebar button.titlebutton.maximize:backdrop:active,
+window .titlebar button.titlebutton.maximize:backdrop:checked {
     border-radius: 0;
     border: 1px solid;
     border-color: @retro_dark @retro_light @retro_light @retro_dark;
@@ -360,8 +361,8 @@ headerbar button.titlebutton.maximize:backdrop:checked,
     background-repeat: no-repeat;
 }
 
-headerbar button.titlebutton.close,
-.titlebar button.titlebutton.close {
+window headerbar button.titlebutton.close,
+window .titlebar button.titlebutton.close {
     border-radius: 0;
     border: 1px solid;
     border-color: @retro_title_light @retro_title_dark @retro_title_dark @retro_title_light;
@@ -375,8 +376,8 @@ headerbar button.titlebutton.close,
     background-repeat: no-repeat;
 }
 
-headerbar button.titlebutton.close:hover,
-.titlebar button.titlebutton.close:hover {
+window headerbar button.titlebutton.close:hover,
+window .titlebar button.titlebutton.close:hover {
     border-radius: 0;
     border: 1px solid;
     border-color: @retro_title_light @retro_title_dark @retro_title_dark @retro_title_light;
@@ -390,12 +391,12 @@ headerbar button.titlebutton.close:hover,
     background-repeat: no-repeat;
 }
 
-headerbar button.titlebutton.close:active,
-headerbar button.titlebutton.close:checked,
-headerbar button.titlebutton.close:active:hover,
-.titlebar button.titlebutton.close:active,
-.titlebar button.titlebutton.close:checked,
-.titlebar button.titlebutton.close:active:hover {
+window headerbar button.titlebutton.close:active,
+window headerbar button.titlebutton.close:checked,
+window headerbar button.titlebutton.close:active:hover,
+window .titlebar button.titlebutton.close:active,
+window .titlebar button.titlebutton.close:checked,
+window .titlebar button.titlebutton.close:active:hover {
     border-radius: 0;
     border: 1px solid;
     border-color: @retro_title_dark @retro_title_light @retro_title_light @retro_title_dark;
@@ -409,12 +410,12 @@ headerbar button.titlebutton.close:active:hover,
     background-repeat: no-repeat;
 }
 
-headerbar button.titlebutton.close:backdrop,
-headerbar button.titlebutton.close:backdrop:hover,
 window headerbar button.titlebutton.close:backdrop,
 window headerbar button.titlebutton.close:backdrop:hover,
-.titlebar button.titlebutton.close:backdrop,
-.titlebar button.titlebutton.close:backdrop:hover {
+window headerbar button.titlebutton.close:backdrop,
+window headerbar button.titlebutton.close:backdrop:hover,
+window .titlebar button.titlebutton.close:backdrop,
+window .titlebar button.titlebutton.close:backdrop:hover {
     border-radius: 0;
     border: 1px solid;
     border-color: @retro_light @retro_dark @retro_dark @retro_light;
@@ -428,12 +429,12 @@ window headerbar button.titlebutton.close:backdrop:hover,
     background-repeat: no-repeat;
 }
 
-headerbar button.titlebutton.close:backdrop:active,
-headerbar button.titlebutton.close:backdrop:checked,
 window headerbar button.titlebutton.close:backdrop:active,
 window headerbar button.titlebutton.close:backdrop:checked,
-.titlebar button.titlebutton.close:backdrop:active,
-.titlebar button.titlebutton.close:backdrop:checked {
+window headerbar button.titlebutton.close:backdrop:active,
+window headerbar button.titlebutton.close:backdrop:checked,
+window .titlebar button.titlebutton.close:backdrop:active,
+window .titlebar button.titlebutton.close:backdrop:checked {
     border-radius: 0;
     border: 1px solid;
     border-color: @retro_dark @retro_light @retro_light @retro_dark;

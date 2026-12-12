@@ -42,10 +42,6 @@ radio:checked:backdrop {
     background-color: @retro_select;
 }
 
-radio:disabled {
-    background-color: @theme_bg_color_breeze;
-}
-
 radio:checked:disabled {
     background-color: @insensitive_fg_color_breeze;
 }

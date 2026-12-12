@@ -24,6 +24,7 @@
 @define-color retro_trough @retro_select;
 @define-color retro_hover mix(@theme_button_background_normal_breeze, white, 0.12);
 @define-color retro_pressed mix(@theme_button_background_normal_breeze, black, 0.15);
+/* approximates SchieferColors::focusColor (common/schiefercolors.h); the settings module writes it exactly */
 @define-color retro_focus shade(@theme_selected_bg_color_breeze, 0.77);
 @define-color retro_outline mix(@theme_bg_color_breeze, black, 0.62);
 @define-color retro_title_light mix(@theme_titlebar_background_breeze, white, 0.54);
@@ -637,26 +638,12 @@ notebook > stack:not(:only-child) {
 
 /* ------------------------------------------------------------------ Menus and popovers */
 
-menu,
-.menu,
-.context-menu,
-menu:backdrop {
-    border-radius: 0;
-    border: 1px solid;
-    border-color: @retro_light @retro_dark @retro_dark @retro_light;
-    box-shadow: inset 1px 1px @retro_inner_light, inset -1px -1px @retro_inner_dark;
-    background-color: @theme_bg_color_breeze;
-}
-
 .csd.popup decoration,
 .popup decoration {
     border-radius: 0;
     box-shadow: 0 0 0 1px @retro_outline;
 }
 
-menu menuitem:hover,
-.menu menuitem:hover,
-.context-menu menuitem:hover,
 menubar > item:hover,
 popover.menu modelbutton:hover,
 popover modelbutton.flat:hover {
@@ -668,8 +655,6 @@ popover modelbutton.flat:hover {
     color: @theme_fg_color_breeze;
 }
 
-menu menuitem:hover label,
-menu menuitem:hover accelerator,
 menubar > item:hover label,
 popover modelbutton:hover label {
     color: @theme_fg_color_breeze;
@@ -689,13 +674,6 @@ menubar:backdrop {
 /* Breeze fills inactive titles opaque, which would cover the bevel */
 menubar > item:backdrop {
     background-color: transparent;
-}
-
-popover.background:not(.menu) > contents {
-    border-radius: 0;
-    border: 1px solid @retro_outline;
-    box-shadow: inset 1px 1px @retro_inner_light, inset -1px -1px @retro_inner_dark;
-    background-color: @theme_bg_color_breeze;
 }
 
 tooltip,

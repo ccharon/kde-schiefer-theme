@@ -461,6 +461,7 @@ static QString gtkColorsBlock(const QString &text)
     if (!selected.isEmpty()) {
         const QColor radio = SchieferColors::radioFill(QColor(selected), QColor(defined.value(QStringLiteral("theme_bg_color_breeze"))));
         out += QStringLiteral("@define-color retro_radio %1;\n").arg(radio.name());
+        out += QStringLiteral("@define-color retro_focus %1;\n").arg(SchieferColors::focusColor(QColor(selected)).name());
     }
     return out + GTK_COLORS_END + QLatin1Char('\n');
 }
