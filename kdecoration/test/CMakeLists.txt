@@ -10,7 +10,7 @@ set(CMAKE_AUTOMOC ON)
 find_package(Qt6 REQUIRED COMPONENTS Core Gui Test)
 find_package(KF6CoreAddons REQUIRED)
 find_package(KF6Config REQUIRED)
-find_package(KDecoration3 REQUIRED)
+find_package(KDecoration3 6.6 REQUIRED)
 add_executable(decotest decotest.cpp mockbridge.cpp mockbutton.cpp mockwindow.cpp mockdecoration.cpp mocksettings.cpp)
 target_compile_definitions(decotest PRIVATE SCHIEFER_DECO_PLUGIN_DEFAULT="${CMAKE_CURRENT_SOURCE_DIR}/../build/bin/schiefer.so"
                                             SCHIEFER_DECO_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/..")

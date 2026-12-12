@@ -14,8 +14,10 @@ PLUGIN="$BUILD/plugins/styles/schiefer6.so"
 [ -e "$PLUGIN" ] || { echo "$PLUGIN missing: build kstyle first (cmake --build kstyle/build)" >&2; exit 1; }
 CFG=$(mktemp -d)
 trap 'rm -rf "$CFG"' EXIT
-cp ~/.config/kdeglobals "$CFG/kdeglobals" 2>/dev/null
-[ -n "${SCHIEFERRC:-}" ] && cp "$SCHIEFERRC" "$CFG/schieferrc"
+cp "${XDG_CONFIG_HOME:-$HOME/.config}/kdeglobals" "$CFG/kdeglobals" 2>/dev/null
+if [ -n "${SCHIEFERRC:-}" ]; then
+    cp "$SCHIEFERRC" "$CFG/schieferrc" || { echo "cannot read SCHIEFERRC=$SCHIEFERRC" >&2; exit 1; }
+fi
 python3 -I - "${COLORS:-$HERE/../colors/Schiefer.colors}" "$CFG/kdeglobals" <<'PY' || { echo "cannot merge the color scheme" >&2; exit 1; }
 import configparser, sys
 s=configparser.ConfigParser(interpolation=None,strict=False); s.optionxform=str

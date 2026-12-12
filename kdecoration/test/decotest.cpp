@@ -327,7 +327,7 @@ int main(int argc, char **argv)
     // the default plugin is built separately; a stale one would pass for the old code
     if (!qEnvironmentVariableIsSet("SCHIEFER_DECO_PLUGIN")) {
         const QDateTime built = QFileInfo(s_plugin).lastModified();
-        for (const char *name : {"retrodecoration.cpp", "retrodecoration.h"}) {
+        for (const char *name : {"retrodecoration.cpp", "retrodecoration.h", "../common/schiefercolors.h"}) {
             const QFileInfo src(QStringLiteral(SCHIEFER_DECO_SOURCE_DIR "/") + QLatin1String(name));
             if (built.isValid() && src.lastModified() > built) {
                 qFatal("%s is older than %s: cmake --build kdecoration/build", qPrintable(s_plugin), name);

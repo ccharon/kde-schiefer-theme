@@ -74,6 +74,11 @@ def load(path):
     try:
         with open(path, "rb") as f:
             d = tomllib.load(f)
+        if not isinstance(d.get("schiefer", {}), dict):
+            raise ValueError("schiefer must be a table")
+        for k in ("name", "name_de", "comment"):
+            if k in d and not isinstance(d[k], str):
+                raise ValueError(f"{k} must be a string")
         unknown = sorted(set(d) - TOP_KEYS) + sorted(f"schiefer.{k}" for k in set(d.get("schiefer", {})) - OPTION_KEYS)
         if unknown:
             raise ValueError(f"unknown keys: {', '.join(unknown)}")

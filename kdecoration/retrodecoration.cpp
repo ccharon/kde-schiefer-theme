@@ -683,21 +683,21 @@ KDecoration3::DecorationButton *Button::create(DecorationButtonType type, KDecor
 
 void Button::paint(QPainter *painter, const QRectF &repaintRegion)
 {
-    auto d = qobject_cast<Decoration *>(decoration());
-    if (!d || !isVisible() || type() == DecorationButtonType::Spacer || !repaintRegion.intersects(geometry())) {
+    auto deco = qobject_cast<Decoration *>(decoration());
+    if (!deco || !isVisible() || type() == DecorationButtonType::Spacer || !repaintRegion.intersects(geometry())) {
         return;
     }
 
     const QRectF g = geometry();
     const qreal s = g.width();
-    const qreal scale = d->scale();
-    const int bevelPx = d->devicePixels(ButtonBevel);
+    const qreal scale = deco->scale();
+    const int bevelPx = deco->devicePixels(ButtonBevel);
     const QPointF c = g.center();
-    QColor face = d->faceColor();
+    QColor face = deco->faceColor();
     if (isHovered() && !isPressed()) {
         face = face.lighter(110);
     }
-    const QColor hi = d->lightColor(), lo = d->darkColor();
+    const QColor hi = deco->lightColor(), lo = deco->darkColor();
     const bool sunken = isPressed() || (isChecked() && type() != DecorationButtonType::Maximize);
 
     painter->save();
@@ -706,8 +706,8 @@ void Button::paint(QPainter *painter, const QRectF &repaintRegion)
     bevel(painter, g, hi, lo, bevelPx, scale, sunken);
 
     // lengths in whole device pixels (whole pixels at scale 1)
-    auto snap = [d](qreal v) {
-        return d->snap(v);
+    auto snap = [deco](qreal v) {
+        return deco->snap(v);
     };
     auto floorSnap = [scale](qreal v) {
         return std::floor(v * scale) / scale;
@@ -836,7 +836,7 @@ void Button::paint(QPainter *painter, const QRectF &repaintRegion)
     }
     case DecorationButtonType::ContextHelp: {
         // raised question mark: the glyph of the bold title font as the shape
-        QFont f = d->settings()->font();
+        QFont f = deco->settings()->font();
         f.setBold(true);
         f.setPixelSize(std::max(8, int(std::lround(s * 0.7 * scale))));
         const QRectF r = centered(snap(s * 0.6), snap(s * 0.7));

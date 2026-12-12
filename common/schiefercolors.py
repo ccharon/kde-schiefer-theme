@@ -165,15 +165,19 @@ def ramp(rgb):
 # ---------------------------------------------------------------- small helpers
 
 def parse(spec):
-    """'#rrggbb', 'rrggbb', 'r,g,b' or tuple -> (r, g, b); ValueError for anything else."""
+    """'#rrggbb', 'rrggbb', 'r,g,b', KDE's 'r,g,b,a' or a tuple of ints -> (r, g, b); ValueError otherwise."""
     if isinstance(spec, (tuple, list)):
-        rgb = tuple(int(v) for v in spec[:3])
+        if not all(type(v) is int for v in spec[:3]):
+            raise ValueError(f"color channels must be integers: {spec!r}")
+        rgb = tuple(spec[:3])
+    elif not isinstance(spec, str):
+        raise ValueError(f"not a color (#rrggbb or r,g,b): {spec!r}")
     else:
         s = spec.strip()
         if re.fullmatch(r"#?[0-9a-fA-F]{6}", s):
             rgb = tuple(int(s.lstrip("#")[i:i + 2], 16) for i in (0, 2, 4))
-        elif re.fullmatch(r"\s*-?\d+\s*(,\s*-?\d+\s*){2}", s):
-            rgb = tuple(int(v) for v in s.split(","))
+        elif re.fullmatch(r"\s*-?[0-9]+\s*(,\s*-?[0-9]+\s*){2,3}", s):
+            rgb = tuple(int(v) for v in s.split(",")[:3])
         else:
             raise ValueError(f"not a color (#rrggbb or r,g,b): {spec!r}")
     if len(rgb) != 3 or not all(0 <= v <= 255 for v in rgb):
