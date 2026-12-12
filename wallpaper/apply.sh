@@ -34,7 +34,7 @@ fi
 mkdir -p "$DEST_DIR"
 
 # Screens: logical size (for matching) and physical pixels (for the image).
-# Output (stdout): JSON list of the generated logical sizes [[w, h], ...]
+# Output (stdout): JSON list with one [x, y, logical w, logical h, image w, image h, factor] per screen
 if [ -n "$KJSON" ]; then KS="$(cat "$KJSON")"; else KS="$(kscreen-doctor -j)"; fi
 SIZES="$(printf '%s' "$KS" | python3 -I -c '
 import json, sys
@@ -62,14 +62,14 @@ for o in outputs:
     # with HiDPI scale the pattern by an integer factor, rounded half up like the plugin and SDDM
     f = max(1, int(s + 0.5))
     done.append([pos.get("x", 0), pos.get("y", 0), lw, lh, pw, ph, f])
+    if any(d[4:] == [pw, ph, f] for d in done[:-1]):
+        continue
     t = tile.resize((tile.width * f, tile.height * f), Image.NEAREST) if f > 1 else tile
     im = Image.new("RGB", (pw, ph))
     for y in range(0, ph, t.height):
         for x in range(0, pw, t.width):
             im.paste(t, (x, y))
     out = f"{dest}/{name}-{pw}x{ph}-{f}.png"
-    if any(d[4:] == [pw, ph, f] for d in done[:-1]):
-        continue
     im.save(out, optimize=True)
     print(out, file=sys.stderr)
 if not done:

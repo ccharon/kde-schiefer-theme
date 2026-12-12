@@ -48,7 +48,8 @@ Run `make_plymouth.py` after changing the template, a palette, `Emblem.qml` or `
   plugin, but the script never draws on it: the screen stays blank, prompt included. The theme needs a
   Plymouth with the script display hotplug fix (newer upstream, or a user patch for 22).
 - Characters missing from the glyph atlases show as one `?` per byte.
-- A prompt cancelled with Ctrl+C and then asked again reports a rejected passphrase.
+- A prompt asked again after it was answered or cancelled (Ctrl+C), even by another tool, reports a rejected
+  passphrase.
 - The layout is fixed at start; a screen that changes size later keeps it.
 
 ## Testing without rebooting

@@ -22,8 +22,7 @@ PROMPT="${PROMPT:-Enter passphrase for 'coyote':}"
 # the prompt goes into a sed replacement, a script string and a heredoc
 case "$PROMPT" in *[\|\&\"\$\`\\]*) echo "$0: PROMPT must not contain | & \" \$ \` or \\" >&2; exit 2 ;; esac
 # no one types in the test, so the script starts as if this prompt had already been answered once
-[ "$SCENE" = password-retry ] && sed -i -e 's|^PwPrompt = "";|PwPrompt = "'"$PROMPT"'";|' \
-    -e 's|^PwAnswered = 0;|PwAnswered = 1;|' "$TH/schiefer.script"
+[ "$SCENE" = password-retry ] && sed -i 's|^PwDone\[""\] = 0;.*|&\nPwDone["'"$PROMPT"'"] = 1;|' "$TH/schiefer.script"
 # Enter cannot be typed here; the scene shows the pressed button with a few bullets and keeps it
 [ "$SCENE" = password-enter ] && sed -i 's|^    ShowEntry("", l_bullets);|    ShowEntry("", 7); PressButton(); PressFrames = 100000;|' "$TH/schiefer.script"
 sed -e "s|^ImageDir=.*|ImageDir=$TH/images|" -e "s|^ScriptFile=.*|ScriptFile=$TH/schiefer.script|" \
@@ -61,6 +60,9 @@ spectacle -b -n -f -o "$OUT" >/dev/null 2>&1
 wait \$B
 INNER
 chmod +x "$T/inner.sh"
+# KWin, spectacle and kglobalaccel write their state; keep it out of the real ~/.config (kwinoutputconfig.json)
+mkdir -p "$T/config" "$T/state"
+export XDG_CONFIG_HOME="$T/config" XDG_STATE_HOME="$T/state"
 timeout 120 dbus-run-session -- kwin_wayland --virtual --width "${BR_WIDTH:-1600}" --height "${BR_HEIGHT:-1000}" \
     --socket "plyshot-$$" --xwayland --no-lockscreen --exit-with-session "$T/inner.sh" >/dev/null 2>&1 || true
 grep -E "script|error|Error" "$T/ply.log" 2>/dev/null | grep -v "^.*trying to load group" | tail -n 5 >&2 || true

@@ -72,9 +72,11 @@ def atlas(out, name, ttf, px, color, mono):
         x += w
     img = Image.new("RGBA", (x, h), (0, 0, 0, 0))
     mask = Image.new("L", (x, h), 0)
-    d = ImageDraw.Draw(mask)
-    for ch, cx in zip(CHARS, xs):
-        d.text((cx, 0), ch, font=font, fill=255)
+    # each glyph is drawn in its own cell: a left overhang (the hook of j) must not reach the neighbour
+    for ch, cx, w in zip(CHARS, xs, ws):
+        cell = Image.new("L", (w, h), 0)
+        ImageDraw.Draw(cell).text((0, 0), ch, font=font, fill=255)
+        mask.paste(cell, (cx, 0))
     img.paste(Image.new("RGBA", (x, h), color + (255,)), (0, 0), mask)
     img.save(os.path.join(out, name + ".png"), optimize=True)
     return xs, ws, advs, h

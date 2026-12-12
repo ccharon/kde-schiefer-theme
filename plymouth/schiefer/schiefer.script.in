@@ -34,8 +34,7 @@ Dlg = 0;
 DlgEntry = 0;
 PromptActive = 0;
 PressFrames = 0;   # frames left of the pressed OK button after Enter
-PwPrompt = "";     # prompt of the last password dialog
-PwAnswered = 0;    # that dialog was answered; the same prompt again means the password was rejected
+PwDone[""] = 0;    # per prompt: its dialog was answered, so the same prompt again means the key was rejected
 ProgLast = 0;      # last fraction from Plymouth
 ProgShown = 0;     # last fraction on the bar
 ProgBase = 0;      # bar fraction when the last prompt closed
@@ -706,9 +705,8 @@ fun OnPassword(l_prompt, l_bullets) {
     if (PressFrames > 0) ClosePrompt();
     if (PromptActive && (!Dlg.password || Dlg.prompt != l_prompt)) ClosePrompt();
     if (!PromptActive) {
-        l_failed = (PwAnswered && l_prompt == PwPrompt);
-        PwPrompt = l_prompt;
-        PwAnswered = 0;
+        l_failed = PwDone["" + l_prompt];
+        PwDone["" + l_prompt] = 0;
         l_err = "";
         if (l_failed) l_err = T.invalid;
         l_body = T.dlgBody;
@@ -738,7 +736,7 @@ Plymouth.SetDisplayQuestionFunction(OnQuestion);
 
 fun ClosePrompt() {
     PressFrames = 0;
-    if (Dlg.password) PwAnswered = 1;
+    if (Dlg.password) PwDone["" + Dlg.prompt] = 1;
     ProgBase = ProgShown;
     ProgFrom = ProgLast;
     HidePrompt();
