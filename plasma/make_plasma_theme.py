@@ -84,22 +84,19 @@ def bevel_side(x, y, W, H, d):
     return False
 
 
+def make_image(W, H, pixel):
+    """pixel(x, y, W, H, depth) -> layer list, depth = distance to the nearest border."""
+    return [[pixel(x, y, W, H, min(x, y, W - 1 - x, H - 1 - y)) for x in range(W)] for y in range(H)]
+
+
 def make_frame(c, pixel):
-    """pixel(x, y, W, H, depth) -> layer list; returns a raster image of size (2c+MID)^2."""
-    W = H = 2 * c + MID
-    img = [[None] * W for _ in range(H)]
-    for y in range(H):
-        for x in range(W):
-            d = min(x, y, W - 1 - x, H - 1 - y)
-            img[y][x] = pixel(x, y, W, H, d)
-    return img
+    """Raster image of size (2c+MID)^2."""
+    return make_image(2 * c + MID, 2 * c + MID, pixel)
 
 
-def bevel_pixel(width, edge=BG, fill=BG, sunken=False, fill_layers=(), outline=False, open_side=None,
-                inner_ring=None, inset=0):
+def bevel_pixel(width, edge=BG, fill=BG, sunken=False, fill_layers=(), outline=False, open_side=None, inset=0):
     """Returns a pixel function for a bevel frame.
        outline: 1 px dark outline outside the bevel; open_side: 'bottom'/'top'/... for tabs;
-       inner_ring: (depth, layer), for example a focus line;
        inset: transparent pixels outside the bevel (room for the Motif highlight ring)."""
     off = (1 if outline else 0) + inset
 
@@ -124,10 +121,7 @@ def bevel_pixel(width, edge=BG, fill=BG, sunken=False, fill_layers=(), outline=F
             if sunken:
                 light = not light
             return [cls(edge), rgb(LIGHT if light else DARK)]
-        layers = [cls(fill)] + list(fill_layers)
-        if inner_ring and dd == inner_ring[0]:
-            layers = layers + [inner_ring[1]]
-        return layers
+        return [cls(fill)] + list(fill_layers)
     return px
 
 
@@ -170,6 +164,12 @@ def etched_line_pixel(where, inset):
 
 # ---------------------------------------------------------------- SVG output
 
+def transparent(x, y, w, h, eid=None):
+    """Invisible rectangle: sets the size of a piece or carries a hint."""
+    i = f'id="{eid}" ' if eid else ""
+    return f'<rect {i}x="{x}" y="{y}" width="{w}" height="{h}" fill="#000000" fill-opacity="0"/>'
+
+
 class Sheet:
     def __init__(self):
         self.parts = []
@@ -186,9 +186,9 @@ class Sheet:
                 out.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="{val}"{o}/>')
         return out
 
-    def _piece(self, eid, img, x0, y0, x1, y1, ox, oy):
-        """Image region [x0,x1)x[y0,y1) as a group with id at position (ox, oy)."""
-        body = [f'<rect x="{ox}" y="{oy}" width="{x1 - x0}" height="{y1 - y0}" fill="#000000" fill-opacity="0"/>']
+    def _body(self, img, x0, y0, x1, y1, ox, oy):
+        """SVG elements of the image region [x0,x1)x[y0,y1) at position (ox, oy)."""
+        body = [transparent(ox, oy, x1 - x0, y1 - y0)]
         # Horizontal runs per row, then merge equal runs vertically. Single 1 px rectangles
         # leave semi-transparent seams when stretched.
         runs = []
@@ -212,9 +212,20 @@ class Sheet:
         for x, y, w, h, spec in merged:
             if spec:
                 body += self._layers_svg(ox + x - x0, oy + y - y0, w, h, spec)
-        self.parts.append(f'<g id="{eid}">' + "".join(body) + "</g>")
+        return body
 
-    def frame(self, prefix, c, pixel, margins=None, stretch=True):
+    def _piece(self, eid, img, x0, y0, x1, y1, ox, oy):
+        self.parts.append(f'<g id="{eid}">' + "".join(self._body(img, x0, y0, x1, y1, ox, oy)) + "</g>")
+
+    def margins(self, prefix, margins, x, y):
+        """hint-*-margin rectangles; margins = (left, top, right, bottom)."""
+        ml, mt, mr, mb = margins
+        hints = [("hint-left-margin", ml, 1), ("hint-top-margin", 1, mt),
+                 ("hint-right-margin", mr, 1), ("hint-bottom-margin", 1, mb)]
+        for i, (name, w, h) in enumerate(hints):
+            self.parts.append(transparent(x + i * 20, y, w, h, prefix + name))
+
+    def frame(self, prefix, c, pixel, margins=None):
         """Nine pieces of a frame; margins = (left, top, right, bottom) or None."""
         img = make_frame(c, pixel)
         p = (prefix + "-") if prefix else ""
@@ -233,35 +244,26 @@ class Sheet:
             self._piece(p + name, img, x0, y0, x1, y1, ox + gx * cell, oy + gy * cell)
         hx = ox + 3 * cell + 4
         if margins is not None:
-            ml, mt, mr, mb = margins
-            hints = [("hint-left-margin", ml, 1), ("hint-top-margin", 1, mt),
-                     ("hint-right-margin", mr, 1), ("hint-bottom-margin", 1, mb)]
-            for i, (name, w, h) in enumerate(hints):
-                self.parts.append(f'<rect id="{p}{name}" x="{hx + i * 20}" y="{oy}" width="{w}" height="{h}" '
-                                  f'fill="#000000" fill-opacity="0"/>')
-        if stretch:
-            self.parts.append(f'<rect id="{p}hint-stretch-borders" x="{hx + 90}" y="{oy}" width="1" height="1" '
-                              f'fill="#000000" fill-opacity="0"/>')
+            self.margins(p, margins, hx, oy)
+        self.parts.append(transparent(hx + 90, oy, 1, 1, p + "hint-stretch-borders"))
         self.width = max(self.width, hx + 120)
         self.y += 3 * cell + 8
 
-    def element(self, eid, w, h, pixel_fn):
-        """Single element (no frame), pixel_fn(x, y, w, h) -> layers."""
-        img = [[pixel_fn(x, y, w, h) for x in range(w)] for y in range(h)]
+    def element(self, eid, w, h, pixel):
+        """Single element (no frame), pixel(x, y, W, H, depth) -> layers as for frame()."""
+        img = make_image(w, h, pixel)
         self._piece(eid, img, 0, 0, w, h, 0, self.y)
         self.width = max(self.width, w + 4)
         self.y += h + 6
 
     def raw(self, eid, w, h, inner):
         """Free SVG element (coordinates 0..w/0..h), for example circles."""
-        self.parts.append(f'<g id="{eid}" transform="translate(0,{self.y})">'
-                          f'<rect x="0" y="0" width="{w}" height="{h}" fill="#000000" fill-opacity="0"/>{inner}</g>')
+        self.parts.append(f'<g id="{eid}" transform="translate(0,{self.y})">{transparent(0, 0, w, h)}{inner}</g>')
         self.width = max(self.width, w + 4)
         self.y += h + 6
 
     def marker(self, eid, w=1, h=1):
-        self.parts.append(f'<rect id="{eid}" x="{self.width + 10}" y="{self.y}" width="{w}" height="{h}" '
-                          f'fill="#000000" fill-opacity="0"/>')
+        self.parts.append(transparent(self.width + 10, self.y, w, h, eid))
         self.y += h + 4
 
     def save(self, path):
@@ -276,16 +278,25 @@ class Sheet:
 
 # ---------------------------------------------------------------- Theme files
 
-def raised(width=2, **kw):
+def raised(width, **kw):
     return bevel_pixel(width, **kw)
 
 
-def sunken(width=2, **kw):
+def sunken(width, **kw):
     return bevel_pixel(width, sunken=True, **kw)
 
 
 HOVER_TINT = rgb(("#ffffff", 0.14))
-PRESS_TINT = rgb(SELECT)
+SELECT_FILL = rgb(SELECT)
+
+
+def etched_in(extra=(), **kw):
+    """Sunken 1 px edge around the select color, like Motif menu entries (CDE enableEtchedInMenu)."""
+    return sunken(THIN, fill_layers=[SELECT_FILL, *extra], **kw)
+
+
+def inner_tint(x, y, W, H, d):
+    return [HOVER_TINT] if d >= THIN else []
 
 
 def popup_background(margins):
@@ -319,8 +330,8 @@ def build(dest):
     s.frame("normal-hover", 2, fill_pixel([HOVER_TINT]), m)
     s.frame("hover", 2, fill_pixel([HOVER_TINT]), m)
     s.frame("launcher-hover", 2, raised(THIN, fill_layers=[HOVER_TINT]), m)
-    s.frame("focus", 2, sunken(THIN, fill_layers=[rgb(SELECT)]), m)
-    s.frame("focus-hover", 2, sunken(THIN, fill_layers=[rgb(SELECT), HOVER_TINT]), m)
+    s.frame("focus", 2, etched_in(), m)
+    s.frame("focus-hover", 2, etched_in([HOVER_TINT]), m)
     s.frame("minimized", 2, raised(THIN), m)
     s.frame("minimized-hover", 2, raised(THIN, fill_layers=[HOVER_TINT]), m)
     s.frame("attention", 2, raised(THIN, fill_layers=[cls(NEUTRAL, 0.35)]), m)
@@ -331,11 +342,11 @@ def build(dest):
     # Buttons: 1 px edge inside a free pixel, where the focus ring goes (Motif highlight ring)
     s = Sheet()
     s.frame("normal", 2, raised(THIN, edge=BG, fill=BUTTON, inset=1), (6, 6, 6, 6))
-    s.frame("pressed", 2, sunken(THIN, edge=BG, fill=BUTTON, fill_layers=[PRESS_TINT], inset=1), (6, 6, 6, 6))
+    s.frame("pressed", 2, sunken(THIN, edge=BG, fill=BUTTON, fill_layers=[SELECT_FILL], inset=1), (6, 6, 6, 6))
     s.frame("hover", 2, lambda x, y, W, H, d: [] if d < 1 + THIN else [HOVER_TINT], (0.001, 0.001, 0.001, 0.001))
     s.frame("focus", 2, ring_pixel(0, cls(HL)), (0.001, 0.001, 0.001, 0.001))
     s.frame("toolbutton-hover", 2, raised(THIN, edge=BG, fill=BUTTON, fill_layers=[HOVER_TINT], inset=1), (4, 4, 4, 4))
-    s.frame("toolbutton-pressed", 2, sunken(THIN, edge=BG, fill=BUTTON, fill_layers=[PRESS_TINT], inset=1), (4, 4, 4, 4))
+    s.frame("toolbutton-pressed", 2, sunken(THIN, edge=BG, fill=BUTTON, fill_layers=[SELECT_FILL], inset=1), (4, 4, 4, 4))
     s.frame("toolbutton-focus", 2, ring_pixel(0, cls(HL)), (0.001, 0.001, 0.001, 0.001))
     files["widgets/button"] = s
 
@@ -358,10 +369,10 @@ def build(dest):
     # (CDE enableEtchedInMenu)
     s = Sheet()
     s.frame("normal", 2, empty_pixel, (6, 6, 6, 6))
-    s.frame("hover", 2, sunken(THIN, fill_layers=[rgb(SELECT)]), (6, 6, 6, 6))
+    s.frame("hover", 2, etched_in(), (6, 6, 6, 6))
     s.frame("pressed", 2, sunken(THIN, fill=HL), (6, 6, 6, 6))
     s.frame("section", 2, etched_line_pixel("bottom", 0), (6, 6, 6, 6))
-    s.element("separator", 8, 2, lambda x, y, w, h: [rgb(DARK)] if y == 0 else [rgb(LIGHT)])
+    s.element("separator", 8, 2, lambda x, y, w, h, d: [rgb(DARK)] if y == 0 else [rgb(LIGHT)])
     files["widgets/listitem"] = s
 
     s = Sheet()
@@ -373,17 +384,15 @@ def build(dest):
 
     s = Sheet()
     s.frame("normal", 2, empty_pixel, (8, 8, 8, 8))
-    s.frame("hover", 2, sunken(THIN, fill_layers=[rgb(SELECT)]), (8, 8, 8, 8))
-    s.frame("pressed", 2, sunken(THIN, fill_layers=[rgb(SELECT)]), (8, 8, 8, 8))
+    s.frame("hover", 2, etched_in(), (8, 8, 8, 8))
+    s.frame("pressed", 2, etched_in(), (8, 8, 8, 8))
     files["widgets/menubaritem"] = s
 
     # Popup headers and footers: only an etched line, ending before the popup bevel
     s = Sheet()
     s.frame("header", 6, etched_line_pixel("bottom", 3), None)
     s.frame("footer", 6, etched_line_pixel("top", 3), None)
-    for i, (n, w, h) in enumerate([("hint-left-margin", 6, 1), ("hint-top-margin", 1, 4),
-                                   ("hint-right-margin", 6, 1), ("hint-bottom-margin", 1, 4)]):
-        s.parts.append(f'<rect id="{n}" x="{200 + i * 20}" y="0" width="{w}" height="{h}" fill="#000000" fill-opacity="0"/>')
+    s.margins("", (6, 4, 6, 4), 200, 0)
     files["widgets/plasmoidheading"] = s
 
     # Tabs: three raised edges
@@ -396,7 +405,7 @@ def build(dest):
 
     # Scroll bar: sunken groove, raised slider
     s = Sheet()
-    trough = sunken(THIN, fill=BG, fill_layers=[rgb(SELECT)])
+    trough = etched_in(fill=BG)
     s.frame("background-vertical", 2, trough, None)
     s.frame("background-horizontal", 2, trough, None)
     s.frame("slider", 2, raised(THIN, fill=BUTTON), None)
@@ -404,18 +413,17 @@ def build(dest):
     # the slider touches the trough edge, as in Motif
     for pre in ("slider", "mouseover-slider"):
         for side in ("left", "top", "right", "bottom"):
-            s.parts.append(f'<rect id="{pre}-hint-{side}-inset" x="300" y="0" width="{THIN}" height="{THIN}" fill="#000000" fill-opacity="0"/>')
-    s.parts.append('<rect id="hint-scrollbar-size" x="320" y="0" width="14" height="14" fill="#000000" fill-opacity="0"/>')
+            s.parts.append(transparent(300, 0, THIN, THIN, f"{pre}-hint-{side}-inset"))
+    s.parts.append(transparent(320, 0, 14, 14, "hint-scrollbar-size"))
     files["widgets/scrollbar"] = s
 
     # Slider: sunken groove, fill, raised handle with a center groove
     s = Sheet()
-    s.frame("groove", 4, sunken(THIN, fill=BG, fill_layers=[rgb(SELECT)]), None)
+    s.frame("groove", 4, etched_in(fill=BG), None)
     s.frame("groove-highlight", 4, sunken(THIN, fill=HL), None)
 
-    def thumb(horizontal, extra=()):
-        def px(x, y, w, h):
-            d = min(x, y, w - 1 - x, h - 1 - y)
+    def thumb(horizontal):
+        def px(x, y, w, h, d):
             if d < THIN:
                 return [cls(BG), rgb(LIGHT if bevel_side(x, y, w, h, d) else DARK)]
             mid = (w // 2) if horizontal else (h // 2)
@@ -424,18 +432,17 @@ def build(dest):
                 return [cls(BUTTON), rgb(DARK)]
             if pos == mid:
                 return [cls(BUTTON), rgb(LIGHT)]
-            return [cls(BUTTON)] + list(extra)
+            return [cls(BUTTON)]
         return px
 
     s.element("horizontal-slider-handle", 20, 20, thumb(True))
     s.element("vertical-slider-handle", 20, 20, thumb(False))
-    s.element("horizontal-slider-hover", 20, 20, lambda x, y, w, h: [HOVER_TINT] if min(x, y, w - 1 - x, h - 1 - y) >= THIN else [])
-    s.element("vertical-slider-hover", 20, 20, lambda x, y, w, h: [HOVER_TINT] if min(x, y, w - 1 - x, h - 1 - y) >= THIN else [])
-    ring = lambda x, y, w, h: [cls(HL)] if min(x, y, w - 1 - x, h - 1 - y) == THIN else []
-    s.element("horizontal-slider-focus", 20, 20, ring)
-    s.element("vertical-slider-focus", 20, 20, ring)
-    s.element("horizontal-slider-shadow", 20, 20, lambda *a: [])
-    s.element("vertical-slider-shadow", 20, 20, lambda *a: [])
+    s.element("horizontal-slider-hover", 20, 20, inner_tint)
+    s.element("vertical-slider-hover", 20, 20, inner_tint)
+    s.element("horizontal-slider-focus", 20, 20, ring_pixel(THIN, cls(HL)))
+    s.element("vertical-slider-focus", 20, 20, ring_pixel(THIN, cls(HL)))
+    s.element("horizontal-slider-shadow", 20, 20, empty_pixel)
+    s.element("vertical-slider-shadow", 20, 20, empty_pixel)
     s.marker("hint-handle-size", 20, 20)
     files["widgets/slider"] = s
 
@@ -454,9 +461,9 @@ def build(dest):
     disc = (f'<circle cx="8" cy="8" r="7" class="{BG}" style="fill:currentColor"/>'
             + arc(8, 8, edge, 45, 225, DARK[0], DARK[1], THIN) + arc(8, 8, edge, 225, 405, LIGHT[0], LIGHT[1], THIN))
     s.raw("normal", 16, 16, disc)
-    s.raw("hover", 16, 16, '<circle cx="8" cy="8" r="4.5" fill="#ffffff" fill-opacity="0.15"/>')
-    s.raw("checked", 16, 16, "")
     inner = 7 - THIN
+    s.raw("hover", 16, 16, f'<circle cx="8" cy="8" r="{inner}" fill="{HOVER_TINT[1]}" fill-opacity="{HOVER_TINT[2]}"/>')
+    s.raw("checked", 16, 16, "")
     s.raw("symbol", 2 * inner, 2 * inner, f'<circle cx="{inner}" cy="{inner}" r="{inner}" class="{HL}" style="fill:currentColor"/>')
     # highlight ring directly around the 16 px disc
     s.raw("focus", 18, 18, f'<circle cx="9" cy="9" r="7.5" fill="none" class="{HL}" style="stroke:currentColor" stroke-width="1"/>')
@@ -473,22 +480,15 @@ def build(dest):
         s._piece(prefix + "-center", img, 6, 0, 6 + MID, n, 10, s.y)
         s._piece(prefix + "-right", img, 6 + MID, 0, n, n, 20, s.y)
         s.y += n + 6
-    bar("inactive", [rgb(SELECT)])
+    bar("inactive", [SELECT_FILL])
     bar("active", [cls(HL, 0.85)])
 
-    def knob(extra=()):
-        def px(x, y, w, h):
-            d = min(x, y, w - 1 - x, h - 1 - y)
-            if d < THIN:
-                return [cls(BG), rgb(LIGHT if bevel_side(x, y, w, h, d) else DARK)]
-            return [cls(BUTTON)] + list(extra)
-        return px
-    s.element("handle", 16, 16, knob())
-    s.element("handle-hover", 16, 16, lambda x, y, w, h: [HOVER_TINT] if min(x, y, w - 1 - x, h - 1 - y) >= THIN else [])
-    s.element("handle-pressed", 16, 16, lambda x, y, w, h: ([cls(BG), rgb(DARK if bevel_side(x, y, w, h, min(x, y, w - 1 - x, h - 1 - y)) else LIGHT)]
-                                                          if min(x, y, w - 1 - x, h - 1 - y) < THIN else [cls(BUTTON), PRESS_TINT]))
-    s.element("handle-focus", 18, 18, lambda x, y, w, h: [cls(HL)] if min(x, y, w - 1 - x, h - 1 - y) == 0 else [])
-    s.element("handle-shadow", 16, 16, lambda *a: [])
+    # PlasmaComponents shows handle-hover and handle-pressed instead of handle, so each is a whole knob
+    s.element("handle", 16, 16, raised(THIN, fill=BUTTON))
+    s.element("handle-hover", 16, 16, raised(THIN, fill=BUTTON, fill_layers=[HOVER_TINT]))
+    s.element("handle-pressed", 16, 16, sunken(THIN, fill=BUTTON, fill_layers=[SELECT_FILL]))
+    s.element("handle-focus", 18, 18, ring_pixel(0, cls(HL)))
+    s.element("handle-shadow", 16, 16, empty_pixel)
     s.marker("hint-bar-size", 34, 16)
     s.marker("hint-stretch-borders")
     files["widgets/switch"] = s
@@ -496,25 +496,16 @@ def build(dest):
     # Check box: PlasmaComponents draws the raised button frame and lays this element over it while checked.
     # It covers the button with the Motif toggle: sunken 1 px edge, select color, check mark in text color.
     s = Sheet()
-    def toggle(x, y, w, h):
-        d = min(x, y, w - 1 - x, h - 1 - y)
-        if d < 1:
-            return []
-        if d < 1 + THIN:
-            return [cls(BG), rgb(DARK if bevel_side(x - 1, y - 1, w - 2, h - 2, d - 1) else LIGHT)]
-        return [cls(BG), rgb(SELECT)]
-    img = [[toggle(x, y, 16, 16) for x in range(16)] for y in range(16)]
-    s._piece("checkbox-box", img, 0, 0, 16, 16, 0, 0)
-    box = s.parts.pop()
-    inner = box[len('<g id="checkbox-box">'):-len("</g>")]
-    s.raw("checkbox", 16, 16, inner + f'<path d="M 4 8 L 7 11 L 12.5 4.5" fill="none" class="{TEXT}" '
+    # without the size rectangle, raw() sets its own
+    box = s._body(make_image(16, 16, etched_in(inset=1)), 0, 0, 16, 16, 0, 0)[1:]
+    s.raw("checkbox", 16, 16, "".join(box) + f'<path d="M 4 8 L 7 11 L 12.5 4.5" fill="none" class="{TEXT}" '
                                        'style="stroke:currentColor" stroke-width="2" stroke-linejoin="miter"/>')
     files["widgets/checkmarks"] = s
 
     # separator lines
     s = Sheet()
-    s.element("horizontal-line", 16, 2, lambda x, y, w, h: [rgb(DARK)] if y == 0 else [rgb(LIGHT)])
-    s.element("vertical-line", 2, 16, lambda x, y, w, h: [rgb(DARK)] if x == 0 else [rgb(LIGHT)])
+    s.element("horizontal-line", 16, 2, lambda x, y, w, h, d: [rgb(DARK)] if y == 0 else [rgb(LIGHT)])
+    s.element("vertical-line", 2, 16, lambda x, y, w, h, d: [rgb(DARK)] if x == 0 else [rgb(LIGHT)])
     files["widgets/line"] = s
 
     # ---- write
@@ -529,8 +520,7 @@ def build(dest):
     for variant in ("solid", "translucent", "opaque"):
         for rel in ("dialogs/background", "widgets/panel-background", "widgets/tooltip",
                     "widgets/background"):
-            if rel in files:
-                files[rel].save(os.path.join(dest, variant, rel + ".svg"))
+            files[rel].save(os.path.join(dest, variant, rel + ".svg"))
 
     meta = {
         "KPlugin": {

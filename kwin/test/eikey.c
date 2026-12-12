@@ -8,6 +8,7 @@
 static struct ei_device *kb;
 static void key(int code,int down){ ei_device_keyboard_key(kb,code,down); ei_device_frame(kb,ei_now(ei_device_get_context(kb))); }
 int main(int argc,char**argv){
+  if(argc<4){fprintf(stderr,"usage: eikey FD HOLD_SECONDS TABS\n");return 1;}
   int fd=atoi(argv[1]); int hold=atoi(argv[2]); int tabs=atoi(argv[3]);
   struct ei *ei=ei_new_sender(NULL); ei_configure_name(ei,"eikey");
   if(ei_setup_backend_fd(ei,fd)){fprintf(stderr,"setup fail\n");return 1;}

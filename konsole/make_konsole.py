@@ -36,10 +36,19 @@ class Scheme:
         self.id, self.name, self.background, self.normal, self.intense = id, name, background, normal, intense
         self.foreground, self.dtterm = foreground, dtterm
 
+    def color(self, i):
+        """ANSI color 0-15."""
+        return self.normal[i] if i < 8 else self.intense[i - 8]
 
+
+def palette_roles(name):
+    return sc.login_roles(os.path.join(ROOT, "colors", f"{name}.colors"))
+
+
+SCHIEFER = palette_roles("Schiefer")
 SCHEMES = [
     # text field color of the Schiefer palette (greeter Pal.field)
-    Scheme("Schiefer", "Schiefer", (0xe2, 0xe5, 0xed), [
+    Scheme("Schiefer", "Schiefer", SCHIEFER["field"], [
         (0x00, 0x00, 0x00),   # 0 black
         (0xbd, 0x2f, 0x2f),   # 1 red
         (0x2e, 0x73, 0x2e),   # 2 green
@@ -47,7 +56,7 @@ SCHEMES = [
         (0x22, 0x31, 0x66),   # 4 blue: dark, so mc's default skin stays readable on it
         (0x9b, 0x40, 0x9b),   # 5 magenta
         (0x1c, 0x6f, 0x7d),   # 6 cyan: between black and white text (mc default skin)
-        (0xbe, 0xc2, 0xd3),   # 7 light gray = dialog color of the palette
+        SCHIEFER["bg"],       # 7 light gray = dialog color of the palette
     ], [
         (0x55, 0x5b, 0x6b),   # 8 gray
         (0xcc, 0x56, 0x56),   # 9 bright red
@@ -61,7 +70,7 @@ SCHEMES = [
     # Broica: text field color of palettes/Broica.toml (CDE set 4), hues warmer and taken from the CDE
     # palette where it has one: blue from the slate of set 3, cyan from the petrol of set 6, magenta
     # from the rose of set 7
-    Scheme("SchieferBroica", "Schiefer Broica", (0xeb, 0xe6, 0xe2), [
+    Scheme("SchieferBroica", "Schiefer Broica", palette_roles("SchieferBroica")["field"], [
         (0x00, 0x00, 0x00),   # 0 black
         (0xbc, 0x33, 0x2c),   # 1 red
         (0x3d, 0x74, 0x2c),   # 2 green
@@ -81,8 +90,8 @@ SCHEMES = [
         (0xff, 0xff, 0xff),   # 15 white
     ]),
 ]
-# ANSI colors 0-7, their intense variants 8-15, background and foreground of the scheme being checked
-NORMAL = INTENSE = BACKGROUND = FOREGROUND = None
+# the scheme being checked
+current = None
 
 # faint colors: this much toward the background
 FAINT_MIX = 0.45
@@ -102,10 +111,6 @@ MC_NAMES = {
     "gray": 8, "brightred": 9, "brightgreen": 10, "yellow": 11, "brightblue": 12, "brightmagenta": 13,
     "brightcyan": 14, "white": 15,
 }
-
-
-def color(i):
-    return NORMAL[i] if i < 8 else INTENSE[i - 8]
 
 
 def lum(rgb):
@@ -163,7 +168,7 @@ def mc_color(name, default, palette=None, bold=False):
     # Konsole draws bold text in colors 0-7 with the intense color i + 8
     if bold and i < 8:
         i += 8
-    return palette[i] if palette else color(i)
+    return palette[i] if palette else current.color(i)
 
 
 def check_skin(path, need, editor_need, skip_sections=(), against_breeze=False):
@@ -188,8 +193,8 @@ def check_skin(path, need, editor_need, skip_sections=(), against_breeze=False):
                        "editrightmargin", "temp", "editnonprintable"):
                 continue        # deliberately faint
             bold = len(parts) > 2 and "bold" in parts[2]
-            fg_rgb = mc_color(parts[0], FOREGROUND, bold=bold)
-            bg_rgb = mc_color(bg, BACKGROUND)
+            fg_rgb = mc_color(parts[0], current.foreground, bold=bold)
+            bg_rgb = mc_color(bg, current.background)
             ref = None
             if against_breeze:
                 ref = contrast(mc_color(parts[0], BREEZE_FG, BREEZE, bold), mc_color(bg, BREEZE_BG, BREEZE))
@@ -201,20 +206,21 @@ def check_skin(path, need, editor_need, skip_sections=(), against_breeze=False):
 
 
 def check_scheme(scheme):
-    global NORMAL, INTENSE, BACKGROUND, FOREGROUND, core_bg, known_weak, breeze_margin
-    NORMAL, INTENSE, BACKGROUND, FOREGROUND = scheme.normal, scheme.intense, scheme.background, scheme.foreground
+    global current, core_bg, known_weak, breeze_margin
+    current = scheme
+    bg = scheme.background
     known_weak = KNOWN_WEAK if scheme.dtterm else KMSCON_KNOWN_WEAK
     breeze_margin = 0.0 if scheme.dtterm else 0.1
     print(f"===== {scheme.name}")
     print("Shell: normal colors on the background (need 4.5)")
     for i in range(1, 7):
         # kmscon: blue sits halfway between the dark background and light gray, the text of mc's panels
-        check(f"color {i}", NORMAL[i], BACKGROUND, 4.5 if scheme.dtterm or i != 4 else 2.9)
-    check("color 8 (gray, comments)", INTENSE[0], BACKGROUND, 4.5 if scheme.dtterm else 4.0)
-    check("foreground", FOREGROUND, BACKGROUND, 7)
+        check(f"color {i}", scheme.normal[i], bg, 4.5 if scheme.dtterm or i != 4 else 2.9)
+    check("color 8 (gray, comments)", scheme.intense[0], bg, 4.5 if scheme.dtterm else 4.0)
+    check("foreground", scheme.foreground, bg, 7)
     print("Shell: intense colors as bold text on the background (need 3.0)")
     for i in range(9, 15):
-        check(f"color {i}", INTENSE[i - 8], BACKGROUND, 3.0)
+        check(f"color {i}", scheme.intense[i - 8], bg, 3.0)
 
     print("Midnight Commander, default skin (need 3.0, or at least what Breeze gives)")
     core_bg = "blue"
@@ -232,7 +238,7 @@ def check_scheme(scheme):
     check_skin(os.path.join(HERE, "mc-schiefer.ini"), 4.5, 3.5)
     for name in ("yellow", "white", "cyan", "brightgreen", "brightcyan", "brightmagenta", "brightred",
                  "magenta", "red", "brown", "green", "lightgray", "brightblue"):
-        check(f"mcedit syntax {name} on black", color(MC_NAMES[name]), (0, 0, 0), 3.5)
+        check(f"mcedit syntax {name} on black", scheme.color(MC_NAMES[name]), (0, 0, 0), 3.5)
 
 
 def main():
@@ -333,16 +339,12 @@ def write_kmscon(scheme):
            "# Append to /etc/kmscon/kmscon.conf, then restart kmsconvt@ttyN.\n"
            "palette=custom\n")
     for i, name in enumerate(KMSCON_NAMES):
-        out += line(name, color_of(scheme, i))
+        out += line(name, scheme.color(i))
     out += line("foreground", scheme.foreground)
     out += line("background", scheme.background)
     out += "font-name=Noto Sans Mono\n"
     with open(os.path.join(HERE, "kmscon", f"{scheme.id}.conf"), "w") as f:
         f.write(out)
-
-
-def color_of(scheme, i):
-    return scheme.normal[i] if i < 8 else scheme.intense[i - 8]
 
 
 if __name__ == "__main__":
