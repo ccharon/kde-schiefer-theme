@@ -238,7 +238,7 @@ Releases: commit, run `tools/make-dist.sh`, attach `dist/schiefer-<version>.tar.
 
 ## License
 
-GPL-2.0-or-later, except the color formula (LGPL-2.1-or-later, Motif), the CDE icons in `dock/common/cde/`
+GPL-2.0-or-later, except the color formula (LGPL-2.1-or-later, Motif), the CDE icons in `dock/common/cde/` and `greeter/kit/CdeLamp.js`
 (LGPL-2.0-or-later, CDE) and the files taken from Breeze and KDecoration, which keep their SPDX headers
 (some under MIT). The glyph images of the boot screen are rendered from Noto Sans
 and Noto Sans Mono (SIL Open Font License 1.1, `LICENSES/OFL-1.1.txt`).

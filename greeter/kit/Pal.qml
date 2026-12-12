@@ -18,7 +18,7 @@ QtObject {
     property color panel: "#969eb8"       // front panel (color set 8)
     property color panelText: "#000000"
     property color alert: "#a02828"
-    property color lamp: "#e0a030"        // launch lamp as on the dock
+    property color lamp: "#e0a030"        // power lamp of the computer in the emblem
     // Font: the system font (lock/logout: Kirigami, SDDM: sddm.conf, often only 8 pt there),
     // at least 10 pt; fontPoints > 0 fixes the size (SDDM: theme.conf).
     property font baseFont: Qt.application.font

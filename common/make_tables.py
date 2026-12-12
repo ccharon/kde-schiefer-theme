@@ -7,7 +7,8 @@
 
 Marked blocks (BEGIN/END generated) in schiefercolors.h and the backdrop plugin's Palette.js, and the whole
 file greeter/sddm/schiefer/backdrops/twill.js with the levels of koeper.pgm, because the SDDM theme cannot
-read files and draws the twill itself.
+read files and draws the twill itself. The whole file greeter/kit/CdeLamp.js with the busy lamp pixmaps of the
+dock console (dock/common/cde/Fplite*.s.pm), for the same reason.
 """
 import os
 import re
@@ -73,6 +74,50 @@ def twill_js():
             "}\n")
 
 
+def xpm(path):
+    """(colors, rows) of a CDE XPM cropped to its visible pixels; colors: char -> (symbol, color)."""
+    with open(path, encoding="latin-1") as f:
+        strings = re.findall(r'"([^"]*)"', f.read())
+    w, h, n, cpp = (int(v) for v in strings[0].split()[:4])
+    if cpp != 1:
+        sys.exit(f"{path}: needs one character per pixel")
+    colors = {}
+    for line in strings[1:1 + n]:
+        parts = line[1:].split()
+        keys = dict(zip(parts[0::2], parts[1::2]))
+        colors[line[0]] = (keys.get("s", ""), keys.get("c", "none"))
+    rows = strings[1 + n:1 + n + h]
+    if len(rows) != h or any(len(r) != w for r in rows):
+        sys.exit(f"{path}: needs {h} rows of {w} pixels")
+    visible = [[colors[ch][1].lower() != "none" for ch in r] for r in rows]
+    ys = [y for y in range(h) if any(visible[y])]
+    xs = [x for x in range(w) if any(visible[y][x] for y in range(h))]
+    rows = [r[xs[0]:xs[-1] + 1] for r in rows[ys[0]:ys[-1] + 1]]
+    used = sorted(set("".join(rows)))
+    return {ch: colors[ch] for ch in used}, rows
+
+
+def x11(c):
+    """#rrrrggggbbbb or #rrggbb as #rrggbb; names stay."""
+    return "#" + c[1:3] + c[5:7] + c[9:11] if c.startswith("#") and len(c) == 13 else c
+
+
+def lamp_js():
+    cde = os.path.join(ROOT, "dock", "common", "cde")
+    out = [f"// {BEGIN} from dock/common/cde/Fplite.s.pm and FpliteY.s.pm",
+           "// Busy lamp of the dock console, off and lit, cropped to the visible pixels. The pixmaps are",
+           "// (c) 1993, 1994 Hewlett-Packard, IBM, Sun Microsystems and Unix System Labs, LGPL-2.0-or-later (CDE).",
+           "// Per character: [Motif color symbol or \"\", color from the file].",
+           "// SPDX-License-Identifier: LGPL-2.0-or-later",
+           ".pragma library"]
+    for name, file in (("off", "Fplite.s.pm"), ("lit", "FpliteY.s.pm")):
+        colors, rows = xpm(os.path.join(cde, file))
+        table = ", ".join(f'"{ch}": ["{sym if sym in ("background", "topShadowColor", "bottomShadowColor", "selectColor") else ""}", "{x11(c)}"]'
+                          for ch, (sym, c) in colors.items())
+        out.append(f"var {name} = {{ colors: {{ {table} }}, rows: [{', '.join(repr(r).replace(chr(39), chr(34)) for r in rows)}] }};")
+    return "\n".join(out) + "\n"
+
+
 def outputs():
     """(path, current text or None, wanted text)"""
     out = []
@@ -86,6 +131,12 @@ def outputs():
         with open(path, encoding="utf-8", newline="") as f:
             old = f.read()
     out.append((path, old, twill_js()))
+    path = os.path.join(ROOT, "greeter", "kit", "CdeLamp.js")
+    old = None
+    if os.path.exists(path):
+        with open(path, encoding="utf-8", newline="") as f:
+            old = f.read()
+    out.append((path, old, lamp_js()))
     return out
 
 
