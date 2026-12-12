@@ -86,24 +86,23 @@ Subpanel {
                         index: trayRow.index
                         tray: content.drawer.tray
                         interactive: false
+                        onActivated: opensPopup => { if (!opensPopup) Qt.callLater(content.drawer.closeDrawer); }
                     }
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 0
-                        PlasmaComponents3.Label {
-                            textFormat: Text.PlainText
+                        EntryLabel {
                             Layout.fillWidth: true
                             text: trayRow.model.displayText ?? ""
                             elide: Text.ElideRight
                             Component.onCompleted: content.maxLabel = Math.max(content.maxLabel, implicitWidth)
                         }
-                        PlasmaComponents3.Label {
+                        EntryLabel {
                             Layout.fillWidth: true
                             // short info (for example volume, battery level) if it differs from the name
                             readonly property string info: trayIcon.title !== trayRow.model.displayText ? trayIcon.title : trayIcon.subTitle
                             visible: text.length > 0
                             text: info.split("\n")[0]
-                            textFormat: Text.PlainText
                             font: Kirigami.Theme.smallFont
                             opacity: 0.7
                             elide: Text.ElideRight
@@ -140,8 +139,7 @@ Subpanel {
                     Layout.preferredHeight: Kirigami.Units.iconSizes.medium
                     source: "configure"
                 }
-                PlasmaComponents3.Label {
-                    textFormat: Text.PlainText
+                EntryLabel {
                     Layout.fillWidth: true
                     text: i18n("Configure System Tray…")
                     elide: Text.ElideRight
@@ -198,15 +196,13 @@ Subpanel {
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 0
-                        PlasmaComponents3.Label {
+                        EntryLabel {
                             Layout.fillWidth: true
                             text: fileEntry.name
-                            textFormat: Text.PlainText
                             elide: Text.ElideMiddle
                             Component.onCompleted: content.maxLabel = Math.max(content.maxLabel, Math.min(implicitWidth, Kirigami.Units.gridUnit * 20))
                         }
-                        PlasmaComponents3.Label {
-                            textFormat: Text.PlainText
+                        EntryLabel {
                             Layout.fillWidth: true
                             visible: text.length > 0
                             text: fileEntry.detail
@@ -263,8 +259,7 @@ Subpanel {
                         base: Kirigami.Theme.backgroundColor
                     }
                 }
-                PlasmaComponents3.Label {
-                    textFormat: Text.PlainText
+                EntryLabel {
                     Layout.fillWidth: true
                     text: i18n("Install Icon")
                     elide: Text.ElideRight
@@ -336,8 +331,7 @@ Subpanel {
                         Layout.preferredHeight: Kirigami.Units.iconSizes.medium
                         source: entry.info.icon
                     }
-                    PlasmaComponents3.Label {
-                        textFormat: Text.PlainText
+                    EntryLabel {
                         Layout.fillWidth: true
                         text: entry.info.name
                         elide: Text.ElideRight

@@ -19,6 +19,8 @@ Item {
     property bool anchorSelf: false
     // called before activating; closing the holding list here would close the new popup too
     signal aboutToActivate()
+    // after activating; opensPopup: a tray popup opens from the holding list, which must stay open for it
+    signal activated(bool opensPopup)
 
     readonly property bool isPlasmoid: model?.itemType === "Plasmoid"
     readonly property var appletItem: isPlasmoid ? (model?.applet ?? null) : null
@@ -43,12 +45,14 @@ Item {
     function activate() {
         const t = tray, plasmoid = isPlasmoid, applet = appletItem;
         const sni = model?.itemType === "StatusNotifier" ? model.DataEngineSource : "";
+        const opens = plasmoid ? !expanded : !sni;
         aboutToActivate();
         if (anchorSelf) t.popupAnchor = item;
         const source = anchorSelf || interactive ? item : t.popupAnchor;
         if (plasmoid) t.togglePlasmoid(applet);
         else if (sni) t.activateSni(sni, source);
         else t.toggleTrayPopup();
+        activated(opens);
     }
     function contextMenu() {
         const t = tray;
@@ -58,6 +62,7 @@ Item {
         const source = anchorSelf || interactive ? item : t.popupAnchor;
         if (sni) t.sniContextMenu(sni, source);
         else t.toggleTrayPopup();
+        activated(!sni);
     }
 
     Kirigami.Icon {

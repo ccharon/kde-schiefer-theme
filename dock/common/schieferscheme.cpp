@@ -28,6 +28,12 @@ SchieferScheme::SchieferScheme(QObject *parent)
     m_timer.setInterval(150);
     connect(&m_timer, &QTimer::timeout, this, &SchieferScheme::reload);
     connect(&m_files, &QFileSystemWatcher::fileChanged, this, &SchieferScheme::scheduleReload);
+    const QString rcFile = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QLatin1Char('/') + SchieferConfig::File;
+    connect(&m_files, &QFileSystemWatcher::directoryChanged, this, [this, rcFile] {
+        if (QFile::exists(rcFile)) {
+            scheduleReload();
+        }
+    });
 
     auto cfg = KSharedConfig::openConfig(QStringLiteral("kdeglobals"));
     m_watcher = KConfigWatcher::create(cfg);
@@ -141,6 +147,7 @@ void SchieferScheme::reload()
     const bool panelEnabled = rc->group(FrontPanelColor.group).readEntry(FrontPanelColor.key, FrontPanelColor.fallback);
     const int tabRaise = SchieferConfig::clamp(TabRaise, rc->group(TabRaise.group).readEntry(TabRaise.key, TabRaise.fallback));
     const bool ledge = rc->group(Ledge.group).readEntry(Ledge.key, Ledge.fallback);
+    const bool embossed = rc->group(EmbossedLabels.group).readEntry(EmbossedLabels.key, EmbossedLabels.fallback);
     // KDE writes the scheme's [WM] group into kdeglobals
     const KConfigGroup wm = globals->group(QStringLiteral("WM"));
     const QColor activeTitle = wm.readEntry("activeBackground", QColor());
@@ -158,14 +165,19 @@ void SchieferScheme::reload()
     // kdeglobals itself too (scheme changes without a D-Bus notification, for example kwriteconfig6 without --notify)
     const QString configDir = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
     m_files.addPath(configDir + QStringLiteral("/kdeglobals"));
-    // schieferrc edited by hand; the settings module notifies through m_dockWatcher, which also covers a new file
+    // schieferrc edited by hand; while it does not exist, the config directory sees it appear
     const QString rcFile = configDir + QLatin1Char('/') + SchieferConfig::File;
+    if (!m_files.directories().isEmpty()) {
+        m_files.removePaths(m_files.directories());
+    }
     if (QFile::exists(rcFile)) {
         m_files.addPath(rcFile);
+    } else {
+        m_files.addPath(configDir);
     }
 
     if (name != m_name || file != m_file || colors != m_desktopColors || panel != m_frontPanel || panelEnabled != m_panelEnabled
-        || tabRaise != m_tabRaise || ledge != m_ledge || activeTitle != m_activeTitle || activeTitleText != m_activeTitleText
+        || tabRaise != m_tabRaise || ledge != m_ledge || embossed != m_embossedLabels || activeTitle != m_activeTitle || activeTitleText != m_activeTitleText
         || inactiveTitle != m_inactiveTitle || inactiveTitleText != m_inactiveTitleText) {
         m_inactiveTitle = inactiveTitle;
         m_inactiveTitleText = inactiveTitleText;
@@ -174,6 +186,7 @@ void SchieferScheme::reload()
         m_panelEnabled = panelEnabled;
         m_tabRaise = tabRaise;
         m_ledge = ledge;
+        m_embossedLabels = embossed;
         m_name = name;
         m_file = file;
         m_desktopColors = colors;

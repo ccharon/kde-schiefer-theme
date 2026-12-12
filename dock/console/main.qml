@@ -260,6 +260,7 @@ PlasmoidItem {
                             elide: Text.ElideRight
                             text: desktopInfo.desktopNames[desk.index] ?? ""
                             color: index === 0 ? desk.motif.bottom : "#ffffff"
+                            Accessible.ignored: index === 0
                         }
                     }
                     MouseArea {

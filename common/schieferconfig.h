@@ -44,6 +44,7 @@ inline constexpr BoolEntry MotifColors{QLatin1StringView("GTK"), QLatin1StringVi
 inline constexpr QLatin1StringView DockGroup{"Dock"};
 inline constexpr BoolEntry FrontPanelColor{DockGroup, QLatin1StringView("FrontPanelColor"), true};
 inline constexpr BoolEntry Ledge{DockGroup, QLatin1StringView("Ledge"), true};
+inline constexpr BoolEntry EmbossedLabels{DockGroup, QLatin1StringView("EmbossedLabels"), false};
 inline constexpr IntEntry TabRaise{DockGroup, QLatin1StringView("TabRaise"), 3, 0, 16};
 
 // Backdrop plugin, group General of each desktop's wallpaper config (not schieferrc)

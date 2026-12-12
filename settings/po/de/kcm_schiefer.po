@@ -246,6 +246,15 @@ msgstr "Erhabene Kante an der Unterseite"
 msgid "As on the CDE front panel, only under Schiefer widgets."
 msgstr "Wie am CDE-Frontpanel, nur unter Schiefer-Widgets."
 
+msgid "Labels:"
+msgstr "Beschriftung:"
+
+msgid "Embossed labels in drawers and lists"
+msgstr "Erhabene Beschriftung in Schubladen und Listen"
+
+msgid "White with a dark shadow, like the workspace buttons. Readable on dark front panel colors."
+msgstr "Weiß mit dunklem Schatten, wie die Arbeitsflächen-Knöpfe. Gut lesbar auf dunklen Frontpanel-Farben."
+
 msgid "Tab height:"
 msgstr "Laschenhöhe:"
 

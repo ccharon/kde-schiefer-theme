@@ -149,6 +149,7 @@ the current user. Options for the desktop, the panels and the backdrop need a ru
 | Desktop | Kicker | on/off | on | application menu with submenus (Kicker) instead of Kickoff | panel |
 | Dock | Front panel color | on/off | on | dock, its panels and drawers in the CDE front panel color of the palette | `schieferrc [Dock] FrontPanelColor` |
 | Dock | Ledge | on/off | on | raised ledge along the bottom of the dock, only under Schiefer widgets | `schieferrc [Dock] Ledge` |
+| Dock | Embossed labels | on/off | off | entries of drawers and of the status list white with a dark shadow, like the workspace buttons; readable on dark front panel colors | `schieferrc [Dock] EmbossedLabels` |
 | Dock | Tab height | 0-16 px | 3 | how far the drawer tabs and end piece buttons grow upward; what does not fit above the widget makes the tab taller downward | `schieferrc [Dock] TabRaise` |
 | Login | Schiefer lock screen | on/off | on | copy of the Plasma shell with the Schiefer lock screen; follows the palette of the user | `~/.local/share/plasma/shells/` |
 | Login | System palette | choice | Schiefer | palette of the login screen and the boot screen for all users | `/etc/schiefer/palette` |

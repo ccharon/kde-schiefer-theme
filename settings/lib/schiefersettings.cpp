@@ -1076,6 +1076,7 @@ const QList<Option> &options()
         // The dock widgets follow the change notification of schieferrc, so no reload is needed.
         l << make(QStringLiteral("frontpanel-color"), FrontPanelColor.fallback, schieferrc(FrontPanelColor, std::nullopt));
         l << make(QStringLiteral("dock-ledge"), Ledge.fallback, schieferrc(Ledge, std::nullopt));
+        l << make(QStringLiteral("dock-embossed-labels"), EmbossedLabels.fallback, schieferrc(EmbossedLabels, std::nullopt));
         Option tab = make(QStringLiteral("tab-raise"), TabRaise.fallback, schieferrcInt(TabRaise));
         tab.min = TabRaise.min;
         tab.max = TabRaise.max;

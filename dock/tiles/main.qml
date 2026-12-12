@@ -320,18 +320,16 @@ PlasmoidItem {
                         anchors.verticalCenter: parent.verticalCenter
                         width: parent.width - x - Kirigami.Units.smallSpacing - 2
                         spacing: 0
-                        PlasmaComponents3.Label {
+                        EntryLabel {
                             id: rowLabel
-                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             elide: Text.ElideRight
                             Component.onCompleted: row.labelWidth(implicitWidth)
                         }
-                        PlasmaComponents3.Label {
+                        EntryLabel {
                             Layout.fillWidth: true
                             visible: text.length > 0
                             text: row.info.split("\n")[0]
-                            textFormat: Text.PlainText
                             font: Kirigami.Theme.smallFont
                             opacity: 0.7
                             elide: Text.ElideRight
@@ -371,6 +369,8 @@ PlasmoidItem {
                                 interactive: false
                                 anchorSelf: false
                                 onAboutToActivate: tray.popupAnchor = moreTile
+                                // deferred: closing the list destroys this delegate
+                                onActivated: opensPopup => { if (!opensPopup) Qt.callLater(() => listPopup.visible = false); }
                             }
                         }
                 }

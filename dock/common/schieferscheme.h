@@ -8,7 +8,8 @@
  *    Applies only if the scheme has a FrontPanel color; otherwise the
  *    window color stays (Kirigami.Theme.backgroundColor).
  *  - tabRaise / ledge: schieferrc [Dock] TabRaise (pixels the drawer tabs grow upward)
- *    and Ledge (ledge at the bottom of the front panel). Defaults in common/schieferconfig.h.
+ *    and Ledge (ledge at the bottom of the front panel); embossedLabels: EmbossedLabels.
+ *    Defaults in common/schieferconfig.h.
  *  - activeTitle / activeTitleText: title bar colors of the active window (kdeglobals [WM]
  *    activeBackground/activeForeground), for the drawer title and the focus frame like dtwm;
  *    invalid if the scheme has none.
@@ -48,6 +49,7 @@ class SchieferScheme : public QObject
     Q_PROPERTY(QColor panelColor READ panelColor NOTIFY changed)
     Q_PROPERTY(int tabRaise READ tabRaise NOTIFY changed)
     Q_PROPERTY(bool ledge READ ledge NOTIFY changed)
+    Q_PROPERTY(bool embossedLabels READ embossedLabels NOTIFY changed)
     Q_PROPERTY(QColor activeTitle READ activeTitle NOTIFY changed)
     Q_PROPERTY(QColor activeTitleText READ activeTitleText NOTIFY changed)
     Q_PROPERTY(QColor inactiveTitle READ inactiveTitle NOTIFY changed)
@@ -62,6 +64,7 @@ public:
     QColor panelColor() const { return usePanelColor() ? m_frontPanel : QColor(); }
     int tabRaise() const { return m_tabRaise; }
     bool ledge() const { return m_ledge; }
+    bool embossedLabels() const { return m_embossedLabels; }
     QColor activeTitle() const { return m_activeTitle; }
     QColor activeTitleText() const { return m_activeTitleText; }
     QColor inactiveTitle() const { return m_inactiveTitle; }
@@ -93,6 +96,7 @@ private:
     bool m_panelEnabled = SchieferConfig::FrontPanelColor.fallback;
     int m_tabRaise = SchieferConfig::TabRaise.fallback;
     bool m_ledge = SchieferConfig::Ledge.fallback;
+    bool m_embossedLabels = SchieferConfig::EmbossedLabels.fallback;
     QColor m_activeTitle;
     QColor m_activeTitleText;
     QColor m_inactiveTitle;

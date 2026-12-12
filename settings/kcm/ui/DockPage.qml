@@ -20,6 +20,13 @@ Kirigami.FormLayout {
         description: i18n("As on the CDE front panel, only under Schiefer widgets.")
     }
 
+    OptionCheck {
+        Kirigami.FormData.label: i18n("Labels:")
+        key: "dockEmbossedLabels"
+        text: i18n("Embossed labels in drawers and lists")
+        description: i18n("White with a dark shadow, like the workspace buttons. Readable on dark front panel colors.")
+    }
+
     RowLayout {
         Kirigami.FormData.label: i18n("Tab height:")
         QQC2.SpinBox {
