@@ -50,12 +50,6 @@ constexpr qreal InnerBevel = 1;
 constexpr qreal ButtonBevel = 1;  // title buttons and title field
 constexpr qreal MinTitleHeight = 20;
 
-// rectangle in (integer) device pixels -> logical coordinates
-QRectF fromDevice(qreal x, qreal y, qreal w, qreal h, qreal scale)
-{
-    return QRectF(x / scale, y / scale, w / scale, h / scale);
-}
-
 // Bevel of `width` device pixels on r snapped to the device grid; swapped colors = sunken
 void bevel(QPainter *p, const QRectF &r, QColor hi, QColor lo, int width, bool sunken = false)
 {
@@ -503,38 +497,44 @@ void Decoration::paint(QPainter *painter, const QRectF &repaintRegion)
         bevel(painter, frame.adjusted(in, in, -in, -in), hi, lo, innerPx, true);
 
         // Motif corner notches continue the title bar joints through the frame, mirrored at the
-        // bottom; the outermost pixel row stays continuous
-        auto dev = [s](qreal logical) {
-            return std::round(logical * s);
+        // bottom; the outermost pixel row stays continuous. Same device grid as the bevels.
+        painter->save();
+        const QTransform t = painter->deviceTransform();
+        auto dx = [&t](qreal x) {
+            return SchieferBevel::snapToDevice(t.map(QPointF(x, 0)).x());
         };
-        const qreal X0 = dev(frame.left()), Y0 = dev(frame.top());
-        const qreal W = dev(frame.right()) - X0, H = dev(frame.bottom()) - Y0;
-        const qreal B = dev(b), C = dev(top); // = b + t
-        const qreal skip = devicePixels(1); // continuous outermost row
-        const qreal len = B - skip;
-        // joint at position pos: dark before, light after (each buttonPx wide)
-        auto vnotch = [&](qreal pos, qreal y0) {
-            painter->fillRect(fromDevice(X0 + pos - buttonPx, Y0 + y0, buttonPx, len, s), lo);
-            painter->fillRect(fromDevice(X0 + pos, Y0 + y0, buttonPx, len, s), hi);
+        auto dy = [&t](qreal y) {
+            return SchieferBevel::snapToDevice(t.map(QPointF(0, y)).y());
         };
-        auto hnotch = [&](qreal pos, qreal x0) {
-            painter->fillRect(fromDevice(X0 + x0, Y0 + pos - buttonPx, len, buttonPx, s), lo);
-            painter->fillRect(fromDevice(X0 + x0, Y0 + pos, len, buttonPx, s), hi);
+        const int L = dx(frame.left()), R = dx(frame.right()), T = dy(frame.top()), Bt = dy(frame.bottom());
+        SchieferBevel::beginDevicePixels(painter, frame);
+        const int skip = devicePixels(1); // continuous outermost row
+        // joint at device position pos: dark before, light after (each buttonPx wide)
+        auto vnotch = [&](int pos, int y0, int y1) {
+            painter->fillRect(QRect(pos - buttonPx, y0, buttonPx, y1 - y0), lo);
+            painter->fillRect(QRect(pos, y0, buttonPx, y1 - y0), hi);
         };
-        if (W > 2 * C + 2 * buttonPx) {
-            vnotch(C, skip);
-            vnotch(W - C, skip);
+        auto hnotch = [&](int pos, int x0, int x1) {
+            painter->fillRect(QRect(x0, pos - buttonPx, x1 - x0, buttonPx), lo);
+            painter->fillRect(QRect(x0, pos, x1 - x0, buttonPx), hi);
+        };
+        const int left = dx(frame.left() + top), right = dx(frame.right() - top);
+        const int upper = dy(frame.top() + top), lower = dy(frame.bottom() - top);
+        if (right - left > 2 * buttonPx) {
+            vnotch(left, T + skip, dy(frame.top() + b));
+            vnotch(right, T + skip, dy(frame.top() + b));
             if (!window()->isShaded()) {
-                vnotch(C, H - B);
-                vnotch(W - C, H - B);
+                vnotch(left, dy(frame.bottom() - b), Bt - skip);
+                vnotch(right, dy(frame.bottom() - b), Bt - skip);
             }
         }
-        if (!window()->isShaded() && H > 2 * C + 2 * buttonPx) {
-            hnotch(C, skip);
-            hnotch(C, W - B);
-            hnotch(H - C, skip);
-            hnotch(H - C, W - B);
+        if (!window()->isShaded() && lower - upper > 2 * buttonPx) {
+            hnotch(upper, L + skip, dx(frame.left() + b));
+            hnotch(upper, dx(frame.right() - b), R - skip);
+            hnotch(lower, L + skip, dx(frame.left() + b));
+            hnotch(lower, dx(frame.right() - b), R - skip);
         }
+        painter->restore();
     }
 
     // title field between the button groups

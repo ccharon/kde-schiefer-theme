@@ -290,14 +290,22 @@ void MockWindow::showApplicationMenu(int actionId)
     Q_UNUSED(actionId)
 }
 
+// SCHIEFER_DECO_SCALE: output scale for paintShot
+static qreal envScale()
+{
+    bool ok = false;
+    const qreal s = qEnvironmentVariable("SCHIEFER_DECO_SCALE").toDouble(&ok);
+    return ok && s > 0 ? s : 1;
+}
+
 qreal MockWindow::scale() const
 {
-    return 1;
+    return envScale();
 }
 
 qreal MockWindow::nextScale() const
 {
-    return 1;
+    return envScale();
 }
 
 QString MockWindow::applicationMenuServiceName() const

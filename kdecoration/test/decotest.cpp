@@ -19,6 +19,7 @@
 #include <QSignalSpy>
 #include <QStyleHints>
 #include <QTemporaryDir>
+#include <KDecoration3/DecoratedWindow>
 #include <QImage>
 #include <QPainter>
 #include <QTest>
@@ -112,7 +113,8 @@ private Q_SLOTS:
     void paintShot();
 };
 
-// SCHIEFER_DECO_SHOT=out.png [SCHIEFER_DECO_COLORS=file.colors] [SCHIEFER_DECO_BORDER=0-8 (KDE BorderSize)]:
+// SCHIEFER_DECO_SHOT=out.png [SCHIEFER_DECO_COLORS=file.colors] [SCHIEFER_DECO_BORDER=0-8 (KDE BorderSize)]
+// [SCHIEFER_DECO_SCALE=1.75]:
 // renders the decoration of a 400x300 window into a PNG (visual check of frame and buttons without KWin)
 void DecoTest::paintShot()
 {
@@ -131,10 +133,12 @@ void DecoTest::paintShot()
         f.ms->setBorderSize(KDecoration3::BorderSize(qEnvironmentVariableIntValue("SCHIEFER_DECO_BORDER")));
         f.deco->apply(f.deco->nextState()->clone());
     }
-    const QSize sz = f.deco->size().toSize();
-    QImage img(sz, QImage::Format_ARGB32_Premultiplied);
+    const qreal scale = f.deco->window()->nextScale();
+    const QSizeF sz = f.deco->size();
+    QImage img((sz * scale).toSize(), QImage::Format_ARGB32_Premultiplied);
     img.fill(Qt::white);
     QPainter p(&img);
+    p.scale(scale, scale);
     f.deco->paint(&p, QRectF(QPointF(0, 0), sz));
     p.end();
     QVERIFY(img.save(out));
