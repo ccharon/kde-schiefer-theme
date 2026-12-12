@@ -32,20 +32,22 @@ WallpaperItem {
     Component.onCompleted: show()
 
     function show() {
-        const c = Palette.toColor(wantedColor, Palette.toColor(cfg.Color, "#68799b"));
-        if (front.pattern === wantedPattern && Qt.colorEqual(front.color, c))
+        const c = Palette.colorOf(wantedColor, cfg.Color);
+        const pattern = Palette.patternKey(wantedPattern);
+        if (front.pattern === pattern && Qt.colorEqual(front.color, c))
             return;
-        if (cfg.Crossfade && front.visible && root.visible) {
+        // the first pattern appears at once instead of fading in from an empty layer
+        if (cfg.Crossfade && front.visible && root.visible && front.pattern !== "") {
             back.pattern = front.pattern;
             back.color = front.color;
             front.opacity = 0;
-            front.pattern = wantedPattern;
+            front.pattern = pattern;
             front.color = c;
             fade.restart();
         } else {
             fade.stop();
             front.opacity = 1;
-            front.pattern = wantedPattern;
+            front.pattern = pattern;
             front.color = c;
         }
     }

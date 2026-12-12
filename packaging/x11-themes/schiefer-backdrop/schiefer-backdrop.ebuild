@@ -20,7 +20,7 @@ DEPEND="
 	kde-plasma/libplasma:6
 "
 RDEPEND="
-	dev-qt/qtdeclarative:6
+	>=dev-qt/qtdeclarative-6.11:6
 	kde-frameworks/kdeclarative:6
 	kde-frameworks/kirigami:6
 	kde-plasma/plasma-workspace:6

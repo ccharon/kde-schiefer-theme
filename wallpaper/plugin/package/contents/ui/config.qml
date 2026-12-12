@@ -36,7 +36,7 @@ Kirigami.FormLayout {
     component PatternBox: QQC2.ComboBox {
         property string key
         signal picked(string key)
-        model: Palette.PATTERNS.map(p => ({ key: p.key, name: i18n(p.name) }))
+        model: Palette.PATTERNS.map(p => ({ key: p.key, name: i18nd("plasma_wallpaper_org.kde.schiefer.backdrop", p.name) }))
         textRole: "name"
         valueRole: "key"
         currentIndex: Math.max(0, Palette.indexOf(key))
@@ -44,8 +44,8 @@ Kirigami.FormLayout {
     }
 
     QQC2.CheckBox {
-        Kirigami.FormData.label: i18n("Desktops:")
-        text: i18n("Separate backdrop for each desktop")
+        Kirigami.FormData.label: i18nd("plasma_wallpaper_org.kde.schiefer.backdrop", "Desktops:")
+        text: i18nd("plasma_wallpaper_org.kde.schiefer.backdrop", "Separate backdrop for each desktop")
         checked: cfg_PerDesktop
         onToggled: cfg_PerDesktop = checked
     }
@@ -53,21 +53,21 @@ Kirigami.FormLayout {
     // same on all desktops
     PatternBox {
         visible: !cfg_PerDesktop
-        Kirigami.FormData.label: i18n("Pattern:")
+        Kirigami.FormData.label: i18nd("plasma_wallpaper_org.kde.schiefer.backdrop", "Pattern:")
         key: cfg_Pattern
         onPicked: k => cfg_Pattern = k
     }
     RowLayout {
         visible: !cfg_PerDesktop
-        Kirigami.FormData.label: i18n("Color:")
+        Kirigami.FormData.label: i18nd("plasma_wallpaper_org.kde.schiefer.backdrop", "Color:")
         KQuickControls.ColorButton {
             showAlphaChannel: false
-            dialogTitle: i18n("Base color of the pattern")
-            color: Palette.toColor(cfg_Color, page.slateBlue)
+            dialogTitle: i18nd("plasma_wallpaper_org.kde.schiefer.backdrop", "Base color of the pattern")
+            color: Palette.colorOf(cfg_Color, page.slateBlue)
             onAccepted: c => cfg_Color = c.toString()
         }
         QQC2.Button {
-            text: i18n("Slate blue")
+            text: i18nd("plasma_wallpaper_org.kde.schiefer.backdrop", "Slate blue")
             onClicked: cfg_Color = page.slateBlue
         }
     }
@@ -75,7 +75,7 @@ Kirigami.FormLayout {
     // per desktop
     ColumnLayout {
         visible: cfg_PerDesktop
-        Kirigami.FormData.label: i18n("Pattern and color:")
+        Kirigami.FormData.label: i18nd("plasma_wallpaper_org.kde.schiefer.backdrop", "Pattern and color:")
         Repeater {
             model: Math.max(1, page.desktopInfo.numberOfDesktops)
             delegate: RowLayout {
@@ -83,7 +83,7 @@ Kirigami.FormLayout {
                 QQC2.Label {
                     Layout.preferredWidth: Kirigami.Units.gridUnit * 7
                     elide: Text.ElideRight
-                    text: page.desktopInfo.desktopNames[index] ?? i18n("Desktop %1", index + 1)
+                    text: page.desktopInfo.desktopNames[index] ?? i18nd("plasma_wallpaper_org.kde.schiefer.backdrop", "Desktop %1", index + 1)
                 }
                 PatternBox {
                     key: Palette.pick(page.patternList, index, cfg_Pattern)
@@ -91,8 +91,8 @@ Kirigami.FormLayout {
                 }
                 KQuickControls.ColorButton {
                     showAlphaChannel: false
-                    dialogTitle: i18n("Base color for %1", page.desktopInfo.desktopNames[index] ?? index + 1)
-                    color: Palette.toColor(Palette.pick(page.colorList, index, cfg_Color), page.slateBlue)
+                    dialogTitle: i18nd("plasma_wallpaper_org.kde.schiefer.backdrop", "Base color for %1", page.desktopInfo.desktopNames[index] ?? index + 1)
+                    color: Palette.colorOf(Palette.pick(page.colorList, index, cfg_Color), cfg_Color)
                     onAccepted: c => cfg_DesktopColors = Palette.setAt(cfg_DesktopColors, index, c.toString(), cfg_Color)
                 }
             }
@@ -100,7 +100,7 @@ Kirigami.FormLayout {
     }
     QQC2.TextField {
         visible: cfg_PerDesktop
-        Kirigami.FormData.label: i18n("Color list:")
+        Kirigami.FormData.label: i18nd("plasma_wallpaper_org.kde.schiefer.backdrop", "Color list:")
         Layout.fillWidth: true
         // comma separated, for example from a palette or the desktopColors of the Schiefer console
         placeholderText: "#8fa3bf,#bba78e,…"
@@ -109,7 +109,7 @@ Kirigami.FormLayout {
     }
     QQC2.Button {
         visible: cfg_PerDesktop
-        text: i18n("Dock colors (default)")
+        text: i18nd("plasma_wallpaper_org.kde.schiefer.backdrop", "Default colors")
         enabled: cfg_DesktopColorsDefault.length > 0 && cfg_DesktopColors !== cfg_DesktopColorsDefault
         onClicked: cfg_DesktopColors = cfg_DesktopColorsDefault
     }
@@ -117,14 +117,14 @@ Kirigami.FormLayout {
     Item { Kirigami.FormData.isSection: true }
 
     QQC2.CheckBox {
-        Kirigami.FormData.label: i18n("Switching:")
-        text: i18n("Crossfade briefly instead of switching instantly")
+        Kirigami.FormData.label: i18nd("plasma_wallpaper_org.kde.schiefer.backdrop", "Switching:")
+        text: i18nd("plasma_wallpaper_org.kde.schiefer.backdrop", "Crossfade briefly instead of switching instantly")
         checked: cfg_Crossfade
         onToggled: cfg_Crossfade = checked
     }
     QQC2.ComboBox {
-        Kirigami.FormData.label: i18n("Pattern pixels:")
-        model: [i18n("Automatic (integer multiple of the scale)"), "1 × 1", "2 × 2", "3 × 3", "4 × 4"]
+        Kirigami.FormData.label: i18nd("plasma_wallpaper_org.kde.schiefer.backdrop", "Pattern pixels:")
+        model: [i18nd("plasma_wallpaper_org.kde.schiefer.backdrop", "Automatic (integer multiple of the scale)"), "1 × 1", "2 × 2", "3 × 3", "4 × 4"]
         currentIndex: Math.min(cfg_PixelScale, 4)
         onActivated: cfg_PixelScale = currentIndex
     }

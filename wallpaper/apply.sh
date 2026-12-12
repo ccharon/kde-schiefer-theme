@@ -57,17 +57,19 @@ for o in outputs:
         pw, ph = ph, pw
     s = o.get("scale", 1) or 1
     lw, lh = round(pw / s), round(ph / s)
-    if [lw, lh] in done:
-        continue
-    done.append([lw, lh])
-    # with HiDPI (for example 200 %) scale the pattern by an integer factor so it looks the same size
-    f = max(1, round(s))
+    pos = o.get("pos") or {}
+    # one entry per screen: position and logical size find it, the image has its device size
+    # with HiDPI scale the pattern by an integer factor, rounded half up like the plugin and SDDM
+    f = max(1, int(s + 0.5))
+    done.append([pos.get("x", 0), pos.get("y", 0), lw, lh, pw, ph, f])
     t = tile.resize((tile.width * f, tile.height * f), Image.NEAREST) if f > 1 else tile
     im = Image.new("RGB", (pw, ph))
     for y in range(0, ph, t.height):
         for x in range(0, pw, t.width):
             im.paste(t, (x, y))
-    out = f"{dest}/{name}-{lw}x{lh}.png"
+    out = f"{dest}/{name}-{pw}x{ph}-{f}.png"
+    if any(d[4:] == [pw, ph, f] for d in done[:-1]):
+        continue
     im.save(out, optimize=True)
     print(out, file=sys.stderr)
 if not done:
@@ -81,15 +83,15 @@ const dir = $(q "$DEST_DIR"), name = $(q "$NAME");
 const sizes = $SIZES;
 for (const d of desktops()) {
     const g = screenGeometry(d.screen);
-    // generated size closest to the logical screen size (rounding can differ by 1 px)
+    // the screen with the closest position and logical size (rounding can differ by 1 px)
     let best = sizes[0], bd = Infinity;
     for (const s of sizes) {
-        const dd = Math.abs(s[0] - g.width) + Math.abs(s[1] - g.height);
+        const dd = Math.abs(s[0] - g.x) + Math.abs(s[1] - g.y) + Math.abs(s[2] - g.width) + Math.abs(s[3] - g.height);
         if (dd < bd) { bd = dd; best = s; }
     }
     d.wallpaperPlugin = 'org.kde.image';
     d.currentConfigGroup = ['Wallpaper', 'org.kde.image', 'General'];
-    const path = dir + '/' + name + '-' + best[0] + 'x' + best[1] + '.png';
+    const path = dir + '/' + name + '-' + best[4] + 'x' + best[5] + '-' + best[6] + '.png';
     d.writeConfig('Image', 'file://' + path.split('/').map(encodeURIComponent).join('/'));
     d.writeConfig('FillMode', 2);
 }"

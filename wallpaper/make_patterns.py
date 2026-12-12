@@ -16,11 +16,6 @@ OUT = os.path.join(HERE, "tiles"); os.makedirs(OUT, exist_ok=True)
 BASE = 2
 RAMP = np.array(sc.ramp((104, 121, 155)), np.uint8)
 
-def quant(v, levels=RAMP):
-    """v: field in [0,1] -> palette levels"""
-    idx = np.clip((v * len(levels)).astype(int), 0, len(levels)-1)
-    return levels[idx]
-
 def per_noise(n, cutoff, seed):
     """periodic (tileable) noise through an FFT low-pass, 0..1"""
     rng = np.random.default_rng(seed)
@@ -80,7 +75,6 @@ def waves(n=96):
             centers.append((row * dy_row, col * n + (r if row % 2 else 0)))
     for cy, cx in sorted(centers):     # top to bottom: lower arcs cover upper ones
         d = np.hypot(yy - cy, xx - cx)
-        # periodic: distance across the tile border in x
         disc = d < r
         ring = np.floor(d / (r / 4)).astype(int)
         col_idx = np.where(ring % 2 == 0, 3, 2)

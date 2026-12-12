@@ -60,6 +60,16 @@ function ramp(c) {
         .map(v => Qt.rgba(v[0] / 255, v[1] / 255, v[2] / 255, 1));
 }
 
+// pattern drawn for a stored key; unknown keys draw the first pattern
+function patternKey(key) {
+    return indexOf(key) >= 0 ? key : PATTERNS[0].key;
+}
+
+// color drawn for an entry: invalid entries fall back to the single color, then to slate blue
+function colorOf(s, single) {
+    return toColor(s, toColor(single, "#68799b"));
+}
+
 // color from text; invalid -> fallback
 function toColor(s, fallback) {
     try {

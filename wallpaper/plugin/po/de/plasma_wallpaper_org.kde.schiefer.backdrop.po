@@ -37,8 +37,8 @@ msgstr "Grundton für %1"
 msgid "Color list:"
 msgstr "Farbliste:"
 
-msgid "Dock colors (default)"
-msgstr "Farben des Docks (Vorgabe)"
+msgid "Default colors"
+msgstr "Vorgabefarben"
 
 msgid "Switching:"
 msgstr "Wechsel:"

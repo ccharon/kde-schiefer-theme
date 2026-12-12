@@ -165,6 +165,8 @@ Releases: set `VERSION` and the same version in `greeter/sddm/schiefer/metadata.
   shell package. A login script refreshes the copy after updates. Turn the Schiefer lock screen off before
   uninstalling; otherwise remove `~/.local/share/plasma/shells/org.kde.plasma.desktop` afterwards.
 - The splash screen always uses the Schiefer palette for its pattern.
+- The image wallpaper package has the pattern at one image pixel per texel; on HiDPI screens its texels are
+  smaller than those of the Schiefer pattern plugin and `wallpaper/apply.sh`.
 - The login screen takes the user picture from SDDM, which looks for `<FacesDir>/<user>.face.icon` (default `/usr/share/sddm/faces`),
   then `~/.face.icon` (only if the `sddm` user can enter the home directory and read the file), then
   `/var/lib/AccountsService/icons/<user>`. SDDM's generic face counts as no picture; the emblem stays. As in Breeze,

@@ -2,9 +2,11 @@
 #   cmake -B build -G Ninja && cmake --build build
 #   test without installing: XDG_DATA_DIRS=<build>/data:... (contains plasma/wallpapers/org.kde.schiefer.backdrop)
 cmake_minimum_required(VERSION 3.22)
-project(schiefer-backdrop VERSION 0.1 LANGUAGES CXX)  # CXX only so KDEInstallDirs knows the architecture
+file(STRINGS ${CMAKE_CURRENT_SOURCE_DIR}/../../VERSION SCHIEFER_VERSION LIMIT_COUNT 1)
+project(schiefer-backdrop VERSION ${SCHIEFER_VERSION} LANGUAGES CXX)  # CXX only so KDEInstallDirs knows the architecture
 
-set(QT_MIN_VERSION 6.6)
+# QQuickWindow.devicePixelRatio (Backdrop.qml) for fractional scaling
+set(QT_MIN_VERSION 6.11)
 set(KF_MIN_VERSION 6.0)
 find_package(ECM ${KF_MIN_VERSION} REQUIRED NO_MODULE)
 set(CMAKE_MODULE_PATH ${ECM_MODULE_PATH})
@@ -12,7 +14,7 @@ set(CMAKE_MODULE_PATH ${ECM_MODULE_PATH})
 include(KDEInstallDirs)
 include(KDECMakeSettings)
 
-# qsb (Qt Shader Baker) compiles the fragment shader at build time
+# shaders/backdrop.frag as .qsb for every graphics API Qt Quick may use
 find_package(Qt6 ${QT_MIN_VERSION} REQUIRED COMPONENTS ShaderTools)
 find_package(Plasma REQUIRED)
 find_package(KF6 ${KF_MIN_VERSION} REQUIRED COMPONENTS I18n)

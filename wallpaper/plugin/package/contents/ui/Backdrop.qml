@@ -14,10 +14,8 @@ ShaderEffect {
 
     readonly property var ramp: Palette.ramp(color)
 
-    // Actual ratio of device to logical pixels of the window. With fractional scaling (1.5)
-    // Screen.devicePixelRatio on Wayland reports the integer output scale (2), which would make
-    // pattern pixels alternate between 1 and 2 device pixels.
-    // QQuickWindow.devicePixelRatio exists since Qt 6.11; Screen is the fallback.
+    // The window's real ratio: with fractional scaling Screen.devicePixelRatio reports the integer
+    // output scale on Wayland, and pattern pixels would alternate between 1 and 2 device pixels.
     readonly property real devicePixelRatio: Window.window?.devicePixelRatio ?? Screen.devicePixelRatio
 
     // uniforms (names as in shaders/backdrop.frag)
