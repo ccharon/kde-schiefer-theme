@@ -145,7 +145,7 @@ Item {
         // wheel on a group: through its windows; elsewhere the box scrolls
         onWheel: wheel => {
             if (!win.isGroup) { wheel.accepted = false; return; }
-            const n = win.box.wheelSteps(wheel.angleDelta.y || wheel.angleDelta.x);
+            const n = win.box.wheelSteps(wheel.angleDelta.y || wheel.angleDelta.x, win);
             if (n !== 0) win.box.cycleGroup(win.tasksModel, win.modelIndex, n < 0 ? 1 : -1);
         }
         onClicked: event => {

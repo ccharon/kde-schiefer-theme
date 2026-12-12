@@ -299,6 +299,7 @@ PlasmoidItem {
                     if (steps === 0) return;
                     acc -= steps * 120;
                     const ids = desktopInfo.desktopIds;
+                    if (ids.length === 0) return;
                     const cur = ids.indexOf(desktopInfo.currentDesktop);
                     const next = ((cur - steps) % ids.length + ids.length) % ids.length;
                     helper.setCurrentDesktop(ids[next]);

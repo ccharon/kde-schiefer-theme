@@ -10,7 +10,10 @@ T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 cp -rL "$ROOT/greeter/lockscreen" "$T/lock"
 [ "${2:-}" = dialog ] && sed -i 's/SchieferLock { anchors.fill: parent }/SchieferLock { anchors.fill: parent; testShowDialog: true }/' "$T/lock/LockScreen.qml"
 # Gentoo installs helpers to /usr/libexec, Debian to /usr/lib/<triplet>/libexec.
-GREET=$(ls /usr/libexec/kscreenlocker_greet /usr/lib/*/libexec/kscreenlocker_greet 2>/dev/null | head -1)
+GREET=""
+for c in /usr/libexec/kscreenlocker_greet /usr/lib/*/libexec/kscreenlocker_greet; do
+    [ -x "$c" ] && { GREET="$c"; break; }
+done
 [ -n "$GREET" ] || { echo "kscreenlocker_greet not found" >&2; exit 1; }
 REFRESH="$ROOT/settings/build/bin/schiefer-lockscreen-refresh"
 [ -x "$REFRESH" ] || { echo "build settings/ first (cmake -S settings -B settings/build -G Ninja)" >&2; exit 1; }

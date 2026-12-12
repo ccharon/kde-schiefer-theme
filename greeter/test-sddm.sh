@@ -21,21 +21,23 @@ Item { id: r; width: $W; height: $H
   } }
   Timer { interval: 2500; running: true; onTriggered: {
       if (l.status !== Loader.Ready) console.error("Main.qml did not load");
-      l.grabToImage(res => res.saveToFile("$OUT"));
+      l.grabToImage(res => { if (res.saveToFile("$OUT.part.png")) console.log("schiefer-test: saved"); });
   } } }
 QML
 sed -i 's/MainScript=Main.qml/MainScript=t.qml/' "$T/metadata.desktop"
 [ -n "${SCHIEFER_TEST_HOST:-}" ] && printf '[General]\nhostName=%s\n' "$SCHIEFER_TEST_HOST" > "$T/theme.conf.user"
-rm -f "$OUT"
-# the greeter has no quit in test mode: stop it once the image is written
+rm -f "$OUT" "$OUT.part.png"
+# the greeter has no quit in test mode: stop it once saveToFile has returned
 QT_QPA_PLATFORM=offscreen sddm-greeter-qt6 --test-mode --theme "$T" >"$T/log" 2>&1 &
 PID=$!
 for _ in $(seq 150); do
-    [ -s "$OUT" ] && break
+    grep -q "schiefer-test: saved" "$T/log" && break
     kill -0 "$PID" 2>/dev/null || break
     sleep 0.1
 done
 kill "$PID" 2>/dev/null || true
 wait "$PID" 2>/dev/null || true
-grep -vE "Socket error|^Reading|portal|High-DPI|Loading|Adding view" "$T/log" || true
+grep -q "schiefer-test: saved" "$T/log" && mv "$OUT.part.png" "$OUT"
+rm -f "$OUT.part.png"
+grep -vE "Socket error|^Reading|portal|High-DPI|Loading|Adding view|schiefer-test: saved|Signal received: SIGTERM" "$T/log" || true
 [ -s "$OUT" ] || { echo "no image written" >&2; exit 1; }

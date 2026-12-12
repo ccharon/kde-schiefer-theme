@@ -218,18 +218,22 @@ PlasmoidItem {
         model.requestActivate(list[pick].index);
     }
 
-    // roles that change order, grouping or titles; geometry updates stream in while windows move
+    // roles that change order, grouping or titles; geometry updates stream in while windows move.
+    // IsActive stands for LastActivated, which the task models update without a dataChanged of its own.
     readonly property var orderRoles: [Qt.DisplayRole, TaskManager.AbstractTasksModel.AppId, TaskManager.AbstractTasksModel.AppName,
-        TaskManager.AbstractTasksModel.LastActivated, TaskManager.AbstractTasksModel.IsGroupParent,
+        TaskManager.AbstractTasksModel.LastActivated, TaskManager.AbstractTasksModel.IsActive, TaskManager.AbstractTasksModel.IsGroupParent,
         TaskManager.AbstractTasksModel.ChildCount, TaskManager.AbstractTasksModel.WinIdList]
     function relevantRoles(roles) {
         return !roles || roles.length === 0 || roles.some(r => orderRoles.includes(r));
     }
 
-    // wheel on a group: one window per notch (120); touchpads send many small steps
+    // wheel on a group: one window per notch (120); touchpads send many small steps.
+    // A rest is kept only for the same group, so it never moves another one.
     property int wheelAcc: 0
-    function wheelSteps(delta) {
+    property var wheelTarget: null
+    function wheelSteps(delta, target) {
         if (delta === 0) return 0;
+        if (target !== wheelTarget) { wheelTarget = target; wheelAcc = 0; }
         if ((delta > 0) !== (wheelAcc > 0)) wheelAcc = 0;
         wheelAcc += delta;
         const steps = Math.trunc(wheelAcc / 120);
