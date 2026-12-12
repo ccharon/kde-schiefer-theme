@@ -400,6 +400,12 @@ void ToolsAreaManager::unregisterWidget(QWidget *widget)
     if (widget->property("breeze_has_toolsarea_palette").toBool()) {
         widget->setPalette({});
     }
+    // Schiefer: menus get the header palette in registerMenu
+    if (widget->property("schiefer_menu_palette").toBool()) {
+        widget->setPalette({});
+    }
+    widget->setProperty("schiefer_menu_palette", QVariant());
+    widget->setProperty("schiefer_header_menu", QVariant());
 
     auto ptr = QPointer<QWidget>(widget);
 

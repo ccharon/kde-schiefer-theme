@@ -102,8 +102,6 @@ void fillRing(QPainter *painter, const QRect &logical, const QColor &color, int 
 //* contrast for arrow and treeline rendering
 static const qreal arrowShade = 0.15;
 
-
-
 PaletteChangedEventFilter::PaletteChangedEventFilter(Helper *helper)
     : QObject(helper)
     , _helper(helper)
@@ -473,10 +471,8 @@ void Helper::renderFocusLine(QPainter *painter, const QRectF &rect, const QColor
         return;
     }
 
-    // Schiefer: Motif focus frame around the text instead of an underline.
-    // It takes 3 px left/right and 1 px above/below the text. The frame is clamped into the
-    // caller's area (moved inward instead of clipped), so a focus change leaves no remnants
-    // outside the repainted rectangle.
+    // Schiefer: Motif focus frame, 3 px left/right and 1 px above/below the text. Moved inward
+    // into the caller's area rather than clipped, so a focus change leaves no remnants.
     QRect frame = rect.toAlignedRect().adjusted(-3, -1, 3, 1);
     if (bounds.isValid()) {
         frame = frame.intersected(bounds);
@@ -752,7 +748,19 @@ void Helper::renderSunkenField(QPainter *painter, const QRectF &rect, const QPal
         }
         return;
     }
-    renderBevelPanel(painter, r, fill ? palette.color(QPalette::Base) : QColor(), window, true, 2);
+    if (const qreal scale = bevelDeviceScale(painter)) {
+        // at most the 2 logical px frame width, so the viewport covers no edge row
+        painter->save();
+        painter->setRenderHint(QPainter::Antialiasing, false);
+        const QRect dev = beginDevicePixels(painter, r);
+        if (fill && !dev.isEmpty()) {
+            painter->fillRect(dev, palette.color(QPalette::Base));
+        }
+        fillBevel(painter, dev, bevelDark(window), bevelLight(window), qMax(1, qFloor(2 * scale + 1e-4)));
+        painter->restore();
+    } else {
+        renderBevelPanel(painter, r, fill ? palette.color(QPalette::Base) : QColor(), window, true, 2);
+    }
     if (hasFocus) {
         fillRing(painter, r, palette.color(QPalette::Highlight).darker(130), 0, 1);
     }
@@ -845,7 +853,7 @@ void Helper::renderBevelPanelInsideFrame(QPainter *painter,
     painter->save();
     painter->setRenderHint(QPainter::Antialiasing, false);
     const QTransform world = painter->worldTransform();
-    const int d = qMax(1, qRound(frameWidth * scale));
+    const int d = frameWidth > 0 ? qMax(1, qRound(frameWidth * scale)) : 0;
     const QRect inner = beginDevicePixels(painter, frameRect).adjusted(d, d, -d, -d);
     painter->setWorldTransform(world);
     const QRect r = beginDevicePixels(painter, rect).intersected(inner);
@@ -1141,7 +1149,8 @@ void Helper::renderRadioButtonBackground(QPainter *painter,
         const QColor base = palette.color(QPalette::Window);
         // checked (also from halfway through a toggle animation): Motif selectColor
         const bool on = state == RadioOn || (state == RadioAnimated && animation >= 0.5);
-        QColor fill = on || sunken ? bevelSelect(base) : base;
+        // checked keeps at least 1.5:1 against the background, as the round variant does
+        QColor fill = on ? SchieferColors::radioFill(bevelSelect(base), base) : sunken ? bevelSelect(base) : base;
         if (neutalHighlight) {
             fill = KColorUtils::mix(fill, neutralText(palette), 0.25);
         }
@@ -1201,11 +1210,9 @@ void Helper::renderRadioButton(QPainter *painter,
 }
 
 //______________________________________________________________________________
-// Schiefer: sunken Motif diamond in device pixels. Corners sit on whole device pixels, so the edges
-// run exactly through pixel corners: every edge pixel is covered by exactly half (50 % mix),
-// all others fully. This looks evenly sharp at every scale. Computed from the
-// L1 distance of the pixel center to the midpoint (always an integer for half-integer centers).
-// Upper half dark, lower half light (sunken; Motif XmeDrawDiamond splits horizontally).
+// Schiefer: sunken Motif diamond in device pixels from the L1 distance of each pixel center to the
+// midpoint; corners on whole device pixels, so edge pixels are exactly half covered.
+// Upper half dark, lower half light (Motif XmeDrawDiamond splits horizontally).
 void Helper::renderRadioDiamond(QPainter *painter, const QRectF &rect, const QColor &fill, const QColor &base) const
 {
     painter->save();
@@ -1474,52 +1481,7 @@ void Helper::renderStaticTabBarTab(QPainter *painter,
                                    Corners corners,
                                    qreal animation) const
 {
-    // Schiefer: Motif tab; three raised edges, the active one merges with the surface
-    Q_UNUSED(corners)
-    Q_UNUSED(animation)
-    const bool selected = stateProperties.value("selected");
-    const bool north = stateProperties.value("north");
-    const bool south = stateProperties.value("south");
-    const bool west = stateProperties.value("west");
-    const bool east = stateProperties.value("east");
-    const QColor base = palette.color(QPalette::Window);
-    const QColor hi = bevelLight(base), lo = bevelDark(base);
-    QRect r = rect.toAlignedRect();
-    // inactive tabs a little lower and darker
-    if (!selected) {
-        if (north) r.adjust(0, 2, 0, 0);
-        else if (south) r.adjust(0, 0, 0, -2);
-        else if (west) r.adjust(2, 0, 0, 0);
-        else if (east) r.adjust(0, 0, -2, 0);
-    }
-    if (r.width() < 4 || r.height() < 4) {
-        return; // Schiefer: too small for two edges
-    }
-    painter->save();
-    painter->setRenderHint(QPainter::Antialiasing, false);
-    painter->fillRect(r, selected ? base : KColorUtils::mix(base, Qt::black, 0.07));
-    const int w = bevelWidth();
-    for (int i = 0; i < w; ++i) {
-        const QRect q = r.adjusted(i, i, -i, -i);
-        if (north || (!south && !west && !east)) {
-            painter->fillRect(QRect(q.left(), q.top(), q.width(), 1), hi);
-            painter->fillRect(QRect(q.left(), q.top(), 1, r.height() - i), hi);
-            painter->fillRect(QRect(q.right(), q.top() + 1, 1, r.height() - i - 1), lo);
-        } else if (south) {
-            painter->fillRect(QRect(q.left(), q.bottom(), q.width(), 1), lo);
-            painter->fillRect(QRect(q.left(), r.top(), 1, r.height() - i), hi);
-            painter->fillRect(QRect(q.right(), r.top(), 1, r.height() - i), lo);
-        } else if (west) {
-            painter->fillRect(QRect(q.left(), q.top(), 1, q.height()), hi);
-            painter->fillRect(QRect(q.left(), q.top(), r.width() - i, 1), hi);
-            painter->fillRect(QRect(q.left() + 1, q.bottom(), r.width() - i - 1, 1), lo);
-        } else if (east) {
-            painter->fillRect(QRect(q.right(), q.top(), 1, q.height()), lo);
-            painter->fillRect(QRect(r.left(), q.top(), r.width() - i, 1), hi);
-            painter->fillRect(QRect(r.left(), q.bottom(), r.width() - i, 1), lo);
-        }
-    }
-    painter->restore();
+    renderTabBarTab(painter, rect, palette, stateProperties, corners, animation);
 }
 
 //______________________________________________________________________________
@@ -2029,7 +1991,7 @@ qreal Helper::devicePixelRatio(QPainter *painter) const
 //______________________________________________________________________________
 void Helper::renderOptionMenuIndicator(QPainter *painter, const QRectF &rect, const QColor &base, bool enabled) const
 {
-    // Motif option menu: small raised bar instead of an arrow
+    // Motif option menu indicator: a small raised bar
     const QRect r = rect.toAlignedRect();
     const int w = qMin(12, r.width()), h = qMin(7, r.height()); // Schiefer: never larger than rect
     if (w < 4 || h < 4) {

@@ -312,7 +312,8 @@ int main(int argc, char **argv)
         p.end();
         sheet.save(out);
         if (busyIdx >= 0) {
-            QTimer::singleShot(500, &app, &QApplication::quit); // wait for the second capture
+            // quit only after the second capture at 700 ms
+            QTimer::singleShot(std::max(0, 800 - delay), &app, &QApplication::quit);
         } else {
             app.quit();
         }

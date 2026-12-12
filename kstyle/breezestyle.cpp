@@ -422,7 +422,7 @@ void Style::polish(QWidget *widget)
 
     } else if (qobject_cast<QMenu *>(widget)) {
         setTranslucentBackground(widget);
-        _toolsAreaManager->registerMenu(widget);
+        _toolsAreaManager->registerMenu(widget); // Schiefer: menus in the header color
 
         if (_helper->hasAlphaChannel(widget) && StyleConfigData::menuOpacity() < 100) {
             _blurHelper->registerWidget(widget->window());
@@ -2047,9 +2047,11 @@ void Style::configurationChanged()
     // reload configuration
     loadConfiguration();
 
-    // Schiefer: options such as RadioDiamond affect painting, so repaint open windows right away
-    const auto topLevels = QApplication::topLevelWidgets();
-    for (QWidget *widget : topLevels) {
+    // Schiefer: options such as ThinBevels change metrics, so open widgets lay out and paint again
+    const auto widgets = QApplication::allWidgets();
+    for (QWidget *widget : widgets) {
+        QEvent styleChange(QEvent::StyleChange);
+        QApplication::sendEvent(widget, &styleChange);
         widget->update();
     }
 }
@@ -6207,6 +6209,7 @@ bool Style::drawProgressBarContentsControl(const QStyleOption *option, QPainter 
 
         const auto &first = palette.color(HighlightColor);
         const auto second(KColorUtils::mix(palette.color(HighlightColor), palette.color(QPalette::Window), 0.7));
+        // Schiefer: inside the sunken groove
         _helper->renderProgressBarBusyContents(painter, rect.adjusted(2, 2, -2, -2), first, second, horizontal, reverse, progress);
 
     } else {
@@ -6602,7 +6605,7 @@ bool Style::drawFocusFrame(const QStyleOption *option, QPainter *painter, const 
         }
         innerRect = subControlRect(CC_GroupBox, &opt, SC_GroupBoxCheckBox, groupBox);
         innerRect.adjust(2, 2, -2, -2);
-        innerRect.translate(hmargin, vmargin); // subControlRect is already visual (RTL)
+        innerRect.translate(hmargin, vmargin); // Schiefer: subControlRect is already visual (RTL)
         focusFramePath.addRoundedRect(innerRect, innerRadius, innerRadius);
         outerRect = innerRect.adjusted(-hmargin, -vmargin, hmargin, vmargin);
         focusFramePath.addRoundedRect(outerRect, outerRadius, outerRadius);
@@ -7361,8 +7364,8 @@ bool Style::drawGroupBoxComplexControl(const QStyleOptionComplex *option, QPaint
 
     // Text for label
     QFont font = widget ? widget->font() : qApp->font("QGroupBox");
-    // same condition as groupBoxSubControlRect, so the title fits its rect
-    if (groupBoxOption->features == QStyleOptionFrame::Flat && !(groupBoxOption->subControls & SC_GroupBoxCheckBox)
+    // Schiefer: same condition as groupBoxSubControlRect, so the title fits its rect
+    if ((groupBoxOption->features & QStyleOptionFrame::Flat) && !(groupBoxOption->subControls & SC_GroupBoxCheckBox)
         && font.isCopyOf(qApp->font("QGroupBox"))) {
         font.setPointSize(font.pointSize() + 1);
         font.setBold(true);

@@ -80,7 +80,7 @@
       <default>800</default>
     </entry>
 
-    <!-- scrollbar buttons -->
+    <!-- scrollbar buttons; Schiefer: one at each end as in Motif -->
     <entry name="ScrollBarAddLineButtons" type="Int">
       <default>1</default>
     </entry>
