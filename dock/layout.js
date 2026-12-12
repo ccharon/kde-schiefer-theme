@@ -62,7 +62,8 @@ panels().forEach(function (p) { if (["bottom", "left", "right"].indexOf(p.locati
 
 var panel = new Panel;
 panel.location = "bottom";
-panel.height = Math.round(gridUnit * 4);
+// the workspace switch in the console looks best at 80 px
+panel.height = 80;
 panel.floating = false;
 panel.alignment = "center";
 panel.lengthMode = "fit";
@@ -95,11 +96,15 @@ drawer("launcher", pick("org.kde.dolphin"), only("org.kde.krusader", "org.kde.kf
 var desk = drawer("folder", "", [], null);
 if (!desk.readConfig("folderUrl")) desk.writeConfig("folderUrl", "file://" + encodeURI(userDataPath("desktop")));
 drawer("launcher", pick("org.kde.kate", "org.kde.kwrite"), only("org.kde.kwrite", "org.kde.okular", "org.kde.kcharselect", "org.kde.kdiff3"), T("Texte", "Text"));
-drawer("launcher", pick("org.kde.konsole"), only("org.kde.spectacle", "org.kde.plasma-systemmonitor"), T("Werkzeuge", "Tools"));
 
 restore(panel.addWidget("org.kde.schiefer.console"));
 
-drawer("launcher", pick("firefox", "firefox-esr", "org.mozilla.firefox", "chromium-browser-chromium"), only("thunderbird", "org.mozilla.Thunderbird", "org.kde.kget"), T("Netz", "Web"));
+// five drawers on each side as in CDE: printer in its CDE place, help if there is no print manager
+var printer = pick("org.kde.plasma.printqueue", "system-config-printer", "Gentoo-system-config-printer");
+if (printer) drawer("launcher", printer, only("kcm_printer_manager", "system-config-printer", "Gentoo-system-config-printer"), T("Drucker", "Printer"));
+else if (exists("org.kde.khelpcenter")) drawer("launcher", app("org.kde.khelpcenter"), [], T("Hilfe", "Help"));
+drawer("launcher", pick("org.kde.konsole"), only("org.kde.spectacle", "org.kde.plasma-systemmonitor"), T("Werkzeuge", "Tools"));
+drawer("launcher", pick("firefox", "firefox-esr", "org.mozilla.firefox", "chromium-browser-chromium"), only("thunderbird", "thunderbird-esr", "org.mozilla.Thunderbird", "org.kde.kget"), T("Netz", "Web"));
 drawer("launcher", pick("systemsettings", "kdesystemsettings"), only("org.kde.kinfocenter", "org.kde.plasma-systemmonitor", "org.kde.discover", "org.kde.kmenuedit"), T("Einstellungen", "Settings"));
 drawer("launcher", "trash:/", [], T("Papierkorb", "Trash"));
 endcap("right");
