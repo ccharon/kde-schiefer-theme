@@ -1,12 +1,7 @@
 cmake_minimum_required(VERSION 3.16)
-file(STRINGS ${CMAKE_CURRENT_SOURCE_DIR}/../VERSION SCHIEFER_VERSION LIMIT_COUNT 1)
+include(${CMAKE_CURRENT_SOURCE_DIR}/../common/schiefer.cmake)
 project(schiefer-style VERSION ${SCHIEFER_VERSION})
 # Fork of the Breeze widget style (kde-plasma/breeze 6.7.6) with Motif/CDE drawing routines.
-
-set(CMAKE_CXX_STANDARD 20)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
-# common/schiefercolors.h must round like Motif; FMA contraction and -ffast-math shift the luminosity
-add_compile_options(-ffp-contract=off -fno-associative-math)
 
 find_package(ECM 6.0 REQUIRED NO_MODULE)
 set(CMAKE_MODULE_PATH ${ECM_MODULE_PATH})
@@ -27,8 +22,6 @@ set(HAVE_QTDBUS ON)
 configure_file(config-breeze.h.cmake ${CMAKE_CURRENT_BINARY_DIR}/config-breeze.h)
 
 include_directories(animations debug common ${CMAKE_CURRENT_BINARY_DIR})
-# Schiefer: shared color core (Motif formula), header only
-include_directories(${CMAKE_CURRENT_SOURCE_DIR}/../common)
 
 set(SRCS
     animations/breezeanimation.cpp

@@ -1,6 +1,6 @@
 # Schiefer settings: System Settings module, kded module, KAuth helper and the login refresh of the lock screen
 cmake_minimum_required(VERSION 3.22)
-file(STRINGS ${CMAKE_CURRENT_SOURCE_DIR}/../VERSION SCHIEFER_VERSION LIMIT_COUNT 1)
+include(${CMAKE_CURRENT_SOURCE_DIR}/../common/schiefer.cmake)
 project(schiefer-settings VERSION ${SCHIEFER_VERSION})
 
 set(QT_MIN_VERSION 6.6)
@@ -15,15 +15,10 @@ include(KDECompilerSettings NO_POLICY_SCOPE)
 find_package(Qt6 ${QT_MIN_VERSION} REQUIRED COMPONENTS Core Gui DBus Qml Quick)
 find_package(KF6 ${KF_MIN_VERSION} REQUIRED COMPONENTS Auth Config CoreAddons DBusAddons I18n KCMUtils)
 
-set(CMAKE_CXX_STANDARD 20)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
-# common/schiefercolors.h must round like Motif; FMA contraction and -ffast-math shift the luminosity
-add_compile_options(-ffp-contract=off -fno-associative-math)
 kde_enable_exceptions()
 add_definitions(-DTRANSLATION_DOMAIN=\"kcm_schiefer\")
 
-# Motif color formula (header only)
-include_directories(${CMAKE_CURRENT_SOURCE_DIR}/../common ${CMAKE_CURRENT_SOURCE_DIR}/lib)
+include_directories(${CMAKE_CURRENT_SOURCE_DIR}/lib)
 
 add_library(schiefersettings STATIC lib/schiefersettings.cpp)
 set_target_properties(schiefersettings PROPERTIES POSITION_INDEPENDENT_CODE ON)

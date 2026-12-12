@@ -1,8 +1,7 @@
 # Schiefer dock: Plasma widgets in the style of the CDE front panel
 cmake_minimum_required(VERSION 3.22)
-project(schiefer-dock VERSION 0.2)
-# common/schiefercolors.h must round like Motif; FMA contraction and -ffast-math shift the luminosity
-add_compile_options(-ffp-contract=off -fno-associative-math)
+include(${CMAKE_CURRENT_SOURCE_DIR}/../common/schiefer.cmake)
+project(schiefer-dock VERSION ${SCHIEFER_VERSION})
 
 set(QT_MIN_VERSION 6.6)
 set(KF_MIN_VERSION 6.0)
@@ -18,9 +17,6 @@ find_package(KF6 ${KF_MIN_VERSION} REQUIRED COMPONENTS CoreAddons KIO Notificati
 find_package(KF6KirigamiPlatform ${KF_MIN_VERSION} REQUIRED)
 find_package(Plasma REQUIRED)
 find_package(PlasmaQuick REQUIRED)
-
-# Motif color formula (shared with kstyle/ and kdecoration/)
-include_directories(${CMAKE_CURRENT_SOURCE_DIR}/../common)
 
 # QML and C++ shared by the applets; ecm_target_qml_sources serves each QML file under its bare name
 set(DOCK_COMMON ${CMAKE_CURRENT_SOURCE_DIR}/common)

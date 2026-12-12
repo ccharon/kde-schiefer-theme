@@ -12,7 +12,7 @@
         "License": "GPL-2.0+",
         "Name": "Schiefer End Piece",
         "Name[de]": "Schiefer-Abschluss",
-        "Version": "0.2",
+        "Version": "0.8.11",
         "FormFactors": [
             "desktop",
             "panel"

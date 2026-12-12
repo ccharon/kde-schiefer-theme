@@ -5,7 +5,8 @@ The Qt style in `kstyle/` is a fork of `kde-plasma/breeze` (subdirectory `kstyle
 1. **Upstream, only renamed**: reproducible with `tools/import-upstream.sh` (namespace `Schiefer`, plugin key
    `Schiefer`, config file `schieferrc`). A copy of this state is in `kstyle/.upstream-base/`, its version in
    `kstyle/UPSTREAM_VERSION`.
-2. **Own files**: `kstyle/CMakeLists.txt` (standalone build), `kstyle/test/` (gallery), `kstyle/render.sh`.
+2. **Own files**: `kstyle/CMakeLists.txt` (standalone build), `kstyle/test/` (gallery), `kstyle/render.sh`,
+   `kstyle/preview-apps.png` and `kstyle/preview-gallery.png` (its output).
 3. **Schiefer changes**: everything that differs between `.upstream-base/` and `kstyle/` (mainly
    `breezehelper.cpp`, `breezemetrics.h`, `breezestyle.cpp`). Changed spots are marked `// Schiefer:`.
 
@@ -19,7 +20,7 @@ on Plasma updates.
 NEW=/var/cache/distfiles/breeze-6.8.0.tar.xz
 
 # 1. Save the Schiefer changes as a patch
-diff -ruN -x build -x test -x render.sh -x CMakeLists.txt -x UPSTREAM_VERSION -x .upstream-base \
+diff -ruN -x build -x test -x render.sh -x 'preview-*.png' -x CMakeLists.txt -x UPSTREAM_VERSION -x .upstream-base \
     kstyle/.upstream-base kstyle > schiefer.patch
 
 # 2. Create the renamed upstream state
@@ -29,7 +30,7 @@ tools/import-upstream.sh "$NEW" kstyle-new
 (cd kstyle-new && patch -p1 < ../schiefer.patch; find . -name '*.rej')
 
 # 4. Copy the own files and store the new base (freshly imported, without the patch)
-cp -r kstyle/CMakeLists.txt kstyle/test kstyle/render.sh kstyle-new/
+cp -r kstyle/CMakeLists.txt kstyle/test kstyle/render.sh kstyle/preview-*.png kstyle-new/
 tools/import-upstream.sh "$NEW" kstyle-new/.upstream-base
 
 # 5. Compare SRCS in kstyle-new/CMakeLists.txt with the upstream kstyle/CMakeLists.txt

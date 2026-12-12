@@ -2,7 +2,7 @@
 #   cmake -B build -G Ninja && cmake --build build
 #   test without installing: XDG_DATA_DIRS=<build>/data:... (contains plasma/wallpapers/org.kde.schiefer.backdrop)
 cmake_minimum_required(VERSION 3.22)
-file(STRINGS ${CMAKE_CURRENT_SOURCE_DIR}/../../VERSION SCHIEFER_VERSION LIMIT_COUNT 1)
+include(${CMAKE_CURRENT_SOURCE_DIR}/../../common/schiefer.cmake)
 project(schiefer-backdrop VERSION ${SCHIEFER_VERSION} LANGUAGES CXX)  # CXX only so KDEInstallDirs knows the architecture
 
 # QQuickWindow.devicePixelRatio (Backdrop.qml) for fractional scaling

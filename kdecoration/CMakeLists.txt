@@ -1,11 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
-file(STRINGS ${CMAKE_CURRENT_SOURCE_DIR}/../VERSION SCHIEFER_VERSION LIMIT_COUNT 1)
+include(${CMAKE_CURRENT_SOURCE_DIR}/../common/schiefer.cmake)
 project(schiefer-decoration VERSION ${SCHIEFER_VERSION})
-
-set(CMAKE_CXX_STANDARD 20)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
-# common/schiefercolors.h must round like Motif; FMA contraction and -ffast-math shift the luminosity
-add_compile_options(-ffp-contract=off -fno-associative-math)
 
 find_package(ECM 6.0 REQUIRED NO_MODULE)
 set(CMAKE_MODULE_PATH ${ECM_MODULE_PATH})
@@ -18,9 +13,6 @@ find_package(Qt6 6.6 REQUIRED COMPONENTS Core Gui DBus)
 find_package(KF6 6.0 REQUIRED COMPONENTS CoreAddons Config)
 # DecorationButtonType::ExcludeFromCapture
 find_package(KDecoration3 6.6 REQUIRED)
-
-# shared color core (Motif formula), header only
-include_directories(${CMAKE_CURRENT_SOURCE_DIR}/../common)
 
 add_library(schieferdecoration MODULE retrodecoration.cpp)
 set_target_properties(schieferdecoration PROPERTIES OUTPUT_NAME schiefer)

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Find SVGs that Qt 6.11's renderer rejects as too deeply nested (limit 32, <use> resolved).
-Usage: tools/svg-depth.py DIR_OR_FILE...   prints "depth file" for every file over the limit."""
+Usage: tools/svg-depth.py DIR_OR_FILE...   prints "depth file" for every file over the limit.
+Exits 1 if a file is over the limit, unreadable, or a path does not exist."""
 import gzip, os, sys
 import xml.etree.ElementTree as ET
 
@@ -36,6 +37,8 @@ def depth_of(root):
 
 def files(args):
     for a in args:
+        if not os.path.exists(a):
+            raise FileNotFoundError(a)
         if os.path.isfile(a):
             yield a
         for dp, _, fs in os.walk(a):
@@ -44,14 +47,20 @@ def files(args):
                     yield os.path.join(dp, f)
 
 
+if len(sys.argv) < 2:
+    sys.exit(__doc__)
 failed = False
-for f in files(sys.argv[1:]):
-    try:
-        d = depth_of(load(f))
-    except Exception as e:
-        print(f'error {f}: {e}', file=sys.stderr)
-        failed = True
-        continue
-    if d > LIMIT:
-        print('recursive' if d >= 10**6 else d, f)
+try:
+    for f in files(sys.argv[1:]):
+        try:
+            d = depth_of(load(f))
+        except Exception as e:
+            print(f'error {f}: {e}', file=sys.stderr)
+            failed = True
+            continue
+        if d > LIMIT:
+            print('recursive' if d >= 10**6 else d, f)
+            failed = True
+except FileNotFoundError as e:
+    sys.exit(f'{e}: no such file or directory')
 sys.exit(1 if failed else 0)

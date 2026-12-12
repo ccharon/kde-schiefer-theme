@@ -10,7 +10,7 @@ HOMEPAGE="https://github.com/ccharon/kde-schiefer-theme"
 S="${WORKDIR}/schiefer-${PV}"
 CMAKE_USE_DIR="${S}/settings"
 
-LICENSE="GPL-2+ LGPL-2.1+"
+LICENSE="GPL-2+ LGPL-2+ LGPL-2.1+"
 SLOT="0"
 KEYWORDS="amd64 arm64"
 RESTRICT="test"

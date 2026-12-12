@@ -12,6 +12,7 @@ JS files in node.
 import json
 import os
 import random
+import re
 import subprocess
 import sys
 import tempfile
@@ -137,6 +138,15 @@ RADIO = [
 ]
 
 
+def fp_flags():
+    """The floating point flags of the C++ parts, from common/schiefer.cmake."""
+    with open(os.path.join(HERE, "schiefer.cmake"), encoding="utf-8") as f:
+        m = re.search(r"^set\(SCHIEFER_FP_FLAGS ([^)]*)\)", f.read(), re.M)
+    if not m:
+        sys.exit("SCHIEFER_FP_FLAGS not found in schiefer.cmake")
+    return m.group(1).split()
+
+
 def main():
     n = int(sys.argv[1]) if len(sys.argv) > 1 else 300
     cols = samples(n)
@@ -147,7 +157,7 @@ def main():
         with open(src, "w") as f:
             f.write(CPP)
         flags = tool(["pkg-config", "--cflags", "--libs", "Qt6Gui"], "pkg-config and Qt6Gui").split()
-        tool(["g++", "-std=c++20", "-fPIC", "-O2", "-ffp-contract=off", "-fno-associative-math", f"-I{HERE}", src, "-o", exe] + flags, "g++")
+        tool(["g++", "-std=c++20", "-fPIC", "-O2"] + fp_flags() + [f"-I{HERE}", src, "-o", exe] + flags, "g++")
         inp = "%d\n" % len(RADIO) + "".join("%d %d %d %d %d %d\n" % (h + b) for h, b, _ in RADIO)
         inp += "".join("%d %d %d\n" % c for c in cols)
         out = tool([exe], "the test program", input=inp).splitlines()
