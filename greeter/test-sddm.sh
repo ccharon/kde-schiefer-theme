@@ -6,6 +6,8 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 OUT="$(realpath -m "$1")"; W="${2:-1600}"; H="${3:-1000}"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 cp -rL "$HERE/sddm/schiefer/." "$T/"
+# as a JS string literal, whatever the name contains
+TEST_USER="$(python3 -I -c 'import json, sys; print(json.dumps(sys.argv[1]))' "${SCHIEFER_TEST_USER:-$(id -un)}")"
 cat > "$T/t.qml" <<QML
 import QtQuick
 Item { id: r; width: $W; height: $H
@@ -13,7 +15,7 @@ Item { id: r; width: $W; height: $H
   Timer { interval: 1500; running: true; onTriggered: {
       const m = l.item; const st = "${SCHIEFER_TEST_STAGE:-}";
       if (st === "empty") m.askName("");
-      else if (st) m.askName("${SCHIEFER_TEST_USER:-$(id -un)}");
+      else if (st) m.askName($TEST_USER);
       if (st === "pass" || st === "busy") { m.proceed(); }
       if (st === "busy") m.stage = "busy";
       if ("${SCHIEFER_TEST_MSG:-}") m.message = "Login incorrect. Please try again.";

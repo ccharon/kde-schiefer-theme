@@ -200,8 +200,9 @@ enlarged 2× without smoothing.
 `tools/screenshot.sh` documents its environment variables (`BR_WIDTH`, `BR_SCALE`, `BR_DATA_DIRS`,
 `BR_SHELL_CMD`, ...) in its header. Build directories are `<part>/build` (`cmake -S <part> -B <part>/build -G Ninja`).
 
-Versions: raise `VERSION` and the same version in `greeter/sddm/schiefer/metadata.desktop` and
-`lookandfeel/schiefer.desktop/metadata.json` in the first commit after a release. Local builds then never carry the name of a
+Versions: raise `VERSION` and the same version in `greeter/sddm/schiefer/metadata.desktop`,
+`lookandfeel/schiefer.desktop/metadata.json`, `wallpaper/plugin/package/metadata.json` and the `metadata.json` of the
+five applets in `dock/` in the first commit after a release. Local builds then never carry the name of a
 published tarball. `tools/make-dist.sh` refuses a version whose tag is on another commit.
 
 Releases: commit, run `tools/make-dist.sh`, attach `dist/schiefer-<version>.tar.xz` to a GitHub release

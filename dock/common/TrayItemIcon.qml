@@ -39,14 +39,14 @@ Item {
         onTriggered: item.activate()
     }
 
-    // aboutToActivate may close the list or drawer holding this item: read everything before it, and give
-    // the tray a source that outlives the popup (plasmashell positions SNI menus at it after a D-Bus reply)
+    // aboutToActivate may close the list or drawer holding this item: read everything before it. Entries
+    // of a popup give the tray the panel anchor, because plasmashell positions SNI menus after a D-Bus reply
     function activate() {
         const t = tray, plasmoid = isPlasmoid, applet = appletItem;
         const sni = model?.itemType === "StatusNotifier" ? model.DataEngineSource : "";
         aboutToActivate();
         if (anchorSelf) t.popupAnchor = item;
-        const source = anchorSelf ? item : t.popupAnchor;
+        const source = anchorSelf || interactive ? item : t.popupAnchor;
         if (plasmoid) t.togglePlasmoid(applet);
         else if (sni) t.activateSni(sni, source);
         else t.toggleTrayPopup();
@@ -56,7 +56,7 @@ Item {
         const sni = model?.itemType === "StatusNotifier" ? model.DataEngineSource : "";
         aboutToActivate();
         if (anchorSelf) t.popupAnchor = item;
-        const source = anchorSelf ? item : t.popupAnchor;
+        const source = anchorSelf || interactive ? item : t.popupAnchor;
         if (sni) t.sniContextMenu(sni, source);
         else t.toggleTrayPopup();
     }

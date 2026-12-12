@@ -2049,14 +2049,14 @@ void Style::configurationChanged()
     // reload configuration
     loadConfiguration();
 
-    // Schiefer: ThinBevels changes metrics, so open widgets lay out and paint again
-    if (thin == StyleConfigData::thinBevels()) {
-        return;
-    }
+    // Schiefer: every option repaints; only ThinBevels changes metrics and needs a new layout
+    const bool relayout = thin != StyleConfigData::thinBevels();
     const auto widgets = QApplication::allWidgets();
     for (QWidget *widget : widgets) {
-        QEvent styleChange(QEvent::StyleChange);
-        QApplication::sendEvent(widget, &styleChange);
+        if (relayout) {
+            QEvent styleChange(QEvent::StyleChange);
+            QApplication::sendEvent(widget, &styleChange);
+        }
         widget->update();
     }
 }
@@ -7826,6 +7826,11 @@ bool Style::drawSliderComplexControl(const QStyleOptionComplex *option, QPainter
         _helper->renderSliderGroove(painter, grooveRect, QColor(), palette.color(QPalette::Window));
     }
 
+    // Schiefer: Motif highlight ring around the whole scale, under the handle
+    if (hasFocus && (state & State_KeyboardFocusChange)) {
+        _helper->renderFocusRing(painter, option->rect, palette);
+    }
+
     // handle
     if (sliderOption->subControls & SC_SliderHandle) {
         // handle state
@@ -7842,11 +7847,6 @@ bool Style::drawSliderComplexControl(const QStyleOptionComplex *option, QPainter
         Q_UNUSED(mode)
         Q_UNUSED(opacity)
         _helper->renderRetroSliderThumb(painter, handleRect, palette.color(QPalette::Button), horizontal);
-    }
-
-    // Schiefer: Motif highlight ring around the whole scale
-    if (hasFocus && (state & State_KeyboardFocusChange)) {
-        _helper->renderFocusRing(painter, option->rect, palette);
     }
 
     return true;

@@ -81,12 +81,17 @@ function drawer(face, main, list, title) {
     w.currentConfigGroup = ["General"];
     w.writeConfig("face", face);
     if (main) w.writeConfig("mainUrl", main);
-    // the main launcher is never listed again in its own drawer
     list = list.filter(function (u) { return u != main; });
     if (list.length) w.writeConfig("drawerUrls", list);
     if (title) w.writeConfig("title", title.text);
     var old = takeDrawer(face, title);
     if (old) apply(w, old);
+    // the main launcher is never listed again in its own drawer, a kept one included
+    var mainUrl = String(w.readConfig("mainUrl", ""));
+    var urls = w.readConfig("drawerUrls", []);
+    if (typeof urls == "string") urls = urls ? urls.split(",") : [];
+    var rest = urls.filter(function (u) { return String(u) != mainUrl; });
+    if (mainUrl && rest.length != urls.length) w.writeConfig("drawerUrls", rest);
     return w;
 }
 

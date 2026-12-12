@@ -129,7 +129,7 @@ void DecoTest::paintShot()
     Fixture f(4);
     if (qEnvironmentVariableIsSet("SCHIEFER_DECO_BORDER")) {
         f.ms->setBorderSize(KDecoration3::BorderSize(qEnvironmentVariableIntValue("SCHIEFER_DECO_BORDER")));
-        f.deco->apply(f.deco->nextState());
+        f.deco->apply(f.deco->nextState()->clone());
     }
     const QSize sz = f.deco->size().toSize();
     QImage img(sz, QImage::Format_ARGB32_Premultiplied);
@@ -150,21 +150,21 @@ void DecoTest::borderSizes()
                                                {BS::VeryLarge, 9}, {BS::Huge, 12}, {BS::VeryHuge, 15}, {BS::Oversized, 20}};
     for (const auto &[size, frame] : sizes) {
         f.ms->setBorderSize(size);
-        f.deco->apply(f.deco->nextState());
+        f.deco->apply(f.deco->nextState()->clone());
         QCOMPARE(f.deco->borderLeft(), frame);
         QCOMPARE(f.deco->borderRight(), frame);
         QCOMPARE(f.deco->borderBottom(), frame);
         QCOMPARE(f.deco->borderTop(), frame + title);
     }
     f.ms->setBorderSize(BS::NoSides);
-    f.deco->apply(f.deco->nextState());
+    f.deco->apply(f.deco->nextState()->clone());
     QCOMPARE(f.deco->borderLeft(), 0);
     QCOMPARE(f.deco->borderRight(), 0);
     QCOMPARE(f.deco->borderBottom(), 3);
     QCOMPARE(f.deco->borderTop(), title);
     // frame mouse grabs follow the frame
     f.ms->setBorderSize(BS::Huge);
-    f.deco->apply(f.deco->nextState());
+    f.deco->apply(f.deco->nextState()->clone());
     f.at(200, 150);
     QCOMPARE(f.at(11, 150), Qt::LeftSection);
 }
