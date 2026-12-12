@@ -9,13 +9,11 @@
 #include "mockwindow.h"
 
 #include <KDecoration3/Decoration>
-#include <KDecoration3/DecorationButton>
 #include <KDecoration3/DecorationSettings>
 #include <KPluginFactory>
 #include <KPluginMetaData>
 
 #include <QDateTime>
-#include <QDir>
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QSignalSpy>
@@ -70,7 +68,7 @@ struct Fixture {
         deco->create();
         deco->setSettings(settings);
         deco->init();
-        deco->apply(deco->nextState()); // KWin applies the borders with the next window state
+        deco->apply(deco->nextState()->clone()); // as KWin: a copy, so the next border change is a change again
     }
     ~Fixture()
     {

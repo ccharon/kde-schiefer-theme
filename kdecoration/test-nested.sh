@@ -31,6 +31,6 @@ ButtonsOnLeft=M
 ButtonsOnRight=IAX
 CFG
 export QT_PLUGIN_PATH="$HERE/build/plugins${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}"
-export XDG_CONFIG_HOME="$CFG"
+export XDG_CONFIG_HOME="$CFG" XDG_STATE_HOME="$CFG/state" XDG_DATA_HOME="$CFG/data" XDG_CACHE_HOME="$CFG/cache"
 APPS=("$@"); [ ${#APPS[@]} -eq 0 ] && APPS=(kwrite konsole)
 kwin_wayland --width 1200 --height 800 --no-lockscreen --exit-with-session "${APPS[0]}" "${APPS[@]:1}"

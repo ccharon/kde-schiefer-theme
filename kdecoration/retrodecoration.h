@@ -100,9 +100,6 @@ public:
         return *m_config;
     }
 
-    // Motif corner grips: wanted frame section at p (NoSection = let KDecoration3 decide)
-    Qt::WindowFrameSection motifSection(const QPointF &p) const;
-
 protected:
     // Motif corner grips: move the position so KDecoration3 picks the wanted section
     void hoverEnterEvent(QHoverEvent *event) override;
@@ -118,6 +115,8 @@ private Q_SLOTS:
     void updateLayout();
 
 private:
+    // Motif corner grips: wanted frame section at p (NoSection = let KDecoration3 decide)
+    Qt::WindowFrameSection motifSection(const QPointF &p) const;
     void readColors();
     // from the title font and the scale; cached because hit testing needs it on every pointer move
     void updateTitleHeight();
