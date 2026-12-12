@@ -8,6 +8,58 @@ the CDE behavior.
 
 The user interface is available in English and German. The boot screen is English only.
 
+## Overview
+
+![Schiefer desktop: control panel, System Settings, KWrite and the front panel](docs/screenshots/desktop.png)
+
+System Settings shows the Schiefer module, where the six palettes are chosen.
+
+<table>
+<tr>
+<td colspan="2">
+<img src="docs/screenshots/front-panel.png" width="100%" alt="Front panel"><br>
+<b>Front panel</b> (<code>schiefer-dock</code>). Launchers with drawers behind the arrows, the console
+with lock, busy lamp, EXIT and the workspace switch, end pieces with handles. Drawers turn their arrow yellow
+when an entry wants attention.
+</td>
+</tr>
+<tr>
+<td colspan="2">
+<img src="docs/screenshots/control-panel.png" width="190" align="left" alt="Control panel">
+<b>Control panel</b> (<code>schiefer-dock</code>). Status tiles with the system tray entries and the icon box
+in the top left corner, similar to the twm icon manager. Minimized windows are raised, open ones flat, the
+active one in the active title color. When the icon box runs out of room, windows of one application share
+an entry; on the active application it opens a list.
+</td>
+</tr>
+<tr>
+<td colspan="2">
+<img src="docs/screenshots/windows.png" width="606" alt="Window decoration and Qt style"><br>
+<b>Window decoration and widgets</b> (<code>schiefer-kde</code>, <code>schiefer-themes</code>). 2 px
+frame bevels with window menu, minimize, maximize and close buttons; the frame follows the KDE border size.
+Qt and GTK controls with 1 px bevels.
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/screenshots/boot-boot.png" width="100%" alt="Boot screen"><br>
+<b>Boot screen</b> (<code>schiefer-plymouth</code>). Machine banner, systemd units as they start and a
+progress bar.
+</td>
+<td width="50%" valign="top">
+<img src="docs/screenshots/boot-password.png" width="100%" alt="Passphrase prompt on the boot screen"><br>
+<b>Passphrase prompt</b> (<code>schiefer-plymouth</code>). Motif dialog for systemd-cryptsetup and ZFS passphrases.
+</td>
+</tr>
+<tr>
+<td colspan="2">
+<img src="docs/screenshots/login.png" width="100%" alt="Login screen"><br>
+<b>Login screen</b> (<code>schiefer</code>). Layout of the CDE login (dtlogin): picture field, user name
+first, then the password; session, keyboard layout and power actions under Options. The lock screen uses the same kit.
+</td>
+</tr>
+</table>
+
 ## Parts
 
 | Directory | Content |
@@ -140,6 +192,9 @@ tools/make-dist.sh                         # release tarball and ebuilds in dist
 QT_PLUGIN_PATH=settings/build/bin kcmshell6 kcm_schiefer   # settings module from the build directory
 ```
 
+The images in `docs/screenshots/` come from `tools/screenshot.sh`, `plymouth/test-plymouth.sh` and
+`greeter/test-sddm.sh` at 1280×800 and scale 1. The crops of the front panel, control panel and window are
+enlarged 2× without smoothing.
 `tools/screenshot.sh` documents its environment variables (`BR_WIDTH`, `BR_SCALE`, `BR_DATA_DIRS`,
 `BR_SHELL_CMD`, ...) in its header. Build directories are `<part>/build` (`cmake -S <part> -B <part>/build -G Ninja`).
 
