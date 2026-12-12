@@ -1,5 +1,5 @@
 /*
- * Schiefer end piece: purely decorative end of the dock like the handles on the left and
+ * Schiefer end piece: end of the dock like the handles on the left and
  * right edge of the CDE front panel (Solaris 10, CDE 1.6): a button as high as the tab row,
  * 20 px wide (left with a raised bar, right with a raised square: Fpmenu.l.pm, Fpmin.l.pm), below it
  * ribs alternating 1 px light and dark down to the panel edge, without ledge. On its outer side it draws
@@ -58,10 +58,18 @@ PlasmoidItem {
         if (rightSide) actions.kwinShortcut("Show Desktop");
         else actions.programMenu(Plasmoid, anchor);
     }
+    // one switch per notch (120); touchpads send many small steps
+    property int wheelAcc: 0
     // ribs: click shows all windows, the wheel switches the virtual desktop
     function gripWheel(wheel) {
         const delta = wheel.angleDelta.y || wheel.angleDelta.x;
-        if (delta !== 0) actions.kwinShortcut(delta > 0 ? "Switch to Previous Desktop" : "Switch to Next Desktop");
+        if (delta === 0) return;
+        if ((delta > 0) !== (wheelAcc > 0)) wheelAcc = 0;
+        wheelAcc += delta;
+        const steps = Math.trunc(wheelAcc / 120);
+        wheelAcc -= steps * 120;
+        for (let i = 0; i < Math.abs(steps); ++i)
+            actions.kwinShortcut(steps > 0 ? "Switch to Previous Desktop" : "Switch to Next Desktop");
     }
     // only the left button: the right one keeps Plasma's context menu of the widget
     component ButtonArea: MouseArea {

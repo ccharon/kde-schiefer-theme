@@ -3,7 +3,7 @@
  *  - tab row: tabs and end piece buttons reach halfway into the gap to a neighboring tab
  *    widget (to frameGap inside the panel edge when there is no neighbor), so neighbors touch
  *  - tabs grow upward by Scheme.tabRaise, at most to frameGap below the panel edge
- *  - ledge at the bottom of the panel (Scheme.ledge) under every Schiefer dock widget
+ *  - ledge at the bottom of the panel (Scheme.ledge) under widgets with schieferLedge: true
  * Other widgets in the same panel stay untouched. A widget opts in with the properties
  * schieferTabRow / schieferLedge on its PlasmoidItem. Vertical panels get none of this.
  * Position and panel edges come from PanelGeometry.

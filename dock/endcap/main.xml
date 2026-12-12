@@ -4,7 +4,7 @@
       xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0 http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
   <kcfgfile name=""/>
   <group name="General">
-    <!-- left: button with a bar (window menu) | right: button with a square (minimize) -->
+    <!-- left: button with a bar (program menu) | right: button with a square (show desktop) -->
     <entry name="side" type="String"><default>left</default></entry>
     <!-- left button opens the program menu, right button shows the desktop -->
     <entry name="buttonAction" type="Bool"><default>true</default></entry>

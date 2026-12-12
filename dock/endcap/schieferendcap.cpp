@@ -6,7 +6,6 @@
 #include <QDBusConnection>
 #include <QDBusMessage>
 #include <QDBusPendingCall>
-#include <QGuiApplication>
 #include <QMenu>
 #include <QQuickItem>
 #include <QQuickWindow>
@@ -26,7 +25,6 @@ SchieferEndcap::SchieferEndcap(QObject *parent)
 SchieferEndcap::~SchieferEndcap()
 {
     delete m_menu;
-    delete m_launcher;
 }
 
 bool SchieferEndcap::menuOpen() const
@@ -44,21 +42,36 @@ void SchieferEndcap::programMenu(QObject *appletObject, QQuickItem *anchor)
         m_menu->close();
         return;
     }
-    if (!m_launcher) {
-        // the plugin builds its actions from KServiceGroup on every call
-        m_launcher = Plasma::PluginLoader::self()->loadContainmentActions(applet->containment(), QStringLiteral("org.kde.applauncher"));
-        if (!m_launcher) {
-            qWarning("schiefer endcap: containment action org.kde.applauncher not found");
-            return;
-        }
-        m_launcher->setParent(this);
-        // reads showAppsByName (default: program names, as on the desktop)
-        m_launcher->restore(applet->config().group(QStringLiteral("ProgramMenu")));
+    // one plugin per menu: it parents every action to itself and gives the submenus no parent,
+    // so both go when the menu goes
+    Plasma::ContainmentActions *launcher =
+        Plasma::PluginLoader::self()->loadContainmentActions(applet->containment(), QStringLiteral("org.kde.applauncher"));
+    if (!launcher) {
+        qWarning("schiefer endcap: containment action org.kde.applauncher not found");
+        return;
     }
+    launcher->setParent(nullptr);
+    // reads showAppsByName (default: program names, as on the desktop)
+    launcher->restore(applet->config().group(QStringLiteral("ProgramMenu")));
 
     auto *menu = new QMenu;
     menu->setAttribute(Qt::WA_DeleteOnClose);
-    menu->addActions(m_launcher->contextualActions());
+    menu->addActions(launcher->contextualActions());
+    QList<QMenu *> submenus;
+    QList<QMenu *> todo{menu};
+    while (!todo.isEmpty()) {
+        const QList<QAction *> actions = todo.takeLast()->actions();
+        for (QAction *a : actions) {
+            if (QMenu *sub = a->menu()) {
+                submenus << sub;
+                todo << sub;
+            }
+        }
+    }
+    connect(menu, &QObject::destroyed, this, [launcher, submenus] {
+        delete launcher;
+        qDeleteAll(submenus);
+    });
     if (menu->isEmpty()) {
         delete menu;
         return;

@@ -14,7 +14,6 @@ class QQuickItem;
 namespace Plasma
 {
 class Applet;
-class ContainmentActions;
 }
 
 class SchieferEndcap : public QObject
@@ -41,5 +40,4 @@ Q_SIGNALS:
 
 private:
     QPointer<QMenu> m_menu;
-    QPointer<Plasma::ContainmentActions> m_launcher;
 };
