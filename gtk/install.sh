@@ -22,3 +22,4 @@ rm -rf "$DEST"
 mv "$TMP" "$DEST"
 qdbus6 org.kde.kded6 /modules/gtkconfig org.kde.GtkConfig.setGtkTheme Schiefer
 echo "GTK theme Schiefer active. Restart GTK applications (Firefox, Thunderbird ...)."
+echo "Remove $DEST after installing the package, otherwise this copy stays in use."

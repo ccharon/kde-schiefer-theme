@@ -442,7 +442,7 @@ def build(dest):
     disc = (f'<circle cx="8" cy="8" r="7" class="{VIEW}" style="fill:currentColor"/>'
             + arc(8, 8, 6, 45, 225, DARK[0], DARK[1]) + arc(8, 8, 6, 225, 405, LIGHT[0], LIGHT[1]))
     s.raw("normal", 16, 16, disc)
-    s.raw("hover", 16, 16, f'<circle cx="8" cy="8" r="4.5" fill="#ffffff" fill-opacity="0.15"/>')
+    s.raw("hover", 16, 16, '<circle cx="8" cy="8" r="4.5" fill="#ffffff" fill-opacity="0.15"/>')
     s.raw("checked", 16, 16, "")
     s.raw("symbol", 8, 8, f'<circle cx="4" cy="4" r="4" class="{HL}" style="fill:currentColor"/>')
     s.raw("focus", 20, 20, f'<circle cx="10" cy="10" r="9.5" fill="none" class="{HL}" style="stroke:currentColor" stroke-width="1"/>')

@@ -16,7 +16,11 @@ KEYWORDS="amd64 arm64"
 RESTRICT="test"
 
 # The GTK theme imports Breeze GTK and only overrides the drawing
-RDEPEND="kde-plasma/breeze-gtk"
+# breeze: the cursor theme inherits breeze_cursors
+RDEPEND="
+	kde-plasma/breeze
+	kde-plasma/breeze-gtk
+"
 BDEPEND="
 	${PYTHON_DEPS}
 	$(python_gen_any_dep 'dev-python/pillow[${PYTHON_USEDEP}]')

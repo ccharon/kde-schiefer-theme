@@ -4,6 +4,10 @@
 #   BR_SHELL_CMD="bash kwin/test/tab6.sh" tools/screenshot.sh out.png dolphin kwrite
 # eikey is built from eikey.c when needed (needs libei). Images: $B/${OUTN:-tab}N.png
 HERE="$(cd "$(dirname "$0")" && pwd)"
+# changes kwinrc and reconfigures KWin, so only inside the test session with its own config
+if [ -z "${XDG_CONFIG_HOME:-}" ] || [ "$XDG_CONFIG_HOME" = "$HOME/.config" ]; then
+    echo "$0: run this through tools/screenshot.sh, not in the live session" >&2; exit 1
+fi
 B="${B:?set B to the output directory}"
 mkdir -p "$B"
 [ -x "$B/eikey" ] || cc -O2 -o "$B/eikey" "$HERE/eikey.c" $(pkg-config --cflags --libs libei-1.0) || exit 1

@@ -84,7 +84,9 @@ SCHEMES = [
 # ANSI colors 0-7, their intense variants 8-15, background and foreground of the scheme being checked
 NORMAL = INTENSE = BACKGROUND = FOREGROUND = None
 
+# faint colors: this much toward the background
 FAINT_MIX = 0.45
+MC_DEFAULT_SKIN = "/usr/share/mc/skins/default.ini"
 
 # Konsole's default scheme Breeze, as reference for the mc default skin: that skin has weak pairs with
 # every common palette (black on blue, yellow on cyan ...), so Schiefer only must not be worse there
@@ -93,7 +95,7 @@ BREEZE = [
     (26, 188, 156), (252, 252, 252), (127, 140, 141), (192, 57, 43), (28, 220, 154), (253, 188, 75),
     (61, 174, 233), (142, 68, 173), (22, 160, 133), (255, 255, 255),
 ]
-BREEZE_BG, BREEZE_FG = (35, 38, 39), (252, 252, 252)            # faint colors: this much toward the background
+BREEZE_BG, BREEZE_FG = (35, 38, 39), (252, 252, 252)
 
 MC_NAMES = {
     "black": 0, "red": 1, "green": 2, "brown": 3, "blue": 4, "magenta": 5, "cyan": 6, "lightgray": 7,
@@ -216,8 +218,10 @@ def check_scheme(scheme):
 
     print("Midnight Commander, default skin (need 3.0, or at least what Breeze gives)")
     core_bg = "blue"
-    check_skin("/usr/share/mc/skins/default.ini", 3.0, 3.0,
-               skip_sections=("editor", "diffviewer"), against_breeze=True)
+    if os.path.exists(MC_DEFAULT_SKIN):
+        check_skin(MC_DEFAULT_SKIN, 3.0, 3.0, skip_sections=("editor", "diffviewer"), against_breeze=True)
+    else:
+        print(f"  skipped, {MC_DEFAULT_SKIN} not found (app-misc/mc)")
     if not scheme.dtterm:
         return
 
@@ -232,18 +236,19 @@ def check_scheme(scheme):
 
 
 def main():
-    for scheme in SCHEMES:
+    kmscon = [kmscon_scheme(fn) for fn in sorted(os.listdir(os.path.join(ROOT, "colors")))
+              if fn.startswith("Schiefer") and fn.endswith(".colors")]
+    for scheme in SCHEMES + kmscon:
         check_scheme(scheme)
+    # a palette below the targets leaves the committed files as they are
+    if problems:
+        print(f"\n{len(problems)} pair(s) below the target, nothing written", file=sys.stderr)
+        sys.exit(1)
+    for scheme in SCHEMES:
         write_scheme(scheme)
     os.makedirs(os.path.join(HERE, "kmscon"), exist_ok=True)
-    for fn in sorted(os.listdir(os.path.join(ROOT, "colors"))):
-        if fn.startswith("Schiefer") and fn.endswith(".colors"):
-            scheme = kmscon_scheme(fn)
-            check_scheme(scheme)
-            write_kmscon(scheme)
-    if problems:
-        print(f"\n{len(problems)} pair(s) below the target", file=sys.stderr)
-        sys.exit(1)
+    for scheme in kmscon:
+        write_kmscon(scheme)
 
 
 def write_scheme(scheme):

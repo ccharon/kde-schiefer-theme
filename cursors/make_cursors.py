@@ -525,7 +525,8 @@ def generate(out, jobs=None):
         with open(os.path.join(HERE, 'svg', name + '.svg'), 'w') as f: f.write(s)
         sd = os.path.join(sdir, name); os.makedirs(sd)
         with open(os.path.join(sd, name + '.svg'), 'w') as f: f.write(s)
-        hx, hy = hotspot(hot, NOMINAL)
+        # unrounded: KWin scales the hotspot with the SVG, so rounding here would move it at scale 2
+        hx, hy = round(hot[0], 3), round(hot[1], 3)
         with open(os.path.join(sd, 'metadata.json'), 'w') as f:
             json.dump([{'filename': name + '.svg', 'hotspot_x': hx, 'hotspot_y': hy,
                         'nominal_size': NOMINAL}], f, indent=4)
@@ -568,8 +569,10 @@ def preview(theme, arts, png, size=32, zoom=3):
     for i, name in enumerate(names):
         sz, w, h, xh, yh, _, px = [x for x in read_xcursor(os.path.join(theme, 'cursors', name)) if x[0] == size][0]
         tile = Image.new('RGBA', (w, h))
-        tile.putdata([((p >> 16) & 255, (p >> 8) & 255, p & 255, p >> 24) for p in px])
-        # premultiplied -> straight alpha
+        # XCursor pixels are premultiplied, PIL expects straight alpha
+        tile.putdata([tuple(min(255, (c * 255 + a // 2) // a) if a else 0
+                            for c in ((p >> 16) & 255, (p >> 8) & 255, p & 255)) + (a,)
+                      for p in px for a in [p >> 24]])
         x0 = 10 + (i % cols) * cw; y0 = 10 + (i // cols) * ch
         dr.rectangle([x0, y0, x0 + size - 1, y0 + size - 1], fill=(200, 204, 212))
         dr.rectangle([x0, y0 + size, x0 + size - 1, y0 + 2 * size - 1], fill=(40, 44, 52))

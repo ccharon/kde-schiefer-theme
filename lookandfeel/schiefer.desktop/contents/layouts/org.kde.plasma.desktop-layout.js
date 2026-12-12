@@ -8,9 +8,9 @@ if (!loadTemplate("org.kde.schiefer.dock"))
     loadTemplate("org.kde.plasma.desktop.defaultPanel");
 
 // pattern backdrop (schiefer-backdrop), otherwise the image wallpaper from contents/defaults;
-// knownWallpaperPlugins() is keyed by the translated plugin name, not by the id
-var known = knownWallpaperPlugins();
-var wallpaper = known.hasOwnProperty("Schiefer Patterns") || known.hasOwnProperty("Schiefer-Muster")
+// knownWallpaperPlugins() is keyed by the translated name, so the plugin is found by its files
+var backdropMeta = "plasma/wallpapers/org.kde.schiefer.backdrop/metadata.json";
+var wallpaper = fileExists(userDataPath("data", backdropMeta)) || fileExists("/usr/share/" + backdropMeta)
     ? "org.kde.schiefer.backdrop" : "org.kde.image";
 var desktopsArray = desktopsForActivity(currentActivity());
 for (var j = 0; j < desktopsArray.length; j++)

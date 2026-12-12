@@ -92,7 +92,7 @@ Item {
     Panel {
         id: dialog
         pal: pal
-        title: root.actionText + " – " + kuser.host
+        title: root.actionText + ": " + kuser.host
         anchors.centerIn: parent
         MouseArea { anchors.fill: parent; onPressed: AutoTriggerTimer.cancelAutoTrigger() }
 
@@ -156,7 +156,7 @@ Item {
                         font.pointSize: pal.font.pointSize
                         font.italic: true
                         color: pal.fg
-                        text: T.t("Aktualisierungen werden dabei installiert.", "Updates will be installed.")
+                        text: T.t("Aktualisierungen liegen zur Installation bereit.", "Updates are ready to install.")
                     }
                     Text {
                         renderType: pal.renderType
@@ -185,16 +185,25 @@ Item {
                     visible: canLogout && (sdtype === ShutdownType.ShutdownTypeNone || root.showAllOptions)
                     isDefault: sdtype === ShutdownType.ShutdownTypeNone || root.showAllOptions
                     onClicked: root.logoutRequested() }
+                // with a pending offline update the plain actions stay available next to the update ones
+                MButton { id: bRebootUpdate; pal: pal; Layout.fillWidth: true
+                    text: T.t("Aktualisieren + Ne&ustart", "&Update + Restart")
+                    visible: softwareUpdatePending && bReboot.visible
+                    onClicked: root.rebootUpdateRequested() }
                 MButton { id: bReboot; pal: pal; Layout.fillWidth: true
-                    text: softwareUpdatePending ? T.t("Aktualisieren + &Neustart", "Update + &Restart") : T.t("&Neu starten", "&Restart")
+                    text: T.t("&Neu starten", "&Restart")
                     visible: maysd && (sdtype === ShutdownType.ShutdownTypeReboot || root.showAllOptions)
                     isDefault: sdtype === ShutdownType.ShutdownTypeReboot
-                    onClicked: softwareUpdatePending ? root.rebootUpdateRequested() : root.rebootRequested() }
+                    onClicked: root.rebootRequested() }
+                MButton { id: bHaltUpdate; pal: pal; Layout.fillWidth: true
+                    text: T.t("Aktualisieren + Aus&schalten", "Update + Shut D&own")
+                    visible: softwareUpdatePending && bHalt.visible
+                    onClicked: root.haltUpdateRequested() }
                 MButton { id: bHalt; pal: pal; Layout.fillWidth: true
-                    text: softwareUpdatePending ? T.t("Aktualisieren + Aus&schalten", "Update + Shut &Down") : T.t("&Herunterfahren", "Shut &Down")
+                    text: T.t("&Herunterfahren", "Shut &Down")
                     visible: maysd && (sdtype === ShutdownType.ShutdownTypeHalt || root.showAllOptions)
                     isDefault: sdtype === ShutdownType.ShutdownTypeHalt
-                    onClicked: softwareUpdatePending ? root.haltUpdateRequested() : root.haltRequested() }
+                    onClicked: root.haltRequested() }
                 MButton { id: bSleep; pal: pal; text: T.t("&Bereitschaft", "Slee&p"); Layout.fillWidth: true
                     visible: spdMethods.SuspendState && root.showAllOptions
                     onClicked: root.suspendRequested(2) }
@@ -207,7 +216,7 @@ Item {
         }
     }
 
-    readonly property var buttonList: [bLogout, bReboot, bHalt, bSleep, bHib, bCancel]
+    readonly property var buttonList: [bLogout, bRebootUpdate, bReboot, bHaltUpdate, bHalt, bSleep, bHib, bCancel]
     function visibleButtons() { return buttonList.filter(b => b.visible); }
     function move(d) {
         const v = visibleButtons();
