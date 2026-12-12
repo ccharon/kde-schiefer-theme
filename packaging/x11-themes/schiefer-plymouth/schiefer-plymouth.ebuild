@@ -46,6 +46,8 @@ pkg_postinst() {
 	elog "The kernel command line needs \"splash\" (and usually \"quiet\")."
 	elog "Back to a previous theme, for example: plymouth-set-default-theme -R bgrt"
 	elog "Colors: the system palette (System Settings > Colors & Themes > Schiefer > Login), after the next initramfs build"
+	elog "Plymouth 22 needs the script plugin display hotplug fix, otherwise a screen that"
+	elog "appears after start (DRM driver replacing simpledrm) stays blank, passphrase prompt included."
 }
 
 pkg_postrm() {

@@ -69,10 +69,9 @@ if [ "${root#zfs}" != "$root" ] && command -v zpool >/dev/null; then
     [ -n "$bootfs" ] && root="zfs:$bootfs"
 fi
 
-# height of the screen in mm from the EDID, only with exactly one connected screen: the script scales by
-# the smallest head, and with several screens the EDID may belong to another one (for example a closed
-# laptop lid whose panel still reports "connected"). Otherwise 0, the scale then follows the pixel height.
-# The first detailed timing descriptor has the height in mm, the basic block only in cm (0 for projectors).
+# Screen height in mm from the EDID (first detailed timing, else the basic block in cm), only with exactly
+# one connected screen: otherwise the EDID may belong to another head, such as a closed lid. 0 = unknown,
+# the scale then follows the pixel height.
 edid_mm() {
     local b
     b=($(od -An -tu1 -v -N 128 "$1" 2>/dev/null)) || return 1

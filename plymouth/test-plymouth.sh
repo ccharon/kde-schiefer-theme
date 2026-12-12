@@ -19,6 +19,8 @@ TH="$T/themes/schiefer"; mkdir -p "$TH"
 "$HERE/schiefer-plymouth-info" --template "$HERE/schiefer/schiefer.script.in" --out "$TH/schiefer.script" \
     --screen-mm "${BR_MM:-0}" --palettes "$HERE/palettes" --palette "${PALETTE:-schiefer}"
 PROMPT="${PROMPT:-Enter passphrase for 'coyote':}"
+# the prompt goes into a sed replacement, a script string and a heredoc
+case "$PROMPT" in *[\|\&\"\$\`\\]*) echo "$0: PROMPT must not contain | & \" \$ \` or \\" >&2; exit 2 ;; esac
 # no one types in the test, so the script starts as if this prompt had already been answered once
 [ "$SCENE" = password-retry ] && sed -i -e 's|^PwPrompt = "";|PwPrompt = "'"$PROMPT"'";|' \
     -e 's|^PwAnswered = 0;|PwAnswered = 1;|' "$TH/schiefer.script"

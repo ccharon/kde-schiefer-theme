@@ -21,17 +21,19 @@ depends() {
 }
 
 install() {
+    local failed=0
     if ! "${dracutsysrootdir-}$SCHIEFER_INFO" --kernel "${kernel:-$(uname -r)}" \
         --template "${dracutsysrootdir-}/usr/share/plymouth/themes/schiefer/schiefer.script.in" \
         --palettes "${dracutsysrootdir-}/usr/share/schiefer/plymouth" \
         --out "${dracutsysrootdir-}$SCHIEFER_SCRIPT"; then
         dwarn "schiefer-plymouth: could not write $SCHIEFER_SCRIPT"
+        failed=1
     fi
-    # without script or images the theme shows nothing, not even the passphrase prompt; dracut ignores
-    # the return code of install(), so this initramfs boots with Plymouth's "details" theme instead
+    # Without script or images the theme shows nothing, not even the passphrase prompt, and after a failed
+    # run they may not match. dracut ignores the return code, so this initramfs boots with "details".
     local pngs=("${dracutsysrootdir-}$SCHIEFER_IMAGES"/*.png)
-    if [[ ! -s "${dracutsysrootdir-}$SCHIEFER_SCRIPT" || ! -e "${pngs[0]}" ]]; then
-        derror "schiefer-plymouth: $SCHIEFER_SCRIPT or the images in $SCHIEFER_IMAGES are missing, using the details theme"
+    if [[ $failed -eq 1 || ! -s "${dracutsysrootdir-}$SCHIEFER_SCRIPT" || ! -e "${pngs[0]}" ]]; then
+        derror "schiefer-plymouth: $SCHIEFER_SCRIPT or the images in $SCHIEFER_IMAGES are missing or stale, using the details theme"
         local conf="${initdir}/etc/plymouth/plymouthd.conf"
         mkdir -p "${conf%/*}"
         if grep -q '^Theme=' "$conf" 2>/dev/null; then
@@ -52,12 +54,9 @@ install() {
     for f in "${dracutsysrootdir-}$SCHIEFER_IMAGES"/*.png; do
         [[ -e "$f" ]] && inst_simple "${f#"${dracutsysrootdir-}"}"
     done
-    # Plymouth's progress estimate: without the times of the last boot it assumes 60 s and slows the
-    # bar to a crawl at about 27 %. dracut's plymouth module leaves the file out, so the whole
-    # initramfs part of the boot would run without it.
-    # plymouthd writes the file with the decimal separator of the system locale ("0,159:unit" for
-    # de_DE), but in the initramfs it has no locale data and stays in the C locale, where fscanf
-    # stops at the comma and drops the whole file. The copy in the initramfs gets decimal points.
+    # Plymouth's progress estimate needs the times of the last boot, which dracut's plymouth module leaves out.
+    # plymouthd writes them with the locale's decimal separator, but parses them in the C locale in the
+    # initramfs, so the copy gets decimal points.
     local src="${dracutsysrootdir-}$PLYMOUTH_BOOT_DURATION"
     if [[ -r "$src" ]]; then
         inst_dir "${PLYMOUTH_BOOT_DURATION%/*}"

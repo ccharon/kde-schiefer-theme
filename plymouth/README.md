@@ -28,8 +28,8 @@ Run `make_plymouth.py` after changing the template, a palette, `Emblem.qml` or `
   in mm from the EDID and writes it into the script; a dense panel (laptop) then goes up until a log line gets
   about 6 mm. The EDID never lowers the scale, because large monitors are viewed from further away. At least 30 lines of the small font stay on the screen.
 - Plymouth's progress is an estimate from the unit times of the last boot (`/var/lib/plymouth/boot-duration`).
-  The dracut module copies that file into the initramfs, otherwise Plymouth assumes 60 s there and slows the bar
-  to a crawl at about 27 %. Plymouth writes the file with the locale's decimal separator (`0,159` in German),
+  The dracut module copies that file into the initramfs, otherwise Plymouth has no estimate there.
+  Plymouth writes the file with the locale's decimal separator (`0,159` in German),
   but reads it in the initramfs in the C locale and ignores it there, so the copy gets decimal points. The bar
   holds while a prompt waits and shows 100 % when Plymouth quits.
 - Plymouth cannot read machine details at boot. `schiefer.plymouth` points `ScriptFile` to
@@ -39,7 +39,17 @@ Run `make_plymouth.py` after changing the template, a palette, `Emblem.qml` or `
   only the set of the system palette, so the initramfs carries one set. Plymouth's own dracut module copies
   that directory before `90schiefer-plymouth` runs, so the Schiefer module replaces the copy with the fresh set.
 - systemd sends Plymouth the name of every unit it starts or stops. It does not send the result, so the
-  screen shows no OK or FAILED column. Escapes such as `\x2d` in unit names are shown as plain characters.
+  screen shows no OK or FAILED column. Escapes of printable ASCII such as `\x2d` in unit names are shown as
+  plain characters.
+
+## Known limitations
+
+- Plymouth 22 adds a display that appears after start (simpledrm replaced by the DRM driver) to the script
+  plugin, but the script never draws on it: the screen stays blank, prompt included. The theme needs a
+  Plymouth with the script display hotplug fix (newer upstream, or a user patch for 22).
+- Characters missing from the glyph atlases show as one `?` per byte.
+- A prompt cancelled with Ctrl+C and then asked again reports a rejected passphrase.
+- The layout is fixed at start; a screen that changes size later keeps it.
 
 ## Testing without rebooting
 
