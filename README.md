@@ -89,7 +89,7 @@ the current user. Options for the desktop, the panels and the backdrop need a ru
 | Windows | Window switcher | on/off | on | Alt+Tab in Motif style | `kwinrc [TabBox] LayoutName` |
 | Windows | KWin and Plasma animations | on/off | on | off sets the animation speed to instant | `kdeglobals [KDE] AnimationDurationFactor` |
 | Windows | Schiefer cursors | on/off | on | Schiefer cursors instead of Breeze | `kcminputrc [Mouse] cursorTheme` |
-| Desktop | Pattern backdrop | on/off | on | backdrop plugin instead of an image wallpaper | desktops |
+| Desktop | Schiefer pattern backdrop | on/off | on | backdrop plugin instead of an image wallpaper | desktops |
 | Desktop | Per desktop | on/off | on | own pattern and color per virtual desktop | plugin `PerDesktop` |
 | Desktop | Crossfade | on/off | off | crossfade when switching desktops | plugin `Crossfade` |
 | Desktop | Right click | on/off | on | right click on the desktop opens the application menu | appletsrc `[ActionPlugins][0]` |
@@ -152,7 +152,7 @@ Releases: set `VERSION` and the same version in `greeter/sddm/schiefer/metadata.
 - Plasma 6 cannot tile image wallpapers; the backdrop plugin does it with a shader. The image wallpaper and
   `schiefer-wallpaper` remain as a fallback.
 - CSS cannot compute the Motif formula, so the GTK theme itself uses fixed fractions
-  (`gtk/tools/retro_colors.py` reports the deviation per palette). `gtk-motif-colors` replaces them with the
+  (`gtk/tools/retro_colors.py` reports the deviation per palette). "Exact Motif edge and select colors" (`gtk-motif-colors`) replaces them with the
   exact colors. kde-gtk-config rewrites `colors.css` on every color scheme change, so after a change in
   System Settings the kded module appends the exact colors again. GTK3 applications pick them up right away,
   GTK4 applications at their next start.

@@ -1,7 +1,7 @@
 #!/bin/bash
 # Packs the source tarball and the ebuilds (run as a normal user).
 #   tools/make-dist.sh      -> dist/schiefer-<VERSION>.tar.xz and dist/overlay/x11-themes/*
-# The tarball is reproducible (fixed order and owner): unchanged files give the same checksum.
+# Fixed order, owner and modes: within one working tree, unchanged files give the same checksum.
 # Modification times stay real on purpose: Qt discards its QML cache (~/.cache/*/qmlcache) only when the
 # source file time changes. With a fixed time the old QML code would keep running after an update.
 set -euo pipefail
@@ -36,17 +36,21 @@ for f in "${FILES[@]}" packaging/x11-themes tools/install-overlay.sh; do
 done
 grep -qx "Version=$V" "$ROOT/greeter/sddm/schiefer/metadata.desktop" || { echo "greeter/sddm/schiefer/metadata.desktop: Version is not $V" >&2; exit 1; }
 grep -q "\"Version\": \"$V\"" "$ROOT/lookandfeel/schiefer.desktop/metadata.json" || { echo "lookandfeel/schiefer.desktop/metadata.json: Version is not $V" >&2; exit 1; }
-# the layout script detects the backdrop plugin by its translated names
-names="$(python3 -I -c 'import json,sys; k=json.load(open(sys.argv[1]))["KPlugin"]; print("\n".join(v.replace(" ","_") for x,v in k.items() if x.split("[")[0]=="Name"))' "$ROOT/wallpaper/plugin/package/metadata.json")"
-[ -n "$names" ] || { echo "wallpaper/plugin/package/metadata.json: no plugin names" >&2; exit 1; }
-for n in $names; do
-    grep -qF "\"${n//_/ }\"" "$ROOT/lookandfeel/schiefer.desktop/contents/layouts/org.kde.plasma.desktop-layout.js" \
-        || { echo "layout script does not know the backdrop name '${n//_/ }'" >&2; exit 1; }
-done
+# the layout script detects the backdrop plugin by its id
+id="$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["KPlugin"]["Id"])' "$ROOT/wallpaper/plugin/package/metadata.json")"
+grep -qF "/$id/metadata.json" "$ROOT/lookandfeel/schiefer.desktop/contents/layouts/org.kde.plasma.desktop-layout.js" \
+    || { echo "layout script does not look for the backdrop plugin '$id'" >&2; exit 1; }
 # the tarball packs the working tree, which must equal HEAD; SCHIEFER_DIRTY=1 only warns (local test installs)
 if git -C "$ROOT" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-    untracked="$(git -C "$ROOT" ls-files --others --exclude-standard -- "${FILES[@]}" | grep -vE '(^|/)(build|test|__pycache__)/|render\.sh$|comparison\.png$' || true)"
-    changed="$(git -C "$ROOT" diff --name-only HEAD -- "${FILES[@]}")"
+    # a released version must keep its tarball, or the published Manifest no longer matches
+    if tag="$(git -C "$ROOT" rev-parse -q --verify "refs/tags/v$V^{commit}")" \
+        && [ "$tag" != "$(git -C "$ROOT" rev-parse HEAD)" ]; then
+        echo "v$V is tagged on another commit. Raise VERSION first." >&2
+        [ "${SCHIEFER_DIRTY:-}" = 1 ] || exit 1
+        echo "SCHIEFER_DIRTY=1: packing anyway; DISTDIR then holds a tarball that differs from the release." >&2
+    fi
+    untracked="$(git -C "$ROOT" ls-files --others --exclude-standard -- "${FILES[@]}" packaging/x11-themes tools/install-overlay.sh | grep -vE '(^|/)(build|test|__pycache__)/|render\.sh$|comparison\.png$' || true)"
+    changed="$(git -C "$ROOT" diff --name-only HEAD -- "${FILES[@]}" packaging/x11-themes tools/install-overlay.sh)"
     if [ -n "$untracked$changed" ]; then
         printf 'Not committed:\n%s\n' "$(printf '%s\n%s' "$untracked" "$changed" | sed '/^$/d')" >&2
         [ "${SCHIEFER_DIRTY:-}" = 1 ] || exit 1
@@ -59,7 +63,7 @@ printf 'masters = gentoo\nthin-manifests = true\n' > "$DIST/overlay/metadata/lay
 echo schiefer-dist > "$DIST/overlay/profiles/repo_name"
 tar -C "$ROOT" --transform "s,^,schiefer-$V/,SH" \
     --exclude=build --exclude=.upstream-base --exclude=__pycache__ --exclude='kstyle/preview*.png' --exclude=comparison.png --exclude=test --exclude=render.sh \
-    --sort=name --owner=0 --group=0 --numeric-owner \
+    --sort=name --owner=0 --group=0 --numeric-owner --mode=u+rwX,go+rX,go-w \
     -cJf "$DIST/schiefer-$V.tar.xz" "${FILES[@]}"
 
 for d in "$ROOT"/packaging/x11-themes/*/; do

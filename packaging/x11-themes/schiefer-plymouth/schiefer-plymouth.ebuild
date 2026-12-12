@@ -13,7 +13,11 @@ KEYWORDS="amd64 arm64"
 RESTRICT="test"
 
 # the images are generated in the source tree (make_plymouth.py), nothing to build
-RDEPEND="sys-boot/plymouth"
+# the dracut module puts the generated script and images into the initramfs
+RDEPEND="
+	sys-boot/plymouth
+	sys-kernel/dracut
+"
 
 src_install() {
 	insinto /usr/share/plymouth/themes/schiefer

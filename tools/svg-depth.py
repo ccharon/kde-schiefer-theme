@@ -44,10 +44,14 @@ def files(args):
                     yield os.path.join(dp, f)
 
 
+failed = False
 for f in files(sys.argv[1:]):
     try:
         d = depth_of(load(f))
-    except Exception:
+    except Exception as e:
+        print(f'error {f}: {e}', file=sys.stderr)
+        failed = True
         continue
     if d > LIMIT:
         print('recursive' if d >= 10**6 else d, f)
+sys.exit(1 if failed else 0)

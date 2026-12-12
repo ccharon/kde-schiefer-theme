@@ -21,6 +21,9 @@ else
     DIST="$(cd "$HERE/.." && pwd)/dist"
     if [ "$(id -u)" -ne 0 ]; then
         SCHIEFER_DIRTY=1 "$HERE/make-dist.sh"
+    elif ! cmp -s "$DIST/VERSION" "$HERE/../VERSION"; then
+        echo "$DIST does not match the project VERSION. Run tools/install-overlay.sh as a normal user." >&2
+        exit 1
     fi
 fi
 
@@ -43,8 +46,9 @@ for src in "$DIST"/overlay/x11-themes/*/; do
     pkg="$(basename "$src")"
     case "$pkg" in schiefer|schiefer-*) ;; *) echo "skipped: $pkg"; continue ;; esac
     dest="$REPO/x11-themes/$pkg"
-    rm -rf "$dest"
-    cp -r "$src" "$dest"
+    # other versions in the overlay stay, for example one kept for rollback
+    install -d -o root -g root -m 0755 "$dest"
+    cp "$src/metadata.xml" "$src/$pkg-$V.ebuild" "$dest/"
     rm -f "$dest/Manifest"
     ebuild "$dest/$pkg-$V.ebuild" digest
     chown -R root:root "$dest"

@@ -16,10 +16,16 @@ if [ -z "${SCHIEFER_INNER:-}" ]; then
     # containers often have no login session and therefore no runtime directory
     RTD=""; [ -n "${XDG_RUNTIME_DIR:-}" ] || { RTD=$(mktemp -d); export XDG_RUNTIME_DIR="$RTD"; }
     # background services of the test session would otherwise inherit stdout and keep pipes open
+    rm -f "$OUT"
+    [ -x "$ROOT/gtk/tools/build/gtkcolors" ] || echo "gtk/tools/build/gtkcolors not built: GTK apps get no KDE colors" >&2
     SCHIEFER_INNER=1 SCHIEFER_OUTER_BUS="${DBUS_SESSION_BUS_ADDRESS:-none}" timeout 150 dbus-run-session -- "$0" "$OUT" "${APPS[@]}" >/dev/null 2>&1 </dev/null
     [ -n "$RTD" ] && rm -rf "$RTD"
     [ -s "$OUT" ] && echo "$OUT" || { echo "no image produced" >&2; exit 1; }
     exit 0
+fi
+# the inner part changes the bus activation environment, so it runs only on its own private bus
+if [ -z "${SCHIEFER_OUTER_BUS:-}" ] || [ "$SCHIEFER_OUTER_BUS" = "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
+    echo "$0: SCHIEFER_INNER is set outside dbus-run-session" >&2; exit 1
 fi
 CFG="" DATA="" HOMEDATA="" K=""
 PIDS=()
@@ -89,9 +95,9 @@ done
 export GTK_THEME="${BR_GTK_THEME:-Schiefer}"
 # Services that the test D-Bus starts itself (for example the portal) must read the test configuration.
 # Without --systemd this affects only the private bus of this session, not the real session.
-dbus-update-activation-environment XDG_CONFIG_HOME XDG_DATA_HOME XDG_STATE_HOME XDG_CACHE_HOME XDG_DATA_DIRS QT_PLUGIN_PATH QT_STYLE_OVERRIDE GTK_THEME
 export QT_PLUGIN_PATH="$ROOT/kdecoration/build/plugins:$ROOT/kstyle/build/plugins:$ROOT/dock/build/bin${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}"
 export QT_STYLE_OVERRIDE=Schiefer
+dbus-update-activation-environment XDG_CONFIG_HOME XDG_DATA_HOME XDG_STATE_HOME XDG_CACHE_HOME XDG_DATA_DIRS QT_PLUGIN_PATH QT_STYLE_OVERRIDE GTK_THEME
 # one socket per run, so parallel test runs do not interfere
 SOCK="brshot-$$"
 kwin_wayland --virtual --width ${BR_WIDTH:-1280} --height ${BR_HEIGHT:-800} --scale "${BR_SCALE:-1}" --socket "$SOCK" --no-lockscreen >/dev/null 2>&1 &
