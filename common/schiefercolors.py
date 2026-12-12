@@ -238,3 +238,15 @@ def login_roles(scheme_path):
         "alert": get("Colors:Window", "ForegroundNegative"),
         "desktop": parse(cp.get("Schiefer", "DesktopColors").split(",")[0]),
     }
+
+
+SLATE = (20, 26, 41)    # rgb of Qt.rgba(0.08, 0.10, 0.16), the tint of the clock field (greeter/kit/SevenSeg.qml)
+
+
+def boot_colors(roles):
+    """Boot screen (Plymouth) and kmscon: screen, sunken progress trough and lit log text.
+    The clock field tints the dialog color with SLATE at 0.72; the screen goes darker (0.86) so it reads
+    as a console, the trough darker still (0.93) so it sinks into it. lit is SevenSeg's litColor."""
+    bg = roles["bg"]
+    return {"screen": mix(bg, SLATE, 0.86), "trough": mix(bg, SLATE, 0.93),
+            "lit": mix(mix(bg, (255, 255, 255), 0.8), roles["active"], 0.2)}

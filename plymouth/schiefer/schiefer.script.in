@@ -3,8 +3,7 @@
 # Plymouth script: a name not found locally is looked up globally, so functions use their own
 # local names (prefix l_) and only write to the globals below on purpose.
 
-screen_mm = 0;     # unknown unless schiefer-plymouth-info sets it below
-screen_r = 0.1725; screen_g = 0.1961; screen_b = 0.2549;     # palette "Schiefer"; schiefer-plymouth-info sets the system palette below
+# machine details, screen_mm and the screen color of the system palette (schiefer-plymouth-info)
 #@INFO@
 
 # ------------------------------------------------------------------ texts
@@ -100,7 +99,7 @@ ScaleNames = ["1", "1.5", "2", "2.5", "3"];
 LINE_MM = 6;
 MIN_ROWS = 30;
 Line1 = Fonts["mono-lit-1"].h;
-Want = Math.Int(H / 1000 + 0.45);
+Want = Math.Int(H / 1000 + 0.45);     # 1 below 1550 px height, then one more per 1000 px
 if (screen_mm > 0 && H / screen_mm * LINE_MM / Line1 > Want) Want = H / screen_mm * LINE_MM / Line1;
 Most = H / (MIN_ROWS * Line1);
 K = 1;
@@ -117,14 +116,16 @@ FMono = "mono-lit-" + KName;
 FDark = "mono-dark-" + KName;
 FHost = "host-" + KName;
 LineH = Fonts[FMono].h;
-CharW = Fonts[FMono].adv[33];          # "A"
+CharW = Fonts[FMono].adv[Fonts[FMono].map["A"] - 1];
 U = Math.Int(LineH / 2);               # spacing unit
 
 COLS = Math.Int((W - 8 * U) / CharW);
-if (COLS > 100) COLS = 100;
+MAX_COLS = 100;                        # keeps the log a readable column on wide screens
+if (COLS > MAX_COLS) COLS = MAX_COLS;
 ColW = COLS * CharW;
 Left = X0 + Math.Int((W - ColW) / 2);
-Top = Y0 + Math.Int(H * 0.07);
+Margin = Math.Int(H * 0.07);       # above the banner and below the progress bar
+Top = Y0 + Margin;
 
 # ------------------------------------------------------------------ text helpers
 # glyph index (1 based) of the character at byte position l_p; sets GlyphLen to its byte length
@@ -287,13 +288,12 @@ TextOpacity(DeviceLine, 0.7);
 
 # ------------------------------------------------------------------ progress bar
 BarH = 2 * U;
-BarY = Y0 + H - Math.Int(H * 0.07) - BarH;
+BarY = Y0 + H - Margin - BarH;
 PercentW = 5 * CharW;
 TroughW = ColW - PercentW - U;
 if (Booting || Mode == "updates" || Mode == "system-upgrade" || Mode == "firmware-upgrade") {
     Trough = Bevel(Img.trough, Img.troughTop, Img.troughBottom, Left, BarY, TroughW, BarH, Edge, 10, 1);
 }
-BarFill = 0;
 BarShown = -1;
 PercentShown = -1;
 
@@ -317,7 +317,7 @@ fun ShowProgress(l_frac) {
 # ------------------------------------------------------------------ log
 LogTop = Top + BannerH + 2 * U + 2 * LineH;
 LogBottom = BarY - 2 * U;
-if (!Trough) LogBottom = Y0 + H - Math.Int(H * 0.07);
+if (!Trough) LogBottom = Y0 + H - Margin;
 Rows = Math.Int((LogBottom - LogTop) / LineH);
 if (Rows < 3) Rows = 3;
 NLines = 0;
@@ -325,6 +325,7 @@ Now = 0;
 Cursor = Rect(Img.lit, Left, LogTop, CharW, LineH, 30);
 Cursor.SetOpacity(0);
 
+STAMP_COLS = 11;                       # "[" 5 digits "." 3 digits "]"
 fun Stamp() {
     l_ms = Math.Int(Now * 1000 + 0.5);
     l_s = Math.Int(l_ms / 1000);
@@ -344,7 +345,7 @@ fun PlaceCursor() {
 fun MakeLine(l_s, l_y) {
     l_ln.a = Text(FMono, Stamp(), Left, l_y, 5, 0);
     TextOpacity(l_ln.a, 0.5);
-    l_ln.b = Text(FMono, l_s, Left + l_ln.a.w + CharW, l_y, 5, COLS - 16);
+    l_ln.b = Text(FMono, l_s, Left + l_ln.a.w + CharW, l_y, 5, COLS - STAMP_COLS - 1);
     l_ln.w = l_ln.a.w + CharW + l_ln.b.w;
     l_ln.y = l_y;
     return l_ln;
@@ -380,7 +381,6 @@ fun HexDigit(l_c) {
 }
 
 # systemd escapes characters in unit names as \xNN; printable ASCII is shown plainly, the rest stays escaped
-Ascii = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~";
 fun Unescape(l_s) {
     l_out = "";
     l_p = 0;
@@ -394,7 +394,7 @@ fun Unescape(l_s) {
         }
         l_v = l_hi * 16 + l_lo;
         if (l_hi >= 0 && l_lo >= 0 && l_v >= 32 && l_v < 127) {
-            l_out = l_out + Ascii.CharAt(l_v - 32);
+            l_out = l_out + Chars[l_v - 32];
             l_p = l_p + 4;
         } else {
             l_out = l_out + l_c;
@@ -607,8 +607,7 @@ fun ShowEntry(l_entry, l_bullets) {
     l_s = l_entry;
     if (!Dlg.password) {
         # keep the end of a long answer visible
-        l_n = 0;
-        while (l_s.CharAt(l_n) != "") l_n = l_n + 1;
+        l_n = Len(l_s);
         if (l_n > Dlg.fmax) l_s = l_s.SubString(l_n - Dlg.fmax, l_n);
     } else {
         l_s = "";
@@ -744,7 +743,7 @@ fun ClosePrompt() {
     Cursor.SetZ(30);
 }
 
-# Plymouth calls this right after Enter: show the pressed OK button for 0.15 s (50 refreshes/s)
+# Plymouth calls this right after Enter: show the pressed OK button for 0.16 s (50 refreshes/s)
 fun OnNormal() {
     if (PromptActive && PressFrames == 0) {
         PressButton();

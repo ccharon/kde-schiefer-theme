@@ -15,6 +15,7 @@ Every palette in colors/ gets its own image set with the roles of the login scre
 (/etc/schiefer/palette) into the image directory of the theme.
 """
 import os
+import shutil
 import sys
 import subprocess
 from PIL import Image, ImageDraw, ImageFont
@@ -33,7 +34,7 @@ MONO_PX = 14          # log and header lines at scale 1
 HOST_PX = 26          # host name at scale 1
 EMBLEM_PX = 64        # emblem tile at scale 1
 
-# glyphs: printable ASCII plus what host names, os-release, prompts and the German texts need
+# glyphs: printable ASCII plus what host names, os-release, prompts and localized os-release names need
 CHARS = [chr(c) for c in range(32, 127)] + list("ÄÖÜäöüßéèêàâçñóôíúÉ·…•°±×µ")
 
 
@@ -43,14 +44,6 @@ def font_path(name):
         if os.path.exists(p):
             return p
     sys.exit(f"font {name} not found in {FONT_DIRS}")
-
-
-def mix(a, b, t):
-    """Qt.tint: a covered by b with alpha t."""
-    return tuple(round(a[i] * (1 - t) + b[i] * t) for i in range(3))
-
-
-SLATE = (20, 26, 41)                       # rgba(0.08, 0.10, 0.16) of the clock field (SevenSeg.qml)
 
 
 def solid(out, name, rgb):
@@ -87,9 +80,12 @@ def script_string(s):
 
 
 def render_icon(png, size, kind, roles):
-    r = subprocess.run(["qml6", "-platform", "offscreen", os.path.join(HERE, "render_icon.qml"),
-                        "--", png, str(size), kind, sc.hexcolor(roles["bg"]), sc.hexcolor(roles["active"])],
-                       capture_output=True, text=True, timeout=60)
+    try:
+        r = subprocess.run(["qml6", "-platform", "offscreen", os.path.join(HERE, "render_icon.qml"),
+                            "--", png, str(size), kind, sc.hexcolor(roles["bg"]), sc.hexcolor(roles["active"])],
+                           capture_output=True, text=True, timeout=60)
+    except subprocess.TimeoutExpired:
+        sys.exit(f"{kind} rendering timed out")
     if r.returncode != 0 or not os.path.exists(png):
         sys.exit(f"{kind} rendering failed: {r.stderr}")
 
@@ -102,11 +98,6 @@ def render_icons(out, roles, line_h):
         render_icon(os.path.join(out, f"warning-{k:g}.png"), line_h[k], "warning", roles)
 
 
-def screen_color(roles):
-    """Boot screen background, darker than the clock field."""
-    return mix(roles["bg"], SLATE, 0.86)
-
-
 def render_palette(short, roles, mono, bold):
     """Image set of one palette; returns the glyph tables (the same for every palette)."""
     out = os.path.join(PALETTES, short)
@@ -114,9 +105,8 @@ def render_palette(short, roles, mono, bold):
     for f in os.listdir(out):
         os.remove(os.path.join(out, f))
     dialog, field, active, ink = roles["bg"], roles["field"], roles["active"], roles["fg"]
-    screen = screen_color(roles)
-    trough = mix(dialog, SLATE, 0.93)                                  # sunken progress trough
-    lit = mix(mix(dialog, (255, 255, 255), 0.8), active, 0.2)          # lit segments of the clock
+    boot = sc.boot_colors(roles)
+    screen, trough, lit = boot["screen"], boot["trough"], boot["lit"]
 
     tables = []
     line_h = {}
@@ -153,12 +143,18 @@ def main():
     bold = font_path("NotoSans-Bold.ttf")
 
     tables = None
+    shorts = set()
     for fn in sorted(os.listdir(COLORS)):
         if not (fn.startswith("Schiefer") and fn.endswith(".colors")):
             continue
         short = (fn[len("Schiefer"):-len(".colors")] or "Schiefer").lower()
+        shorts.add(short)
         tables = render_palette(short, sc.login_roles(os.path.join(COLORS, fn)), mono, bold)
-    schiefer = screen_color(sc.login_roles(os.path.join(COLORS, "Schiefer.colors")))
+    if tables is None:
+        sys.exit(f"no Schiefer*.colors in {COLORS}")
+    for stale in set(os.listdir(PALETTES)) - shorts:
+        if os.path.isdir(os.path.join(PALETTES, stale)):
+            shutil.rmtree(os.path.join(PALETTES, stale))
 
     chars = ", ".join(script_string(c) for c in CHARS)
     with open(os.path.join(HERE, "schiefer.script.tmpl")) as f:
@@ -166,9 +162,7 @@ def main():
     code = (code.replace("@CHARS@", chars)
                 .replace("@FONTS@", "\n".join(tables))
                 .replace("@SCALES@", ", ".join(f"{k:g}" for k in SCALES))
-                .replace("@SCALE_NAMES@", ", ".join(script_string(f"{k:g}") for k in SCALES))
-                .replace("@SCREEN@", "screen_r = %.4f; screen_g = %.4f; screen_b = %.4f;"
-                         % tuple(c / 255 for c in schiefer)))
+                .replace("@SCALE_NAMES@", ", ".join(script_string(f"{k:g}") for k in SCALES)))
     with open(os.path.join(THEME, "schiefer.script.in"), "w") as f:
         f.write(code)
     with open(os.path.join(THEME, "schiefer.plymouth"), "w") as f:

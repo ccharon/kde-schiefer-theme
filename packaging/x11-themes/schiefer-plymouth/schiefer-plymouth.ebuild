@@ -52,11 +52,12 @@ pkg_postinst() {
 	elog "Colors: the system palette (System Settings > Colors & Themes > Schiefer > Login), after the next initramfs build"
 	elog "Plymouth 22 needs the script plugin display hotplug fix, otherwise a screen that"
 	elog "appears after start (DRM driver replacing simpledrm) stays blank, passphrase prompt included."
+	elog "On HiDPI screens set DeviceScale=1 in /etc/plymouth/plymouthd.conf [Daemon] for sharp text."
 }
 
 pkg_postrm() {
 	if [[ -z ${REPLACED_BY_VERSION} ]]; then
-		rm -rf "${EROOT}"/var/lib/schiefer/plymouth/{schiefer.script,images}
+		rm -rf "${EROOT}"/var/lib/schiefer/plymouth/{schiefer.script,images}*
 		rmdir "${EROOT}"/var/lib/schiefer/plymouth "${EROOT}"/var/lib/schiefer 2>/dev/null
 		if grep -qs '^Theme=schiefer' "${EROOT}"/etc/plymouth/plymouthd.conf; then
 			elog "plymouthd.conf still names schiefer; Plymouth falls back to its default theme."

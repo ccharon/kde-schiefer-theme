@@ -13,6 +13,7 @@
 set -eu
 HERE="$(cd "$(dirname "$0")" && pwd)"
 OUT="$(realpath -m "$1")"; SCENE="${2:-boot}"
+case "$SCENE" in boot|password|password-retry|password-enter|shutdown) ;; *) echo "$0: unknown scene $SCENE" >&2; exit 2 ;; esac
 P="${PLY_PREFIX:?set PLY_PREFIX to a Plymouth 22 installation prefix}"
 T="$(mktemp -d)"; trap '[ -n "${KEEP:-}" ] && echo "$T" >&2 || rm -rf "$T"' EXIT
 TH="$T/themes/schiefer"; mkdir -p "$TH"
@@ -22,13 +23,19 @@ PROMPT="${PROMPT:-Enter passphrase for 'coyote':}"
 # the prompt goes into a sed replacement, a script string and a heredoc
 case "$PROMPT" in *[\|\&\"\$\`\\]*) echo "$0: PROMPT must not contain | & \" \$ \` or \\" >&2; exit 2 ;; esac
 # no one types in the test, so the script starts as if this prompt had already been answered once
-[ "$SCENE" = password-retry ] && sed -i 's|^PwDone\[""\] = 0;.*|&\nPwDone["'"$PROMPT"'"] = 1;|' "$TH/schiefer.script"
+if [ "$SCENE" = password-retry ]; then
+    sed -i 's|^PwDone\[""\] = 0;.*|&\nPwDone["'"$PROMPT"'"] = 1;|' "$TH/schiefer.script"
+    grep -qF "PwDone[\"$PROMPT\"] = 1;" "$TH/schiefer.script" || { echo "$0: PwDone line not found in the script" >&2; exit 1; }
+fi
 # Enter cannot be typed here; the scene shows the pressed button with a few bullets and keeps it
-[ "$SCENE" = password-enter ] && sed -i 's|^    ShowEntry("", l_bullets);|    ShowEntry("", 7); PressButton(); PressFrames = 100000;|' "$TH/schiefer.script"
+if [ "$SCENE" = password-enter ]; then
+    sed -i 's|^    ShowEntry("", l_bullets);|    ShowEntry("", 7); PressButton(); PressFrames = 100000;|' "$TH/schiefer.script"
+    grep -qF 'PressFrames = 100000;' "$TH/schiefer.script" || { echo "$0: ShowEntry line not found in the script" >&2; exit 1; }
+fi
 sed -e "s|^ImageDir=.*|ImageDir=$TH/images|" -e "s|^ScriptFile=.*|ScriptFile=$TH/schiefer.script|" \
     "$HERE/schiefer/schiefer.plymouth" > "$TH/schiefer.plymouth"
 MODE=boot; [ "$SCENE" = shutdown ] && MODE=shutdown
-# units of this machine in start order as the status feed
+# active units of this machine, sorted by name, as the status feed
 systemctl list-units --type=service,mount,target --state=active --no-legend --plain 2>/dev/null \
     | awk '{print $1}' | head -n 80 > "$T/units"
 cat > "$T/feed.sh" <<FEED
@@ -60,10 +67,23 @@ spectacle -b -n -f -o "$OUT" >/dev/null 2>&1
 wait \$B
 INNER
 chmod +x "$T/inner.sh"
-# KWin, spectacle and kglobalaccel write their state; keep it out of the real ~/.config (kwinoutputconfig.json)
-mkdir -p "$T/config" "$T/state"
-export XDG_CONFIG_HOME="$T/config" XDG_STATE_HOME="$T/state"
-timeout 120 dbus-run-session -- kwin_wayland --virtual --width "${BR_WIDTH:-1600}" --height "${BR_HEIGHT:-1000}" \
-    --socket "plyshot-$$" --xwayland --no-lockscreen --exit-with-session "$T/inner.sh" >/dev/null 2>&1 || true
+# KWin, spectacle and kglobalaccel write state and caches; keep them out of the real home (kwinoutputconfig.json)
+mkdir -p "$T/config" "$T/state" "$T/data" "$T/cache"
+export XDG_CONFIG_HOME="$T/config" XDG_STATE_HOME="$T/state" XDG_DATA_HOME="$T/data" XDG_CACHE_HOME="$T/cache"
+# services the test bus starts (portal, ksecretd) outlive dbus-run-session; stop them after KWin,
+# but only on the private bus, never on the bus of the calling session
+cat > "$T/session.sh" <<SESSION
+#!/bin/bash
+kwin_wayland --virtual --width "${BR_WIDTH:-1600}" --height "${BR_HEIGHT:-1000}" \\
+    --socket "plyshot-$$" --xwayland --no-lockscreen --exit-with-session "$T/inner.sh"
+[ "\$DBUS_SESSION_BUS_ADDRESS" = "${DBUS_SESSION_BUS_ADDRESS:-none}" ] && exit
+for p in \$(pgrep -u "\$(id -u)"); do
+    [ "\$p" = "\$\$" ] && continue
+    tr '\\0' '\\n' < /proc/\$p/environ 2>/dev/null | grep -qxF "DBUS_SESSION_BUS_ADDRESS=\$DBUS_SESSION_BUS_ADDRESS" && kill "\$p" 2>/dev/null
+done
+sleep 1
+SESSION
+chmod +x "$T/session.sh"
+timeout 120 dbus-run-session -- "$T/session.sh" >/dev/null 2>&1 || true
 grep -E "script|error|Error" "$T/ply.log" 2>/dev/null | grep -v "^.*trying to load group" | tail -n 5 >&2 || true
 [ -s "$OUT" ] && echo "$OUT"

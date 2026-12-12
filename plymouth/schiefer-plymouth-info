@@ -14,7 +14,12 @@ PALETTES=/usr/share/schiefer/plymouth
 KERNEL="$(uname -r)"
 SCREEN_MM=""
 PALETTE=""
+usage() {
+    echo "usage: $0 [--kernel VERSION] [--template FILE] [--out FILE] [--screen-mm MM] [--palette NAME] [--palettes DIR]" >&2
+    exit 2
+}
 while [ $# -gt 0 ]; do
+    [ $# -ge 2 ] || usage
     case "$1" in
         --kernel) KERNEL="$2"; shift 2 ;;
         --template) TEMPLATE="$2"; shift 2 ;;
@@ -22,7 +27,7 @@ while [ $# -gt 0 ]; do
         --screen-mm) SCREEN_MM="$2"; shift 2 ;;
         --palette) PALETTE="$2"; shift 2 ;;
         --palettes) PALETTES="$2"; shift 2 ;;
-        *) echo "usage: $0 [--kernel VERSION] [--template FILE] [--out FILE] [--screen-mm MM] [--palette NAME] [--palettes DIR]" >&2; exit 2 ;;
+        *) usage ;;
     esac
 done
 
@@ -33,6 +38,8 @@ if [ ! -r "$PALETTES/$PALETTE/palette.script" ]; then
     echo "$0: palette $PALETTE not found in $PALETTES, using schiefer" >&2
     PALETTE=schiefer
 fi
+# the template has no screen color of its own
+[ -r "$PALETTES/$PALETTE/palette.script" ] || { echo "$0: $PALETTES/$PALETTE/palette.script missing" >&2; exit 1; }
 
 # one line, printable, without characters that end a script string
 clean() { tr -d '\000-\037"\\' | sed 's/  */ /g; s/^ //; s/ $//'; }
@@ -93,20 +100,21 @@ if [ -z "$SCREEN_MM" ]; then
         SCREEN_MM="$mm"
     fi
 fi
-case "$SCREEN_MM" in ""|*[!0-9]*) SCREEN_MM=0 ;; esac
+case "$SCREEN_MM" in ""|*[!0-9]*) SCREEN_MM=0 ;; *) SCREEN_MM=$((10#$SCREEN_MM)) ;; esac
 
 [ -r "$TEMPLATE" ] || { echo "$0: template $TEMPLATE missing" >&2; exit 1; }
 mkdir -p "$(dirname "$OUT")" || exit 1
 
 # images of the palette: fill a new directory, then swap it in, so Plymouth never sees a half set
 IMAGES="$(dirname "$OUT")/images"
+new="" tmp=""
+trap 'rm -rf "$new"; [ -z "$tmp" ] || rm -f "$tmp" "$tmp.info"' EXIT
 new="$(mktemp -d "$IMAGES.new.XXXXXX")" || exit 1
-if ! cp "$PALETTES/$PALETTE"/*.png "$new/" || ! chmod 755 "$new" || ! chmod 644 "$new"/*.png; then
-    rm -rf "$new"; exit 1
-fi
+cp "$PALETTES/$PALETTE"/*.png "$new/" && chmod 755 "$new" && chmod 644 "$new"/*.png || exit 1
 rm -rf "$IMAGES.old"
 [ -e "$IMAGES" ] && mv "$IMAGES" "$IMAGES.old"
 mv "$new" "$IMAGES" || exit 1
+new=""
 rm -rf "$IMAGES.old"
 
 tmp="$(mktemp "$OUT.XXXXXX")" || exit 1
@@ -119,10 +127,6 @@ tmp="$(mktemp "$OUT.XXXXXX")" || exit 1
     printf 'mem = "%s";\n' "$(printf %s "$mem" | clean)"
     printf 'root = "%s";\n' "$(printf %s "${root:-?}" | clean)"
     printf 'screen_mm = %d;\n' "$SCREEN_MM"
-    printf 'palette = "%s";\n' "$PALETTE"
     cat "$PALETTES/$PALETTE/palette.script"
 } > "$tmp.info"
 sed -e "/^#@INFO@\$/{r $tmp.info" -e 'd}' "$TEMPLATE" > "$tmp" && chmod 644 "$tmp" && mv "$tmp" "$OUT"
-rc=$?
-rm -f "$tmp.info" "$tmp"
-exit $rc

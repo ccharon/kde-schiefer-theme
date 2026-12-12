@@ -11,7 +11,7 @@ pressed for a moment, a rejected key shows a warning in the next dialog. The scr
 
 | File | Purpose |
 |---|---|
-| `make_plymouth.py` | renders the glyph atlases (Noto Sans Mono, Noto Sans Bold; UI scale 1, 1.5, 2, 2.5 and 3), the emblem and the 1 px colors for every palette in `colors/` into `palettes/<palette>/`, and fills the glyph tables into `schiefer/schiefer.script.in` |
+| `make_plymouth.py` | renders the glyph atlases (Noto Sans Mono, Noto Sans Bold; UI scale 1, 1.5, 2, 2.5 and 3), the emblem, the lock and warning pictograms and the 1 px colors for every palette in `colors/` into `palettes/<palette>/`, and fills the glyph tables into `schiefer/schiefer.script.in` |
 | `schiefer.script.tmpl` | the Plymouth script; source of `schiefer.script.in` |
 | `render_icon.qml` | renders the emblem (`greeter/kit/Emblem.qml`) and the dialog pictograms lock and warning (`greeter/kit/Pictogram.qml`) |
 | `schiefer-plymouth-info` | writes `/var/lib/schiefer/plymouth/schiefer.script` from the template with the details of this machine, and copies the images of the system palette (`/etc/schiefer/palette`) to `/var/lib/schiefer/plymouth/images` |
@@ -51,6 +51,10 @@ Run `make_plymouth.py` after changing the template, a palette, `Emblem.qml` or `
 - A prompt asked again after it was answered or cancelled (Ctrl+C), even by another tool, reports a rejected
   passphrase.
 - The layout is fixed at start; a screen that changes size later keeps it.
+- Plymouth's automatic device scale 2 (HiDPI laptops) makes the script lay out in halved pixels and enlarges
+  the scale 1 glyphs, so the text is soft. `DeviceScale=1` in the `[Daemon]` section of
+  `/etc/plymouth/plymouthd.conf` keeps the text sharp; the script then picks the scale itself. Rebuild the
+  initramfs afterwards.
 
 ## Testing without rebooting
 
@@ -67,9 +71,16 @@ PLY_PREFIX=~/plytest plymouth/test-plymouth.sh out.png password-enter   # OK but
 PLY_PREFIX=~/plytest plymouth/test-plymouth.sh out.png shutdown
 BR_WIDTH=3840 BR_HEIGHT=2160 BR_MM=336 PLY_PREFIX=~/plytest plymouth/test-plymouth.sh out.png
 PLYMOUTH_FORCE_SCALE=2 BR_WIDTH=2560 BR_HEIGHT=1600 PLY_PREFIX=~/plytest plymouth/test-plymouth.sh out.png
-PALETTE=broica PLY_PREFIX=~/plytest plymouth/test-plymouth.sh out.png
 ```
 
+| Variable | Type | Default | Effect |
+|---|---|---|---|
+| `PLY_PREFIX` | path | none, required | Plymouth 22 installation prefix (`/usr` for the distribution build, which logs nothing) |
+| `BR_WIDTH`, `BR_HEIGHT` | pixels | 1600, 1000 | size of the virtual screen |
+| `BR_MM` | mm | 0 | screen height for the UI scale; 0 scales by pixel height |
+| `PALETTE` | name | `schiefer` | image set from `palettes/` |
+| `PROMPT` | text | a ZFS passphrase prompt | prompt of the password scenes; must not contain `\|`, `&`, `"`, `$`, a backquote or a backslash |
+| `KEEP` | any | unset | keeps the work directory with the Plymouth trace and prints it on stderr |
+
 The distribution build of the x11 renderer keeps showing the first frame under Xwayland, and Gentoo builds
-Plymouth without tracing. `build-test-plymouth.sh` fixes both in its own copy. The trace of a run is kept
-with `KEEP=1` (the directory is printed on stderr).
+Plymouth without tracing. `build-test-plymouth.sh` fixes both in its own copy.

@@ -17,7 +17,7 @@ contrast of every color pair that matters, for each scheme, and fails if one is 
 
 kmscon is not a dtterm but the console after the boot screen, so it takes the colors of the Plymouth
 theme of the same palette: the dark screen color as background and the light log text as foreground
-(plymouth/make_plymouth.py). The ANSI colors keep the hues of the Schiefer scheme and are lightened until
+(common/schiefercolors.py, boot_colors). The ANSI colors keep the hues of the Schiefer scheme and are lightened until
 they reach their contrast on that background. kmscon does not set MC_SKIN, so only the shell and mc's
 default skin are checked there.
 """
@@ -124,10 +124,6 @@ def lum(rgb):
 def contrast(a, b):
     la, lb = sorted((lum(a), lum(b)), reverse=True)
     return (la + 0.05) / (lb + 0.05)
-
-
-def mix(a, b, t):
-    return tuple(round(a[i] * (1 - t) + b[i] * t) for i in range(3))
 
 
 problems = []
@@ -267,11 +263,11 @@ def write_scheme(scheme):
     out += block("BackgroundIntense", bg)
     for i in range(8):
         out += block(f"Color{i}", scheme.normal[i])
-        out += block(f"Color{i}Faint", mix(scheme.normal[i], bg, FAINT_MIX))
+        out += block(f"Color{i}Faint", sc.mix(scheme.normal[i], bg, FAINT_MIX))
         out += block(f"Color{i}Intense", scheme.intense[i])
     fg = scheme.foreground
     out += block("Foreground", fg)
-    out += block("ForegroundFaint", mix(fg, bg, FAINT_MIX))
+    out += block("ForegroundFaint", sc.mix(fg, bg, FAINT_MIX))
     out += block("ForegroundIntense", fg)
     out += ("[General]\nAnchor=0.5,0.5\nBlur=false\nColorRandomization=false\n"
             f"Description={scheme.name}\nFillStyle=Tile\nOpacity=1\nWallpaper=\nWallpaperFlipType=NoFlip\n"
@@ -294,15 +290,7 @@ def write_scheme(scheme):
 KMSCON_NAMES = ["black", "red", "green", "yellow", "blue", "magenta", "cyan", "light-grey",
                 "dark-grey", "light-red", "light-green", "light-yellow", "light-blue", "light-magenta",
                 "light-cyan", "white"]
-SLATE = (20, 26, 41)            # as in make_plymouth.py
 GRAY = (0x55, 0x5b, 0x6b)      # hue of color 8 in the Schiefer scheme
-
-
-def plymouth_colors(roles):
-    """(screen, lit) of the boot screen: background and log text, the formulas of make_plymouth.py."""
-    screen = mix(roles["bg"], SLATE, 0.86)
-    lit = mix(mix(roles["bg"], (255, 255, 255), 0.8), roles["active"], 0.2)
-    return screen, lit
 
 
 def lighten(rgb, bg, need):
@@ -322,7 +310,8 @@ def lighten(rgb, bg, need):
 def kmscon_scheme(fn):
     """Dark scheme of one palette: Plymouth background and text, hues of the Schiefer scheme."""
     short = (fn[len("Schiefer"):-len(".colors")] or "Schiefer").lower()
-    screen, lit = plymouth_colors(sc.login_roles(os.path.join(ROOT, "colors", fn)))
+    boot = sc.boot_colors(sc.login_roles(os.path.join(ROOT, "colors", fn)))
+    screen, lit = boot["screen"], boot["lit"]
     hues = SCHEMES[0].normal
     blue = contrast(lit, screen) ** 0.5            # the same contrast to the background and to light gray
     normal = ([(0, 0, 0)] + [lighten(hues[i], screen, blue if i == 4 else 4.5) for i in range(1, 7)]

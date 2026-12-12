@@ -237,6 +237,7 @@ Releases: commit, run `tools/make-dist.sh`, attach `dist/schiefer-<version>.tar.
   `ButtonsOnRight` from `~/.config/kdedefaults/kwinrc` [org.kde.kdecoration2] to get the KWin defaults back.
 - The boot screen draws text from glyph images, because Plymouth 22 has no fonts in the initramfs. With
   Plymouth's device scale 2 (HiDPI laptops) Plymouth enlarges these images, so the text is slightly soft.
+  `DeviceScale=1` in `/etc/plymouth/plymouthd.conf` avoids it (see `plymouth/README.md`).
 
 ## License
 
