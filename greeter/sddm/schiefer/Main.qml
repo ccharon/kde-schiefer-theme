@@ -31,7 +31,7 @@ Item {
         active: root.color(config.activeColor, root.defaults.activeColor)
         activeText: root.color(config.activeTextColor, root.defaults.activeTextColor)
         fg: root.color(config.textColor, root.defaults.textColor)
-        fieldText: root.color(config.fieldTextColor, fg)
+        fieldText: root.color(config.fieldTextColor, root.defaults.fieldTextColor)
         alert: root.color(config.alertColor, root.defaults.alertColor)
         fontPoints: Number(config.fontSize) || 0
     }

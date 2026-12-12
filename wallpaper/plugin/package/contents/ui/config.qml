@@ -102,7 +102,7 @@ Kirigami.FormLayout {
         Kirigami.FormData.label: i18nd("plasma_wallpaper_org.kde.schiefer.backdrop", "Color list:")
         Layout.fillWidth: true
         // comma separated, for example from a palette or the desktopColors of the Schiefer console
-        placeholderText: "#8fa3bf,#bba78e,…"
+        placeholderText: Palette.parseList(cfg_DesktopColorsDefault).slice(0, 2).concat("…").join(",")
         text: cfg_DesktopColors
         onEditingFinished: cfg_DesktopColors = Palette.parseList(text).join(",")
     }
