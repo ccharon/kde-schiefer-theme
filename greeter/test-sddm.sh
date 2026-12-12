@@ -13,7 +13,7 @@ Item { id: r; width: $W; height: $H
   Timer { interval: 1500; running: true; onTriggered: {
       const m = l.item; const st = "${SCHIEFER_TEST_STAGE:-}";
       if (st === "empty") m.askName("");
-      else if (st) m.askName("christian");
+      else if (st) m.askName("${SCHIEFER_TEST_USER:-$(id -un)}");
       if (st === "pass" || st === "busy") { m.proceed(); }
       if (st === "busy") m.stage = "busy";
       if ("${SCHIEFER_TEST_MSG:-}") m.message = "Login incorrect. Please try again.";
@@ -28,7 +28,8 @@ sed -i 's/MainScript=Main.qml/MainScript=t.qml/' "$T/metadata.desktop"
 [ -n "${SCHIEFER_TEST_HOST:-}" ] && printf '[General]\nhostName=%s\n' "$SCHIEFER_TEST_HOST" > "$T/theme.conf.user"
 rm -f "$OUT" "$OUT.part.png"
 # the greeter has no quit in test mode: stop it once saveToFile has returned
-QT_QPA_PLATFORM=offscreen sddm-greeter-qt6 --test-mode --theme "$T" >"$T/log" 2>&1 &
+XDG_CONFIG_HOME="$T/xdg/config" XDG_STATE_HOME="$T/xdg/state" XDG_DATA_HOME="$T/xdg/data" XDG_CACHE_HOME="$T/xdg/cache" \
+    QT_QPA_PLATFORM=offscreen sddm-greeter-qt6 --test-mode --theme "$T" >"$T/log" 2>&1 &
 PID=$!
 for _ in $(seq 150); do
     grep -q "schiefer-test: saved" "$T/log" && break

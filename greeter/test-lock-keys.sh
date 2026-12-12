@@ -7,4 +7,5 @@ cp "$ROOT/greeter/lockscreen/SchieferLock.qml" "$ROOT/greeter/lockscreen/Passwor
 cp -rL "$ROOT/greeter/kit" "$T/kit"
 printf 'singleton PasswordSync 1.0 PasswordSync.qml\n' > "$T/qmldir"
 RUNNER="$(command -v qmltestrunner6 || command -v qmltestrunner || echo /usr/lib64/qt6/bin/qmltestrunner)"
-QT_QPA_PLATFORM=offscreen "$RUNNER" -input "$T/tst_lock.qml"
+XDG_CONFIG_HOME="$T/xdg/config" XDG_STATE_HOME="$T/xdg/state" XDG_DATA_HOME="$T/xdg/data" XDG_CACHE_HOME="$T/xdg/cache" \
+    QT_QPA_PLATFORM=offscreen "$RUNNER" -input "$T/tst_lock.qml"

@@ -9,13 +9,12 @@ Bevel {
     id: clock
     required property Pal pal
     property date now: new Date()
-    property bool seconds: false
     base: pal.bg
     sunken: true
     fill: Qt.tint(base, Qt.rgba(0.08, 0.10, 0.16, 0.72))
     readonly property color litColor: Qt.tint(Qt.tint(base, Qt.rgba(1, 1, 1, 0.8)), Qt.rgba(pal.active.r, pal.active.g, pal.active.b, 0.2))
     implicitHeight: 2 * pal.u
-    implicitWidth: implicitHeight * (seconds ? 4.4 : 3.0)
+    implicitWidth: implicitHeight * 3.0
 
     Canvas {
         id: digits
@@ -32,7 +31,7 @@ Bevel {
         onPaint: {
             const ctx = getContext("2d");
             ctx.reset();
-            const groups = clock.seconds ? 3 : 2;
+            const groups = 2;
             const units = 2 * groups + groups * 0.22 + (groups - 1) * 0.55;
             let dw = width / units;
             let dh = dw * 1.75;

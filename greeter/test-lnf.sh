@@ -15,15 +15,22 @@ C="$T/plasma/look-and-feel/schiefer.desktop/contents"
 SCHIEFER_TEST_HOST="${SCHIEFER_TEST_HOST:-}" SCHIEFER_TEST_USER="${SCHIEFER_TEST_USER:-}" python3 -I - "$C/splash/Splash.qml" "$C/logout/Logout.qml" <<'PY'
 import json, os, sys
 host, user = os.environ["SCHIEFER_TEST_HOST"], os.environ["SCHIEFER_TEST_USER"]
+found = {"host": 0, "user": 0}
 for path in sys.argv[1:]:
     with open(path, encoding="utf-8") as f:
         text = f.read()
     if host:
+        found["host"] += text.count("kuser.host")
         text = text.replace("kuser.host", json.dumps(host))
     if user:
+        found["user"] += text.count("kuser.loginName")
         text = text.replace("kuser.fullName || kuser.loginName", json.dumps(user)).replace("kuser.loginName", json.dumps(user))
     with open(path, "w", encoding="utf-8") as f:
         f.write(text)
+# the real name would show if the QML stopped reading kuser this way
+for key, wanted in (("host", host), ("user", user)):
+    if wanted and not found[key]:
+        sys.exit(f"SCHIEFER_TEST_{key.upper()}: nothing to replace in the QML")
 PY
 case "$WAS" in
     splash) CMD="ksplashqml --test --window schiefer.desktop" ;;
@@ -32,4 +39,5 @@ case "$WAS" in
             CMD="$G --windowed --lookandfeel schiefer.desktop" ;;
     *) echo "splash|logout" >&2; exit 1 ;;
 esac
-BR_DATA_DIRS="$T" "$ROOT/tools/screenshot.sh" "$OUT" "$CMD"
+BR_LOG="$T/log" BR_DATA_DIRS="$T" "$ROOT/tools/screenshot.sh" "$OUT" "$CMD"
+grep -E "qml|QML|Warning|Blocked|TypeError" "$T/log" >&2 && exit 1 || true

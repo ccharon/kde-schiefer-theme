@@ -20,29 +20,33 @@ Item {
     implicitWidth: map.rows[0].length * pixel / dpr
     implicitHeight: map.rows.length * pixel / dpr
 
-    function hex(c) {
-        return "#" + [c.r, c.g, c.b].map(v => Math.round(v * 255).toString(16).padStart(2, "0")).join("");
-    }
-    // XPM text with the Motif colors of base; a Canvas resamples at fractional scales
-    function url(m, b) {
+    // runs of equal pixels as rectangles: kscreenlocker blocks data: image URLs
+    function runs(m, b) {
         const motif = pal.edges(b);
         const symbolic = { background: b, topShadowColor: motif.top, bottomShadowColor: motif.bottom, selectColor: motif.select };
-        const keys = Object.keys(m.colors);
-        const lines = [m.rows[0].length + " " + m.rows.length + " " + keys.length + " 1"];
-        for (const k of keys) {
-            const [sym, c] = m.colors[k];
-            lines.push(k + " c " + hex(sym ? symbolic[sym] : Qt.color(c)));
-        }
-        const xpm = "/* XPM */\nstatic char *lamp[] = {\n\"" + lines.concat(m.rows).join("\",\n\"") + "\"\n};\n";
-        return "data:image/x-xpixmap," + encodeURIComponent(xpm);
+        const out = [];
+        m.rows.forEach((row, y) => {
+            for (let x = 0; x < row.length;) {
+                let end = x + 1;
+                while (end < row.length && row[end] === row[x]) end++;
+                const [sym, c] = m.colors[row[x]];
+                out.push({ x: x, y: y, w: end - x, color: sym ? symbolic[sym] : c });
+                x = end;
+            }
+        });
+        return out;
     }
 
-    Image {
-        width: lamp.implicitWidth
-        height: lamp.implicitHeight
-        source: lamp.url(lamp.map, lamp.base)
-        smooth: false
-        cache: true
+    Repeater {
+        model: lamp.runs(lamp.map, lamp.base)
+        Rectangle {
+            required property var modelData
+            x: modelData.x * lamp.pixel / lamp.dpr
+            y: modelData.y * lamp.pixel / lamp.dpr
+            width: modelData.w * lamp.pixel / lamp.dpr
+            height: lamp.pixel / lamp.dpr
+            color: modelData.color
+        }
     }
 
     Timer { interval: 300; repeat: true; running: lamp.busy; onTriggered: lamp.lit = !lamp.lit; onRunningChanged: lamp.lit = running }

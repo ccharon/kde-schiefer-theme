@@ -21,4 +21,5 @@ REFRESH="$ROOT/settings/build/bin/schiefer-lockscreen-refresh"
 mkdir -p "$T/data/plasma/shells/org.kde.plasma.desktop"
 touch "$T/data/plasma/shells/org.kde.plasma.desktop/.schiefer-lockscreen"
 XDG_DATA_HOME="$T/data" SCHIEFER_LOCKSCREEN_DIR="$T/lock" XDG_DATA_DIRS=/usr/share "$REFRESH"
-BR_DATA_DIRS="$T/data" "$ROOT/tools/screenshot.sh" "$OUT" "$GREET --testing"
+BR_LOG="$T/log" BR_DATA_DIRS="$T/data" "$ROOT/tools/screenshot.sh" "$OUT" "$GREET --testing"
+grep -E "qml|QML|Warning|Blocked|TypeError" "$T/log" >&2 && exit 1 || true

@@ -141,12 +141,12 @@ Item {
 
     // An empty or missing background file gives twill in backgroundColor. The SDDM settings page deletes the
     // previous image when it sets or clears one, even the tile of the Schiefer settings outside the theme.
-    // Built as XPM text: a Canvas resamples at fractional scales.
     // Qt.color throws on a hand-edited value it cannot parse; the fallback keeps the dialog readable
     function color(value, fallback) {
         try { return value ? Qt.color(value) : fallback; } catch (e) { return fallback; }
     }
     readonly property color backdropColor: color(config.backgroundColor, "#8fa3bf")
+    // Built as XPM text: a Canvas resamples at fractional scales.
     function twillUrl() {
         const c = root.backdropColor;
         const levels = Twill.ramp8(Math.round(c.r * 255), Math.round(c.g * 255), Math.round(c.b * 255));

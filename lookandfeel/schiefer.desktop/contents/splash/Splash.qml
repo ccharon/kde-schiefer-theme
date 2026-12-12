@@ -1,6 +1,6 @@
 /*
  * Schiefer splash screen: pattern backdrop, panel with host name and user,
- * progress as a sunken groove with blocks (one per startup stage) and a blinking launch lamp.
+ * progress as a sunken groove with blocks (one per startup stage) and a blinking busy lamp.
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 import QtQuick
