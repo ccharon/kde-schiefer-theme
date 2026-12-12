@@ -25,7 +25,7 @@ DEPEND="
 	kde-frameworks/kguiaddons:6
 	kde-frameworks/kiconthemes:6
 	kde-frameworks/kwindowsystem:6
-	kde-plasma/kdecoration:6=
+	>=kde-plasma/kdecoration-6.6:6=
 "
 RDEPEND="${DEPEND}"
 BDEPEND="kde-frameworks/extra-cmake-modules:0"

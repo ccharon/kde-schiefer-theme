@@ -1,6 +1,7 @@
 // Test of the Schiefer decoration (built plugin kdecoration/build/bin/schiefer.so) with the
 // mock classes from the kdecoration 6.7.6 autotests: real KDecoration3 library, no KWin.
-// Checks Motif corner grips (sectionUnderMouse as KWin reads it) and double click on the menu button.
+// Checks Motif corner grips (sectionUnderMouse as KWin reads it), double click on the menu button and
+// border sizes; SCHIEFER_DECO_SHOT=out.png renders a frame.
 // Build and run: see CMakeLists.txt; other plugin: SCHIEFER_DECO_PLUGIN=/path/schiefer.so
 // SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only
 #include "mockbridge.h"
@@ -13,7 +14,9 @@
 #include <KPluginFactory>
 #include <KPluginMetaData>
 
+#include <QDateTime>
 #include <QDir>
+#include <QFileInfo>
 #include <QGuiApplication>
 #include <QSignalSpy>
 #include <QStyleHints>
@@ -47,9 +50,13 @@ struct Fixture {
         ms->setLargeSpacing(largeSpacing);
         ms->setOnAllDesktopsAvailabe(true);
         auto factory = KPluginFactory::loadFactory(KPluginMetaData(s_plugin)).plugin;
-        Q_ASSERT(factory);
+        if (!factory) {
+            qFatal("cannot load %s", qPrintable(s_plugin));
+        }
         deco = factory->create<KDecoration3::Decoration>(nullptr, QVariantList({QVariantMap({{QStringLiteral("bridge"), QVariant::fromValue(&bridge)}})}));
-        Q_ASSERT(deco);
+        if (!deco) {
+            qFatal("%s creates no decoration", qPrintable(s_plugin));
+        }
         win = bridge.lastCreatedWindow();
         win->setWidth(400);
         win->setHeight(300);
@@ -317,6 +324,16 @@ int main(int argc, char **argv)
     qputenv("QT_QPA_PLATFORM", "offscreen");
     QGuiApplication app(argc, argv);
     s_plugin = qEnvironmentVariable("SCHIEFER_DECO_PLUGIN", QStringLiteral(SCHIEFER_DECO_PLUGIN_DEFAULT));
+    // the default plugin is built separately; a stale one would pass for the old code
+    if (!qEnvironmentVariableIsSet("SCHIEFER_DECO_PLUGIN")) {
+        const QDateTime built = QFileInfo(s_plugin).lastModified();
+        for (const char *name : {"retrodecoration.cpp", "retrodecoration.h"}) {
+            const QFileInfo src(QStringLiteral(SCHIEFER_DECO_SOURCE_DIR "/") + QLatin1String(name));
+            if (built.isValid() && src.lastModified() > built) {
+                qFatal("%s is older than %s: cmake --build kdecoration/build", qPrintable(s_plugin), name);
+            }
+        }
+    }
     DecoTest t;
     return QTest::qExec(&t, argc, argv);
 }

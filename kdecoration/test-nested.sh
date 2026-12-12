@@ -3,15 +3,16 @@
 # Installs nothing; your configuration stays untouched (separate test config directory).
 #   ./test-nested.sh            -> opens KWrite and Konsole in the test window
 #   ./test-nested.sh dolphin    -> other applications
+set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
-CFG="${XDG_RUNTIME_DIR:-/tmp}/schiefer-test-config"
-rm -rf "$CFG"; mkdir -p "$CFG"
-cp ~/.config/kdeglobals "$CFG/kdeglobals" 2>/dev/null
+CFG="$(mktemp -d)"
+trap 'rm -rf "$CFG"' EXIT
+cp "${XDG_CONFIG_HOME:-$HOME/.config}/kdeglobals" "$CFG/kdeglobals" 2>/dev/null || true
 # merge the Schiefer color scheme (all groups from the .colors file)
 python3 -I - "$HERE/../colors/Schiefer.colors" "$CFG/kdeglobals" <<'PY'
 import configparser, sys
 src = configparser.ConfigParser(interpolation=None, strict=False); src.optionxform = str
-src.read(sys.argv[1])
+with open(sys.argv[1], encoding="utf-8") as f: src.read_file(f)
 dst = configparser.ConfigParser(interpolation=None, strict=False); dst.optionxform = str
 dst.read(sys.argv[2])
 for sec in src.sections():
@@ -32,4 +33,4 @@ CFG
 export QT_PLUGIN_PATH="$HERE/build/plugins${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}"
 export XDG_CONFIG_HOME="$CFG"
 APPS=("$@"); [ ${#APPS[@]} -eq 0 ] && APPS=(kwrite konsole)
-exec kwin_wayland --width 1200 --height 800 --no-lockscreen --exit-with-session "${APPS[0]}" "${APPS[@]:1}"
+kwin_wayland --width 1200 --height 800 --no-lockscreen --exit-with-session "${APPS[0]}" "${APPS[@]:1}"

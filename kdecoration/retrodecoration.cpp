@@ -152,7 +152,7 @@ void DecorationConfig::watch(const std::shared_ptr<KDecoration3::DecorationSetti
         return;
     }
     m_settings = settings;
-    connect(settings.get(), &KDecoration3::DecorationSettings::reconfigured, this, &DecorationConfig::read);
+    connect(settings.get(), &KDecoration3::DecorationSettings::reconfigured, this, &DecorationConfig::read, Qt::UniqueConnection);
 }
 
 void DecorationConfig::read()
@@ -596,8 +596,8 @@ Button::Button(DecorationButtonType type, Decoration *decoration, QObject *paren
         m_menuTimer = new QTimer(this);
         m_menuTimer->setSingleShot(true);
         connect(m_menuTimer, &QTimer::timeout, this, [this] {
-            if (auto d = this->decoration()) {
-                d->requestShowWindowMenu(geometry().toRect());
+            if (auto deco = this->decoration()) {
+                deco->requestShowWindowMenu(geometry().toRect());
             }
         });
     }
@@ -605,17 +605,17 @@ Button::Button(DecorationButtonType type, Decoration *decoration, QObject *paren
 
 void Button::menuClicked(Qt::MouseButton button)
 {
-    auto d = qobject_cast<Decoration *>(decoration());
-    if (!d) {
+    auto deco = qobject_cast<Decoration *>(decoration());
+    if (!deco) {
         return;
     }
     // KWin's own setting (CloseOnDoubleClickOnMenu: menu only on long press) takes precedence
-    const bool ours = d->config().doubleClickClose && !d->settings()->isCloseOnDoubleClickOnMenu();
+    const bool ours = deco->config().doubleClickClose && !deco->settings()->isCloseOnDoubleClickOnMenu();
     if (ours && button == Qt::LeftButton) {
         m_menuTimer->start(QGuiApplication::styleHints()->mouseDoubleClickInterval());
         return;
     }
-    d->requestShowWindowMenu(geometry().toRect());
+    deco->requestShowWindowMenu(geometry().toRect());
 }
 
 void Button::mousePressEvent(QMouseEvent *event)
@@ -624,8 +624,8 @@ void Button::mousePressEvent(QMouseEvent *event)
     if (m_menuTimer && m_menuTimer->isActive() && event->button() == Qt::LeftButton && contains(event->position())) {
         m_menuTimer->stop();
         event->setAccepted(true);
-        if (auto d = decoration()) {
-            QMetaObject::invokeMethod(d, &KDecoration3::Decoration::requestClose, Qt::QueuedConnection);
+        if (auto deco = decoration()) {
+            QMetaObject::invokeMethod(deco, &KDecoration3::Decoration::requestClose, Qt::QueuedConnection);
         }
         return;
     }
@@ -683,9 +683,8 @@ KDecoration3::DecorationButton *Button::create(DecorationButtonType type, KDecor
 
 void Button::paint(QPainter *painter, const QRectF &repaintRegion)
 {
-    Q_UNUSED(repaintRegion)
     auto d = qobject_cast<Decoration *>(decoration());
-    if (!d || !isVisible() || type() == DecorationButtonType::Spacer) {
+    if (!d || !isVisible() || type() == DecorationButtonType::Spacer || !repaintRegion.intersects(geometry())) {
         return;
     }
 
@@ -818,8 +817,8 @@ void Button::paint(QPainter *painter, const QRectF &repaintRegion)
     case DecorationButtonType::KeepBelow: {
         // raised triangle pointing up (keep above) or down (keep below); sunken while on
         const bool up = type() == DecorationButtonType::KeepAbove;
-        const qreal w = snap(s * 0.6), h = snap(s * 0.36);
-        raisedShape(centered(w, h), isChecked() != isPressed(), [up](int x, int y, int w, int h) {
+        const qreal sw = snap(s * 0.6), sh = snap(s * 0.36);
+        raisedShape(centered(sw, sh), isChecked() != isPressed(), [up](int x, int y, int w, int h) {
             const int row = up ? y : h - 1 - y;          // 0 at the tip
             const qreal halfSpan = (row + 1) * w / (2.0 * h);
             return std::abs(x + 0.5 - w / 2.0) <= halfSpan;
@@ -841,10 +840,10 @@ void Button::paint(QPainter *painter, const QRectF &repaintRegion)
         f.setBold(true);
         f.setPixelSize(std::max(8, int(std::lround(s * 0.7 * scale))));
         const QRectF r = centered(snap(s * 0.6), snap(s * 0.7));
-        raisedMask(r, isPressed(), [&](QPainter *mp, const QRect &box) {
+        raisedMask(r, isPressed(), [&](QPainter *mp, const QRect &area) {
             mp->setFont(f);
             mp->setPen(Qt::white);
-            mp->drawText(box, Qt::AlignCenter, QStringLiteral("?"));
+            mp->drawText(area, Qt::AlignCenter, QStringLiteral("?"));
         });
         break;
     }

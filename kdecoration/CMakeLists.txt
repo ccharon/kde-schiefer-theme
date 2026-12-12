@@ -1,5 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
-project(schiefer-decoration VERSION 0.1)
+file(STRINGS ${CMAKE_CURRENT_SOURCE_DIR}/../VERSION SCHIEFER_VERSION LIMIT_COUNT 1)
+project(schiefer-decoration VERSION ${SCHIEFER_VERSION})
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -15,7 +16,8 @@ include(KDECompilerSettings NO_POLICY_SCOPE)
 
 find_package(Qt6 6.6 REQUIRED COMPONENTS Core Gui DBus)
 find_package(KF6 6.0 REQUIRED COMPONENTS CoreAddons Config)
-find_package(KDecoration3 REQUIRED)
+# DecorationButtonType::ExcludeFromCapture
+find_package(KDecoration3 6.6 REQUIRED)
 
 # shared color core (Motif formula), header only
 include_directories(${CMAKE_CURRENT_SOURCE_DIR}/../common)

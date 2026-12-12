@@ -93,8 +93,10 @@ public:
     int devicePixels(qreal logical) const; // at least 1
     qreal snap(qreal logical) const;
 
+    // valid from init() on
     const DecorationConfig &config() const
     {
+        Q_ASSERT(m_config);
         return *m_config;
     }
 
