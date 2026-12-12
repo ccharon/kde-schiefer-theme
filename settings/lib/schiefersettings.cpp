@@ -62,12 +62,13 @@ QString dataHome()
     return envDir("XDG_DATA_HOME", QDir::homePath() + QStringLiteral("/.local/share"));
 }
 
+static const QStringList SYSTEM_DATA_DIRS = {QStringLiteral("/usr/local/share"), QStringLiteral("/usr/share")};
+
 QStringList dataDirs()
 {
     // Root helpers get a fixed list, never one from the environment.
     const QString v = geteuid() == 0 ? QString() : qEnvironmentVariable("XDG_DATA_DIRS");
-    QStringList out = (v.isEmpty() ? QStringLiteral("/usr/local/share:/usr/share") : v).split(QLatin1Char(':'), Qt::SkipEmptyParts);
-    return out;
+    return v.isEmpty() ? SYSTEM_DATA_DIRS : v.split(QLatin1Char(':'), Qt::SkipEmptyParts);
 }
 
 static QString realPath(const QString &p)
@@ -657,7 +658,8 @@ print(r.join("\n"));)")
     });
 }
 
-static bool backdropWriteValue(Changes &c, const QString &key, const QString &valueJs)
+// noteIfUnused: false when an unused backdrop needs no action
+static bool backdropWriteValue(Changes &c, const QString &key, const QString &valueJs, bool noteIfUnused = true)
 {
     const QString out = plasmaJs(QStringLiteral(R"(var n = 0;
 var ds = desktops();
@@ -671,7 +673,9 @@ for (var i = 0; i < ds.length; i++) {
 print(n);)")
                                      .arg(jsStr(BACKDROP), jsStr(key), valueJs));
     if (out == QLatin1String("0")) {
-        c.notes << i18n("No desktop uses the Schiefer pattern backdrop. Turn on the pattern backdrop first.");
+        if (noteIfUnused) {
+            c.notes << i18n("No desktop uses the Schiefer pattern backdrop. Turn on the pattern backdrop first.");
+        }
         return false;
     }
     return true;
@@ -717,16 +721,16 @@ static QStringList desktopColorsOf(const QString &path)
 
 // The plugin cannot read the color scheme itself, so the palette's desktop colors are copied into it. The
 // single color (per-desktop off) becomes the first of them.
-static bool applyDesktopColors(Changes &c, const QString &path)
+static bool applyDesktopColors(Changes &c, const QString &path, bool noteIfUnused)
 {
     const QStringList colors = desktopColorsOf(path);
     if (colors.isEmpty()) {
         return false;
     }
-    if (!backdropWriteValue(c, QStringLiteral("DesktopColors"), jsStr(colors.join(QLatin1Char(','))))) {
+    if (!backdropWriteValue(c, QStringLiteral("DesktopColors"), jsStr(colors.join(QLatin1Char(','))), noteIfUnused)) {
         return false;
     }
-    return backdropWriteValue(c, QStringLiteral("Color"), jsStr(colors.first()));
+    return backdropWriteValue(c, QStringLiteral("Color"), jsStr(colors.first()), noteIfUnused);
 }
 
 static QVariant patternRead()
@@ -751,7 +755,7 @@ static void patternWrite(Changes &c, const QVariant &v)
         const QString scheme = currentScheme();
         for (const Palette &p : palettes()) {
             if (p.scheme == scheme) {
-                applyDesktopColors(c, p.path);
+                applyDesktopColors(c, p.path, true);
             }
         }
     }
@@ -805,6 +809,7 @@ static void animWrite(Changes &c, const QVariant &v)
 
 static const QString SHELL_ID = QStringLiteral("org.kde.plasma.desktop");
 static const QString LOCK_MARKER = QStringLiteral(".schiefer-lockscreen");
+// session/schiefer-lockscreen.sh.in tests the same names
 static const QStringList LOCK_MARKERS = {LOCK_MARKER, QStringLiteral(".schiefer-sperrbildschirm")};
 
 static QString lockTarget()
@@ -1093,7 +1098,8 @@ QList<Palette> palettes(bool system)
 {
     QList<Palette> out;
     QSet<QString> seen;
-    QStringList dirs = dataDirs();
+    // system palettes: the directories the root helper accepts, whatever XDG_DATA_DIRS says
+    QStringList dirs = system ? SYSTEM_DATA_DIRS : dataDirs();
     if (!system) {
         dirs.prepend(dataHome());
     }
@@ -1147,7 +1153,8 @@ void applyPalette(Changes &changes, const Palette &palette)
     if (!plasmaRunning()) {
         changes.notes << i18n("Plasma is not running. The desktop colors were not applied.");
     } else {
-        applyDesktopColors(changes, palette.path);
+        // turning on the pattern backdrop later copies the colors itself
+        applyDesktopColors(changes, palette.path, false);
     }
     // The dock reads its colors from the scheme itself. GTK follows through kde-gtk-config, and the
     // kded module appends the exact Motif colors once colors.css is rewritten.
@@ -1323,19 +1330,23 @@ void systemApply(const QString &palette, const QString &backdrop, QStringList &n
     const QString choice = backdrop.isEmpty() ? systemBackdropRead() : backdropChoice(backdrop);
     const auto it = find(target);
     const bool sddm = it != available.end() && QFileInfo(SDDM_THEME).isDir();
-    // a palette that cannot serve the login screen leaves every system file as it was
+    // sddmPlan throws before any write if the palette cannot serve the login screen
     const SddmPlan plan = sddm ? sddmPlan(*it, choice) : SddmPlan{};
 
     if (!palette.isEmpty()) {
         writeSystemFile(SYSTEM_PALETTE,
-                        QStringLiteral("# written by the Schiefer settings; read by the SDDM theme and the boot screen\n%1\n").arg(palette).toUtf8());
+                        QStringLiteral("# written by the Schiefer settings; read by the boot screen\n%1\n").arg(palette).toUtf8());
     }
     if (!backdrop.isEmpty()) {
         writeSystemFile(SYSTEM_BACKDROP,
                         QStringLiteral("# written by the Schiefer settings; desktop color 1-8 of the system palette or #rrggbb\n%1\n").arg(choice).toUtf8());
     }
+    if (it == available.end()) {
+        notes << i18n("The system palette %1 is not installed.", target);
+        return;
+    }
     if (!sddm) {
-        notes << i18n("The SDDM theme or the system palette %1 is not installed.", target);
+        notes << i18n("The Schiefer SDDM theme is not installed.");
         return;
     }
     sddmWrite(plan, !backdrop.isEmpty(), notes);

@@ -105,8 +105,11 @@ msgstr "Keine Hintergrundkachel (%1). Die Anmeldung zeigt %2."
 msgid "Unknown palette %1"
 msgstr "Unbekannte Palette %1"
 
-msgid "The SDDM theme or the system palette %1 is not installed."
-msgstr "Das SDDM-Theme oder die Systempalette %1 ist nicht installiert."
+msgid "The system palette %1 is not installed."
+msgstr "Die Systempalette %1 ist nicht installiert."
+
+msgid "The Schiefer SDDM theme is not installed."
+msgstr "Das Schiefer-SDDM-Theme ist nicht installiert."
 
 msgid "The login screen uses the new settings from the next time it starts."
 msgstr "Die Anmeldung zeigt die neuen Einstellungen ab ihrem nächsten Start."

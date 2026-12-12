@@ -1,6 +1,7 @@
 # Schiefer settings: System Settings module, kded module, KAuth helper and the login refresh of the lock screen
 cmake_minimum_required(VERSION 3.22)
-project(schiefer-settings VERSION 0.1)
+file(STRINGS ${CMAKE_CURRENT_SOURCE_DIR}/../VERSION SCHIEFER_VERSION LIMIT_COUNT 1)
+project(schiefer-settings VERSION ${SCHIEFER_VERSION})
 
 set(QT_MIN_VERSION 6.6)
 set(KF_MIN_VERSION 6.0)
