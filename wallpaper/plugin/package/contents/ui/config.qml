@@ -31,7 +31,6 @@ Kirigami.FormLayout {
     readonly property var desktopInfo: TaskManager.VirtualDesktopInfo {}
     readonly property var patternList: Palette.parseList(cfg_DesktopPatterns)
     readonly property var colorList: Palette.parseList(cfg_DesktopColors)
-    readonly property string slateBlue: "#68799b"
 
     component PatternBox: QQC2.ComboBox {
         property string key
@@ -63,12 +62,12 @@ Kirigami.FormLayout {
         KQuickControls.ColorButton {
             showAlphaChannel: false
             dialogTitle: i18nd("plasma_wallpaper_org.kde.schiefer.backdrop", "Base color of the pattern")
-            color: Palette.colorOf(cfg_Color, page.slateBlue)
+            color: Palette.colorOf(cfg_Color, Palette.BACKDROP_BASE)
             onAccepted: c => cfg_Color = c.toString()
         }
         QQC2.Button {
             text: i18nd("plasma_wallpaper_org.kde.schiefer.backdrop", "Slate blue")
-            onClicked: cfg_Color = page.slateBlue
+            onClicked: cfg_Color = Palette.BACKDROP_BASE
         }
     }
 

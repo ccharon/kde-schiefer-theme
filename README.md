@@ -66,7 +66,7 @@ first, then the password; session, keyboard layout and power actions under Optio
 |---|---|
 | `kdecoration/` | window decoration (plugin ID `schiefer`) |
 | `kstyle/` | Qt widget style, fork of Breeze 6.7.6 (key `Schiefer`); updating: `UPSTREAM.md` |
-| `common/` | color core: the Motif formula for light, shadow and select colors from Motif 2.3.8 `lib/Xm/Color.c` (LGPL-2.1+) and the backdrop ramp, as C++ header and Python module; `schiefercolors.py` is the source of the generated ramp tables |
+| `common/` | color core: the Motif formula for light, shadow and select colors from Motif 2.3.8 `lib/Xm/Color.c` (LGPL-2.1+) and the backdrop ramp, as C++ header and Python module; `schiefercolors.py` is the source of the Motif constants, ramp, backdrop base color and pattern list, `palettes/Schiefer.toml` of the default colors; `make_tables.py` writes them into the files that cannot import Python |
 | `palettes/`, `colors/` | six palettes (Schiefer, Broica, Sandstein, Jade, Granit, Basalt) and the KDE color schemes generated from them; Broica is the CDE default palette, lightened, with menu bar and menus in its own color as in CDE |
 | `plasma/` | generator for the Plasma style `schiefer` |
 | `gtk/Schiefer/` | GTK 3/4 theme on top of Breeze GTK; optional parts are `opt-*.css`, listed in `options.txt` |
@@ -176,7 +176,9 @@ The SDDM theme reads `/usr/share/sddm/themes/schiefer/theme.conf`, overridden by
 ## Development
 
 ```bash
-python3 common/make_tables.py              # ramp tables in C++ and JS from common/schiefercolors.py
+python3 palettes/make_palette.py           # colors/*.colors from palettes/*.toml (--report: figures only)
+python3 common/make_tables.py              # constants, ramp, patterns and "Schiefer" defaults into C++, JS, QML, kcfg
+tools/check-generated.sh                   # every generator with --check: exit 1 if committed output is out of date
 python3 common/test_colors.py              # Python, C++ and JS color code agree; tables up to date (needs node)
 tools/screenshot.sh out.png dolphin kwrite # isolated KWin session with all parts from the source tree
 kstyle/render.sh out.png                   # Qt gallery offscreen
@@ -187,7 +189,7 @@ BR_WIDTH=960 BR_HEIGHT=600 SCHIEFER_TEST_HOST=workstation SCHIEFER_TEST_USER="Ja
   greeter/test-lnf.sh splash out.png       # then scaled to 640x400 as lookandfeel/.../previews/splash.png
 greeter/test-lock.sh out.png dialog        # lock screen in an isolated session
 greeter/test-lock-keys.sh                  # lock screen keyboard handling (qmltestrunner)
-plymouth/make_plymouth.py                  # boot screen images and script template
+python3 plymouth/make_plymouth.py          # boot screen images and script template
 python3 konsole/make_konsole.py            # Konsole schemes and profiles; fails if a color pair is hard to read
 PLY_PREFIX=... plymouth/test-plymouth.sh out.png [boot|password|shutdown]   # see plymouth/README.md
 tools/make-dist.sh                         # release tarball and ebuilds in dist/ (needs a committed tree; SCHIEFER_DIRTY=1 warns only)

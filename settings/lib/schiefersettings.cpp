@@ -2,6 +2,7 @@
 #include "schiefersettings.h"
 
 #include "schiefercolors.h"
+#include "schieferconfig.h"
 
 #include <KConfig>
 #include <KConfigGroup>
@@ -464,6 +465,14 @@ static QString gtkColorsBlock(const QString &text)
         out += QStringLiteral("@define-color retro_radio %1;\n").arg(radio.name());
         out += QStringLiteral("@define-color retro_focus %1;\n").arg(SchieferColors::focusColor(QColor(selected)).name());
     }
+    // hovered title bar buttons, as the KWin decoration paints them (Button::paint)
+    for (const auto &[name, base] : {std::pair{"retro_title_hover", "theme_titlebar_background_breeze"},
+                                     std::pair{"retro_title_hover_backdrop", "theme_titlebar_background_backdrop_breeze"}}) {
+        const QString color = defined.value(QLatin1String(base));
+        if (!color.isEmpty()) {
+            out += QStringLiteral("@define-color %1 %2;\n").arg(QLatin1String(name), SchieferColors::titleHoverColor(QColor(color)).name());
+        }
+    }
     return out + GTK_COLORS_END + QLatin1Char('\n');
 }
 
@@ -500,7 +509,8 @@ int gtkColorsWrite(bool on, QStringList *errors)
 
 bool gtkColorsEnabled()
 {
-    return asBool(readEntry(QStringLiteral("schieferrc"), {QStringLiteral("GTK")}, QStringLiteral("MotifColors")), true);
+    using SchieferConfig::MotifColors;
+    return asBool(readEntry(SchieferConfig::File, {MotifColors.group}, MotifColors.key), MotifColors.fallback);
 }
 
 // ---------------------------------------------------------------- Option implementations
@@ -508,45 +518,45 @@ bool gtkColorsEnabled()
 using Read = std::function<QVariant()>;
 using Write = std::function<void(Changes &, const QVariant &)>;
 
-static std::pair<Read, Write> schieferrc(const QString &group, const QString &key, bool fallback, std::optional<Reload> reload)
+static std::pair<Read, Write> schieferrc(const SchieferConfig::BoolEntry &e, std::optional<Reload> reload)
 {
     return {[=]() {
-                return QVariant(asBool(readEntry(QStringLiteral("schieferrc"), {group}, key), fallback));
+                return QVariant(asBool(readEntry(SchieferConfig::File, {e.group}, e.key), e.fallback));
             },
             [=](Changes &c, const QVariant &v) {
-                writeEntry(QStringLiteral("schieferrc"), {group}, key, v.toBool(), true);
+                writeEntry(SchieferConfig::File, {e.group}, e.key, v.toBool(), true);
                 if (reload) {
                     c.reloads.insert(*reload);
                 }
             }};
 }
 
-static std::pair<Read, Write> schieferrcInt(const QString &group, const QString &key, int fallback, int min, int max)
+static std::pair<Read, Write> schieferrcInt(const SchieferConfig::IntEntry &e)
 {
     return {[=]() {
                 bool ok = false;
-                const int n = readEntry(QStringLiteral("schieferrc"), {group}, key).toInt(&ok);
-                return QVariant(ok ? qBound(min, n, max) : fallback);
+                const int n = readEntry(SchieferConfig::File, {e.group}, e.key).toInt(&ok);
+                return QVariant(ok ? SchieferConfig::clamp(e, n) : e.fallback);
             },
             [=](Changes &, const QVariant &v) {
-                writeEntry(QStringLiteral("schieferrc"), {group}, key, v.toInt(), true);
+                writeEntry(SchieferConfig::File, {e.group}, e.key, SchieferConfig::clamp(e, v.toInt()), true);
             }};
 }
 
-// Shared by the Qt style (schieferrc [Style] key) and the GTK theme (option gtkName).
-static std::pair<Read, Write> qtGtk(const QString &key, const QString &gtkName, bool fallback)
+// Shared by the Qt style (schieferrc entry e) and the GTK theme (option gtkName).
+static std::pair<Read, Write> qtGtk(const SchieferConfig::BoolEntry &e, const QString &gtkName)
 {
     return {[=]() {
-                const bool qt = asBool(readEntry(QStringLiteral("schieferrc"), {QStringLiteral("Style")}, key), fallback);
+                const bool qt = asBool(readEntry(SchieferConfig::File, {e.group}, e.key), e.fallback);
                 bool gtk = qt;
                 try {
-                    gtk = gtkState().value(gtkName, fallback);
+                    gtk = gtkState().value(gtkName, e.fallback);
                 } catch (const Error &) {
                 }
                 return qt == gtk ? QVariant(qt) : QVariant();
             },
             [=](Changes &c, const QVariant &v) {
-                writeEntry(QStringLiteral("schieferrc"), {QStringLiteral("Style")}, key, v.toBool(), true);
+                writeEntry(SchieferConfig::File, {e.group}, e.key, v.toBool(), true);
                 c.reloads.insert(Reload::Style);
                 try {
                     gtkSet(c, gtkName, v.toBool());
@@ -681,8 +691,10 @@ print(n);)")
     return true;
 }
 
-static std::pair<Read, Write> backdrop(const QString &key, bool fallback)
+static std::pair<Read, Write> backdrop(const SchieferConfig::BoolEntry &e)
 {
+    const QString key = e.key;
+    const bool fallback = e.fallback;
     return {[=]() -> QVariant {
                 if (!plasmaRunning()) {
                     return {};
@@ -996,13 +1008,13 @@ const QList<Option> &options()
 {
     static const QList<Option> list = [] {
         QList<Option> l;
-        l << make(QStringLiteral("diamond"), false, qtGtk(QStringLiteral("RadioDiamond"), QStringLiteral("diamond"), false));
-        l << make(QStringLiteral("thin-bevels"), true, qtGtk(QStringLiteral("ThinBevels"), QStringLiteral("thin"), true));
-        l << make(QStringLiteral("animations"), false, schieferrc(QStringLiteral("Style"), QStringLiteral("AnimationsEnabled"), false, Reload::Style));
+        using namespace SchieferConfig;
+        l << make(QStringLiteral("diamond"), RadioDiamond.fallback, qtGtk(RadioDiamond, QStringLiteral("diamond")));
+        l << make(QStringLiteral("thin-bevels"), ThinBevels.fallback, qtGtk(ThinBevels, QStringLiteral("thin")));
+        l << make(QStringLiteral("animations"), AnimationsEnabled.fallback, schieferrc(AnimationsEnabled, Reload::Style));
         l << make(QStringLiteral("plasma-animations"), true, animRead, animWrite);
-        l << make(QStringLiteral("double-click-close"), true,
-                  schieferrc(QStringLiteral("Decoration"), QStringLiteral("DoubleClickClose"), true, Reload::KWin));
-        l << make(QStringLiteral("corner-grips"), true, schieferrc(QStringLiteral("Decoration"), QStringLiteral("MotifCorners"), true, Reload::KWin));
+        l << make(QStringLiteral("double-click-close"), DoubleClickClose.fallback, schieferrc(DoubleClickClose, Reload::KWin));
+        l << make(QStringLiteral("corner-grips"), MotifCorners.fallback, schieferrc(MotifCorners, Reload::KWin));
         l << make(
             QStringLiteral("headerbar"),
             true,
@@ -1018,12 +1030,12 @@ const QList<Option> &options()
             });
         l << make(
             QStringLiteral("gtk-motif-colors"),
-            true,
+            MotifColors.fallback,
             []() {
                 return QVariant(gtkColorsEnabled());
             },
             [](Changes &c, const QVariant &v) {
-                writeEntry(QStringLiteral("schieferrc"), {QStringLiteral("GTK")}, QStringLiteral("MotifColors"), v.toBool(), true);
+                writeEntry(SchieferConfig::File, {MotifColors.group}, MotifColors.key, v.toBool(), true);
                 QStringList errors;
                 const int count = gtkColorsWrite(v.toBool(), &errors);
                 c.errors << errors;
@@ -1057,16 +1069,16 @@ const QList<Option> &options()
         kicker.noTarget = true;
         l << kicker;
         l << make(QStringLiteral("pattern-backdrop"), true, patternRead, patternWrite, true);
-        l << make(QStringLiteral("per-desktop"), true, backdrop(QStringLiteral("PerDesktop"), true), true);
-        l << make(QStringLiteral("crossfade"), false, backdrop(QStringLiteral("Crossfade"), false), true);
+        l << make(QStringLiteral("per-desktop"), Backdrop::PerDesktop.fallback, backdrop(Backdrop::PerDesktop), true);
+        l << make(QStringLiteral("crossfade"), Backdrop::Crossfade.fallback, backdrop(Backdrop::Crossfade), true);
         l << make(QStringLiteral("cursor"), true, cursorRead, cursorWrite);
         l << make(QStringLiteral("lockscreen"), true, lockRead, lockWrite);
         // The dock widgets follow the change notification of schieferrc, so no reload is needed.
-        l << make(QStringLiteral("frontpanel-color"), true, schieferrc(QStringLiteral("Dock"), QStringLiteral("FrontPanelColor"), true, std::nullopt));
-        l << make(QStringLiteral("dock-ledge"), true, schieferrc(QStringLiteral("Dock"), QStringLiteral("Ledge"), true, std::nullopt));
-        Option tab = make(QStringLiteral("tab-raise"), 3, schieferrcInt(QStringLiteral("Dock"), QStringLiteral("TabRaise"), 3, 0, 16));
-        tab.min = 0;
-        tab.max = 16;
+        l << make(QStringLiteral("frontpanel-color"), FrontPanelColor.fallback, schieferrc(FrontPanelColor, std::nullopt));
+        l << make(QStringLiteral("dock-ledge"), Ledge.fallback, schieferrc(Ledge, std::nullopt));
+        Option tab = make(QStringLiteral("tab-raise"), TabRaise.fallback, schieferrcInt(TabRaise));
+        tab.min = TabRaise.min;
+        tab.max = TabRaise.max;
         l << tab;
         return l;
     }();

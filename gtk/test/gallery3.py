@@ -3,6 +3,7 @@
 
     --popover  open the header bar menu
     --extras   disabled check boxes and radio buttons, a disabled header bar button with a label
+    --states   fixed states in the header bar: minimize hovered, maximize and the menu button pressed
 """
 import sys
 import gi
@@ -12,6 +13,8 @@ from gi.repository import Gtk, GLib, Gio  # noqa: E402
 win = Gtk.Window(title="GTK3 Gallery")
 win.set_default_size(980, 600)
 hb = Gtk.HeaderBar(title="GTK3 Gallery", subtitle="Schiefer", show_close_button=True)
+# all three window buttons, whatever the desktop setting says
+hb.set_decoration_layout("menu:minimize,maximize,close")
 menubtn = Gtk.MenuButton()
 menu = Gio.Menu()
 menu.append("Open…", "app.x")
@@ -200,4 +203,22 @@ win.connect("destroy", Gtk.main_quit)
 win.show_all()
 if "--popover" in sys.argv:
     GLib.timeout_add(1500, lambda: menubtn.set_active(True) and False)
+
+
+def set_states():
+    def walk(w):
+        ctx = w.get_style_context()
+        if ctx.has_class("minimize"):
+            w.set_state_flags(Gtk.StateFlags.PRELIGHT, False)
+        elif ctx.has_class("maximize"):
+            w.set_state_flags(Gtk.StateFlags.ACTIVE, False)
+        if isinstance(w, Gtk.Container):
+            w.forall(walk)
+    walk(hb)
+    menubtn.set_state_flags(Gtk.StateFlags.ACTIVE, False)
+    return False
+
+
+if "--states" in sys.argv:
+    GLib.timeout_add(1000, set_states)
 Gtk.main()

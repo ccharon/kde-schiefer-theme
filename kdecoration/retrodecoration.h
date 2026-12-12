@@ -12,6 +12,8 @@
 #include <KDecoration3/DecorationButtonGroup>
 #include <KDecoration3/DecorationSettings>
 
+#include "schieferconfig.h"
+
 #include <QColor>
 #include <QVariantList>
 
@@ -58,8 +60,8 @@ public:
     // connect once per settings object (KWin shares it between all decorations)
     void watch(const std::shared_ptr<KDecoration3::DecorationSettings> &settings);
 
-    bool doubleClickClose = true; // double click on the window menu button closes (mwm/dtwm)
-    bool motifCorners = true; // corner grips reach up to the notches (frame + title height)
+    bool doubleClickClose = SchieferConfig::DoubleClickClose.fallback; // double click on the window menu button closes (mwm/dtwm)
+    bool motifCorners = SchieferConfig::MotifCorners.fallback; // corner grips reach up to the notches (frame + title height)
 
 public Q_SLOTS:
     void read();

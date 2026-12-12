@@ -25,6 +25,18 @@ if os.path.basename(DEST) != "schiefer":
 
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "common"))
 import schiefercolors  # noqa: E402  (Motif color formula, shared with Qt style, decoration and palettes)
+import configparser  # noqa: E402
+
+# Colors baked into the SVGs for programs that ignore the ColorScheme classes: the "Schiefer" palette.
+_scheme = configparser.ConfigParser(interpolation=None, strict=False)
+_scheme.optionxform = str
+with open(os.path.join(HERE, "..", "colors", "Schiefer.colors"), encoding="utf-8") as _f:
+    _scheme.read_file(_f)
+
+
+def scheme_color(group, key):
+    return schiefercolors.hexcolor(schiefercolors.parse(_scheme.get("Colors:" + group, key)))
+
 
 # Edge colors after Motif: top = mix(surface, white, f_top), bottom = mix(surface, black, f_bottom),
 # select (grooves, pressed) = mix(surface, black, 0.15). SVG cannot compute, so the color comes from
@@ -33,7 +45,7 @@ import schiefercolors  # noqa: E402  (Motif color formula, shared with Qt style,
 # of the "Schiefer" palette (190,194,211: 57 % / 45 %). The other light palettes (brightness
 # 72-79 %) differ by at most 1 percentage point; for Basalt (31 %) the exact values would be
 # 53 % / 54 %, so its edges are a little lighter than in the Qt style.
-REF_BG = (190, 194, 211)
+REF_BG = schiefercolors.parse(_scheme.get("Colors:Window", "BackgroundNormal"))
 _TS, _BS, _SEL = schiefercolors.factors(REF_BG)
 LIGHT = ("#ffffff", _TS)
 DARK = ("#000000", _BS)
@@ -52,13 +64,13 @@ HL = "ColorScheme-Highlight"
 NEUTRAL = "ColorScheme-NeutralText"
 TEXT = "ColorScheme-Text"
 
-STYLE = """<style type="text/css" id="current-color-scheme">
-.ColorScheme-Background { color:#bec2d3; }
-.ColorScheme-ViewBackground { color:#e2e5ed; }
-.ColorScheme-ButtonBackground { color:#bec2d3; }
-.ColorScheme-Highlight { color:#60729e; }
-.ColorScheme-NeutralText { color:#966400; }
-.ColorScheme-Text { color:#000000; }
+STYLE = f"""<style type="text/css" id="current-color-scheme">
+.ColorScheme-Background {{ color:{scheme_color("Window", "BackgroundNormal")}; }}
+.ColorScheme-ViewBackground {{ color:{scheme_color("View", "BackgroundNormal")}; }}
+.ColorScheme-ButtonBackground {{ color:{scheme_color("Button", "BackgroundNormal")}; }}
+.ColorScheme-Highlight {{ color:{scheme_color("Selection", "BackgroundNormal")}; }}
+.ColorScheme-NeutralText {{ color:{scheme_color("Window", "ForegroundNeutral")}; }}
+.ColorScheme-Text {{ color:{scheme_color("Window", "ForegroundNormal")}; }}
 </style>"""
 
 MID = 4  # width of the center pieces

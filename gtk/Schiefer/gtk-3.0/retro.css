@@ -29,6 +29,9 @@
 @define-color retro_outline mix(@theme_bg_color_breeze, black, 0.62);
 @define-color retro_title_light mix(@theme_titlebar_background_breeze, white, 0.54);
 @define-color retro_title_dark mix(@theme_titlebar_background_breeze, black, 0.51);
+/* hovered title bar button, approximates Qt lighter(110) of the KWin decoration; the settings module writes it exactly */
+@define-color retro_title_hover shade(@theme_titlebar_background_breeze, 1.1);
+@define-color retro_title_hover_backdrop shade(@theme_titlebar_background_backdrop_breeze, 1.1);
 
 /* ------------------------------------------------------------------ Buttons */
 
@@ -120,12 +123,12 @@ headerbar button:checked,
     background: @retro_pressed;
 }
 
-/* buttons on the blue header bar: edges from the title bar color */
+/* buttons on the blue header bar: edges from the title bar color; hover and pressed as in the KWin decoration */
 headerbar button:hover,
 .titlebar button:hover {
     border-color: @retro_title_light @retro_title_dark @retro_title_dark @retro_title_light;
     box-shadow: inset 1px 1px @retro_title_light, inset -1px -1px @retro_title_dark;
-    background: @theme_titlebar_background_breeze;
+    background: @retro_title_hover;
 }
 
 headerbar button:active,
@@ -134,7 +137,7 @@ headerbar button:checked,
 .titlebar button:checked {
     border-color: @retro_title_dark @retro_title_light @retro_title_light @retro_title_dark;
     box-shadow: inset 1px 1px @retro_title_dark, inset -1px -1px @retro_title_light;
-    background: shade(@theme_titlebar_background_breeze, 0.92);
+    background: @theme_titlebar_background_breeze;
 }
 
 /* window buttons in the header bar (Firefox, Thunderbird ...): always raised like the KWin decoration */

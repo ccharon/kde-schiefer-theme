@@ -6,25 +6,19 @@
  *  - ledge at the bottom of the panel (Scheme.ledge) under every Schiefer dock widget
  * Other widgets in the same panel stay untouched. A widget opts in with the properties
  * schieferTabRow / schieferLedge on its PlasmoidItem. Vertical panels get none of this.
+ * Position and panel edges come from PanelGeometry.
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 import QtQuick
-import org.kde.ksvg as KSvg
-import org.kde.kirigami as Kirigami
 
-Item {
+PanelGeometry {
     id: row
 
-    required property Item target
-    required property bool vertical
-    // width of the raised panel edge (plasma/make_plasma_theme.py: raised(2))
-    property int bevel: 2
     // panel surface between the raised panel edge and the front panel inside it (CDE: 2 px)
     readonly property int frameGap: 2
 
+    // applet rectangle in window coordinates at the last measurement
     property rect me: Qt.rect(0, 0, target.width, target.height)
-    property size winSize: Qt.size(target.width, target.height)
-    property int borders: KSvg.FrameSvg.AllBorders
     // horizontal gap to the neighbor before/after; -1: no neighbor (panel edge)
     property int gapBefore: -1
     property int gapAfter: -1
@@ -34,9 +28,6 @@ Item {
     property bool ledgeAfter: false
 
     readonly property bool active: !vertical
-    readonly property int edgeL: (borders & KSvg.FrameSvg.LeftBorder) ? bevel : 0
-    readonly property int edgeR: (borders & KSvg.FrameSvg.RightBorder) ? bevel : 0
-    readonly property int edgeT: (borders & KSvg.FrameSvg.TopBorder) ? bevel : 0
 
     function reach(gap, joined, toEdge, first) {
         if (gap < 0) return Math.max(0, toEdge);
@@ -73,13 +64,10 @@ Item {
         return null;
     }
 
-    function measure() {
-        const w = row.Window.window;
+    onMeasuring: (w) => {
         const container = target.parent;
-        if (!w || !container || !container.parent) return;
-        const p = target.mapToItem(null, 0, 0);
-        me = Qt.rect(Math.round(p.x), Math.round(p.y), target.width, target.height);
-        winSize = Qt.size(w.width, w.height);
+        me = Qt.rect(winPos.x, winPos.y, target.width, target.height);
+        if (!container.parent) return;
 
         let before = null, after = null, bGap = -1, aGap = -1;
         for (const c of container.parent.children) {
@@ -97,49 +85,5 @@ Item {
         tabsAfter = !!(after && after.schieferTabRow);
         ledgeBefore = !!before;
         ledgeAfter = !!after;
-
-        // visible panel frame: the visible FrameSvgItem of window size
-        for (let it = target.parent; it; it = it.parent) {
-            for (const c of it.children) {
-                if (c.enabledBorders !== undefined && c.visible && c.width === w.width && c.height === w.height) {
-                    borders = c.enabledBorders;
-                    return;
-                }
-            }
-        }
-    }
-
-    // measure after applets and window have settled
-    Timer {
-        id: measureTimer
-        interval: 250
-        running: true
-        onTriggered: row.measure()
-    }
-    Connections {
-        target: row.target
-        function onXChanged() { measureTimer.restart(); }
-        function onYChanged() { measureTimer.restart(); }
-        function onWidthChanged() { measureTimer.restart(); }
-        function onHeightChanged() { measureTimer.restart(); }
-        function onParentChanged() { measureTimer.restart(); }
-    }
-    Connections {
-        target: row.target.parent
-        function onXChanged() { measureTimer.restart(); }
-        function onYChanged() { measureTimer.restart(); }
-        function onWidthChanged() { measureTimer.restart(); }
-    }
-    // applets added, removed or resized in the same panel
-    Connections {
-        target: row.target.parent ? row.target.parent.parent : null
-        function onChildrenChanged() { measureTimer.restart(); }
-        function onWidthChanged() { measureTimer.restart(); }
-        function onImplicitWidthChanged() { measureTimer.restart(); }
-    }
-    Connections {
-        target: row.Window.window
-        function onWidthChanged() { measureTimer.restart(); }
-        function onHeightChanged() { measureTimer.restart(); }
     }
 }

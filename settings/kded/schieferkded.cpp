@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // kded module: keeps the exact Motif colors in ~/.config/gtk-{3,4}.0/colors.css. kde-gtk-config rewrites
 // those files at login and on every color scheme change, which drops the block.
+#include "schieferconfig.h"
 #include "schiefersettings.h"
 
 #include <KConfigWatcher>
@@ -26,9 +27,9 @@ public:
         connect(&m_files, &QFileSystemWatcher::fileChanged, this, &SchieferModule::changed);
         connect(&m_files, &QFileSystemWatcher::directoryChanged, this, &SchieferModule::changed);
 
-        m_watcher = KConfigWatcher::create(KSharedConfig::openConfig(QStringLiteral("schieferrc"), KConfig::SimpleConfig));
+        m_watcher = KConfigWatcher::create(KSharedConfig::openConfig(SchieferConfig::File, KConfig::SimpleConfig));
         connect(m_watcher.data(), &KConfigWatcher::configChanged, this, [this](const KConfigGroup &group) {
-            if (group.name() == QLatin1String("GTK")) {
+            if (group.name() == SchieferConfig::MotifColors.group) {
                 m_timer.start();
             }
         });

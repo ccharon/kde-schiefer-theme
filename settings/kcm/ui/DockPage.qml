@@ -24,9 +24,9 @@ Kirigami.FormLayout {
         Kirigami.FormData.label: i18n("Tab height:")
         QQC2.SpinBox {
             id: spin
-            from: 0
-            to: 16
-            value: kcm.values.tabRaise === undefined ? 3 : kcm.values.tabRaise
+            from: kcm.ranges.tabRaise.min
+            to: kcm.ranges.tabRaise.max
+            value: kcm.values.tabRaise === undefined ? kcm.defaults.tabRaise : kcm.values.tabRaise
             onValueModified: kcm.values.tabRaise = value
             KCM.SettingHighlighter { highlight: spin.value !== kcm.defaults.tabRaise }
         }

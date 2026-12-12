@@ -4,11 +4,11 @@
  *  - desktopColors / frontPanel: group [Schiefer] of the scheme file (color-schemes/<name>.colors);
  *    KDE does not copy this group to kdeglobals, so the file itself is read.
  *    Updates when the scheme in kdeglobals changes (KConfigWatcher) or the file changes.
- *  - usePanelColor / panelColor: option `frontpanel-color` (schieferrc [Dock] FrontPanelColor,
- *    default on). Applies only if the scheme has a FrontPanel color; otherwise the
+ *  - usePanelColor / panelColor: option `frontpanel-color` (schieferrc [Dock] FrontPanelColor).
+ *    Applies only if the scheme has a FrontPanel color; otherwise the
  *    window color stays (Kirigami.Theme.backgroundColor).
- *  - tabRaise / ledge: schieferrc [Dock] TabRaise (pixels the drawer tabs grow upward, default 3)
- *    and Ledge (ledge at the bottom of the front panel, default on).
+ *  - tabRaise / ledge: schieferrc [Dock] TabRaise (pixels the drawer tabs grow upward)
+ *    and Ledge (ledge at the bottom of the front panel). Defaults in common/schieferconfig.h.
  *  - activeTitle / activeTitleText: title bar colors of the active window (kdeglobals [WM]
  *    activeBackground/activeForeground), for the drawer title and the focus frame like dtwm;
  *    invalid if the scheme has none.
@@ -21,6 +21,8 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 #pragma once
+
+#include "schieferconfig.h"
 
 #include <KConfigWatcher>
 #include <QColor>
@@ -88,9 +90,9 @@ private:
     QString m_file;
     QStringList m_desktopColors;
     QColor m_frontPanel;
-    bool m_panelEnabled = true;
-    int m_tabRaise = 3;
-    bool m_ledge = true;
+    bool m_panelEnabled = SchieferConfig::FrontPanelColor.fallback;
+    int m_tabRaise = SchieferConfig::TabRaise.fallback;
+    bool m_ledge = SchieferConfig::Ledge.fallback;
     QColor m_activeTitle;
     QColor m_activeTitleText;
     QColor m_inactiveTitle;

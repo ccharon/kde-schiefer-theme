@@ -4,7 +4,8 @@
 
     python3 palettes/make_palette.py              all palettes -> colors/
     python3 palettes/make_palette.py --out DIR    other output directory
-    python3 palettes/make_palette.py --check      print figures only (brightness, Motif branch, edges)
+    python3 palettes/make_palette.py --report     print figures only (brightness, Motif branch, edges)
+    python3 palettes/make_palette.py --check      exit 1 if colors/ is out of date
 
 Like CDE a palette has eight color sets; every other color is derived with the Motif formula
 (common/schiefercolors.py). Numbering as in CDE (Admin Guide, "Default Color Set Assignments",
@@ -35,7 +36,7 @@ variant ("light" default, or "dark"), [cde] with the color sets 1 to 8 as "#rrgg
 Rules: light palettes need qGray(window) >= 192, dark ones < 192, otherwise GTK and Firefox pick
 the wrong variant.
 All surfaces should lie in the medium Motif branch (brightness 20 ... 93 %), because the GTK and
-Plasma styles can only approximate the formula there. --check warns otherwise.
+Plasma styles can only approximate the formula there. --report warns otherwise.
 """
 import argparse
 import os
@@ -47,6 +48,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(ROOT, "common"))
 import schiefercolors as sc  # noqa: E402
+import generated  # noqa: E402
 
 ROLES = {
     1: "active frame", 2: "inactive frame", 3: "desktop 1", 4: "text area",
@@ -122,27 +124,14 @@ def ref(p, spec):
     return sc.parse(s)
 
 
-def luminance(rgb):
-    """WCAG relative luminance."""
-    def ch(v):
-        v /= 255
-        return v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4
-    return 0.2126 * ch(rgb[0]) + 0.7152 * ch(rgb[1]) + 0.0722 * ch(rgb[2])
-
-
-def contrast(a, b):
-    la, lb = sorted((luminance(a), luminance(b)), reverse=True)
-    return (la + 0.05) / (lb + 0.05)
-
-
 def legible(fg, bg, toward, target=4.5):
     """bg moved toward `toward` in 1 % steps until fg on it reaches the target contrast."""
     out = bg
     for i in range(1, 101):
-        if contrast(fg, out) >= target:
+        if sc.contrast(fg, out) >= target:
             break
         out = sc.mix(bg, toward, i / 100)
-    if contrast(fg, out) < target:
+    if sc.contrast(fg, out) < target:
         print(f"  WARNING: {sc.hexcolor(fg)} on {sc.hexcolor(bg)} stays below {target}:1")
     return out
 
@@ -275,15 +264,21 @@ def check(p):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--out", default=os.path.join(ROOT, "colors"))
-    ap.add_argument("--check", action="store_true")
+    ap.add_argument("--report", action="store_true", help="print the figures, write nothing")
+    ap.add_argument("--check", action="store_true", help="exit 1 if the files in --out are out of date")
     ap.add_argument("palettes", nargs="*", help="palette files (default: palettes/*.toml)")
     a = ap.parse_args()
     files = a.palettes or sorted(os.path.join(HERE, f) for f in os.listdir(HERE) if f.endswith(".toml"))
+    if a.check:
+        with generated.tempdir() as tmp:
+            for f in files:
+                write(load(f), tmp, os.path.basename(f))
+            return generated.compare(tmp, a.out)
     ok = True
     for f in files:
         p = load(f)
         ok &= check(p)
-        if not a.check:
+        if not a.report:
             os.makedirs(a.out, exist_ok=True)
             print("  ->", write(p, a.out, os.path.basename(f)))
     return 0 if ok else 1

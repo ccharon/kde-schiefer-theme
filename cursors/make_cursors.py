@@ -14,12 +14,12 @@ Generates (Python standard library only; PIL only for --preview):
   Schiefer/cursors_scalable/<n>/   SVG cursors + metadata.json (Plasma >= 6.2)
   aliases as symlinks (name list as in breeze_cursors plus X core names)
 
-Usage:  make_cursors.py [--out DIR] [--preview PNG] [--check]
+Usage:  make_cursors.py [--out DIR] [--preview PNG] [--verify]
 
 Origin and license: original drawings after the glyphs of the X cursor font
 (cursorfont.h, (c) X Consortium, MIT license); no original bitmaps are used.
 """
-import argparse, json, math, os, shutil, struct
+import argparse, json, math, os, shutil, struct, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 NOMINAL = 24                                   # nominal grid; size 24 = 1:1
@@ -557,11 +557,13 @@ def check(theme, arts):
 def preview(theme, arts, png, size=32, zoom=3):
     """Contact sheet: every cursor at original size on light and dark, enlarged next to it."""
     from PIL import Image, ImageDraw
+    sys.path.insert(0, os.path.join(os.path.dirname(HERE), 'common'))
+    import schiefercolors as sc
     names = sorted(arts)
     cols = 6
     cw, ch = size * 2 + size * zoom + 40, size * zoom + 26
     rows = (len(names) + cols - 1) // cols
-    img = Image.new('RGB', (cols * cw + 10, rows * ch + 10), (104, 121, 155))
+    img = Image.new('RGB', (cols * cw + 10, rows * ch + 10), sc.BACKDROP_BASE)
     dr = ImageDraw.Draw(img)
     for i, name in enumerate(names):
         sz, w, h, xh, yh, _, px = [x for x in read_xcursor(os.path.join(theme, 'cursors', name)) if x[0] == size][0]
@@ -593,12 +595,12 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument('--out', default=HERE, help='output directory (default: cursors/); Schiefer/ is created inside')
     ap.add_argument('--preview', metavar='PNG', help='write a contact sheet (size 32, hotspot red)')
-    ap.add_argument('--check', action='store_true', help='read the files back and check them')
+    ap.add_argument('--verify', action='store_true', help='read the files back and check them')
     ap.add_argument('-j', '--jobs', type=jobs, default=None, help='processes (default: all cores)')
     a = ap.parse_args()
     theme, arts = generate(a.out, a.jobs)
     print('Theme:', theme, '-', len(arts), 'drawn cursors,', len(ALIASES), 'aliases')
-    if a.check: check(theme, arts)
+    if a.verify: check(theme, arts)
     if a.preview: preview(theme, arts, a.preview); print('Preview:', a.preview)
 
 if __name__ == '__main__':

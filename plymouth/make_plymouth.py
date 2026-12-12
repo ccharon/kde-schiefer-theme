@@ -3,6 +3,7 @@
 
    python3 plymouth/make_plymouth.py      -> plymouth/schiefer/ (schiefer.script.in, schiefer.plymouth)
                                              plymouth/palettes/<palette>/ (images, palette.script)
+   python3 plymouth/make_plymouth.py --check  exit 1 if these files are out of date
 
 Plymouth 22 cannot draw text inside the initramfs (the label plugin and the fonts are not copied
 there), so the text comes from glyph atlases rendered here: Noto Sans Mono for the log and Noto Sans
@@ -14,6 +15,8 @@ Every palette in colors/ gets its own image set with the roles of the login scre
 (schiefercolors.login_roles). schiefer-plymouth-info copies the set of the system palette
 (/etc/schiefer/palette) into the image directory of the theme.
 """
+import contextlib
+import io
 import os
 import shutil
 import sys
@@ -27,6 +30,7 @@ PALETTES = os.path.join(HERE, "palettes")
 COLORS = os.path.join(ROOT, "colors")
 sys.path.insert(0, os.path.join(ROOT, "common"))
 import schiefercolors as sc  # noqa: E402
+import generated  # noqa: E402
 
 FONT_DIRS = ["/usr/share/fonts/noto", "/usr/share/fonts/google-noto", "/usr/share/fonts/truetype/noto"]
 SCALES = (1, 1.5, 2, 2.5, 3)   # file suffix "%g"; the script takes it from a string table
@@ -178,4 +182,13 @@ def main():
 
 
 if __name__ == "__main__":
+    if generated.wants_check():
+        with generated.tempdir() as tmp:
+            committed = THEME, PALETTES
+            THEME, PALETTES = os.path.join(tmp, "schiefer"), os.path.join(tmp, "palettes")
+            os.makedirs(PALETTES)
+            with contextlib.redirect_stdout(io.StringIO()):
+                main()
+            sys.exit(max(generated.compare(THEME, committed[0], exact=True),
+                         generated.compare(PALETTES, committed[1], exact=True)))
     main()

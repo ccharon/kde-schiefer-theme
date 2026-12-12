@@ -4,6 +4,7 @@
     --popover  open the header bar menu
     --extras   menu bar, a frame, a combo box with entry, disabled toggles and a disabled header bar
                button, placed directly on the window background (not inside the notebook)
+    --states   fixed states in the header bar: minimize hovered, maximize and the menu button pressed
 """
 import sys
 import gi
@@ -43,6 +44,8 @@ def build(app):
     win = Gtk.ApplicationWindow(application=app, title="GTK4 Gallery")
     win.set_default_size(900, 560)
     hb = Gtk.HeaderBar()
+    # all three window buttons, whatever the desktop setting says
+    hb.set_decoration_layout("menu:minimize,maximize,close")
     menu = Gio.Menu()
     menu.append("Open…", "win.x")
     menu.append("Save", "win.x")
@@ -128,6 +131,23 @@ def build(app):
     win.present()
     if "--popover" in sys.argv:
         GLib.timeout_add(1500, lambda: mbtn.popup() and False)
+    if "--states" in sys.argv:
+        GLib.timeout_add(1000, set_states, hb, mbtn)
+
+
+def set_states(hb, mbtn):
+    def walk(w):
+        if w.has_css_class("minimize"):
+            w.set_state_flags(Gtk.StateFlags.PRELIGHT, False)
+        elif w.has_css_class("maximize"):
+            w.set_state_flags(Gtk.StateFlags.ACTIVE, False)
+        c = w.get_first_child()
+        while c:
+            walk(c)
+            c = c.get_next_sibling()
+    walk(hb)
+    mbtn.get_first_child().set_state_flags(Gtk.StateFlags.ACTIVE, False)
+    return False
 
 
 app.connect("activate", build)

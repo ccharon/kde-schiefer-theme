@@ -5,6 +5,7 @@
  * SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only
  */
 #include "retrodecoration.h"
+#include "schieferbevel.h"
 #include "schiefercolors.h"
 
 #include <KDecoration3/ScaleHelpers>
@@ -55,27 +56,15 @@ QRectF fromDevice(qreal x, qreal y, qreal w, qreal h, qreal scale)
     return QRectF(x / scale, y / scale, w / scale, h / scale);
 }
 
-// Bevel: light top/left, dark bottom/right (swapped = sunken).
-// width = number of device pixels; one device pixel per ring, corners split diagonally.
-void bevel(QPainter *p, const QRectF &r, QColor hi, QColor lo, int width, qreal scale, bool sunken = false)
+// Bevel of `width` device pixels on r snapped to the device grid; swapped colors = sunken
+void bevel(QPainter *p, const QRectF &r, QColor hi, QColor lo, int width, bool sunken = false)
 {
     if (sunken) {
         std::swap(hi, lo);
     }
-    // snap the rectangle to the device pixel grid and compute there
-    const qreal x0 = std::round(r.left() * scale), y0 = std::round(r.top() * scale);
-    const qreal w0 = std::round(r.right() * scale) - x0, h0 = std::round(r.bottom() * scale) - y0;
-    for (int i = 0; i < width; ++i) {
-        const qreal x = x0 + i, y = y0 + i;
-        const qreal w = w0 - 2 * i, h = h0 - 2 * i;
-        if (w <= 0 || h <= 0) {
-            break;
-        }
-        p->fillRect(fromDevice(x, y, w, 1, scale), hi);                 // top
-        p->fillRect(fromDevice(x, y, 1, h, scale), hi);                 // left
-        p->fillRect(fromDevice(x + 1, y + h - 1, w - 1, 1, scale), lo); // bottom
-        p->fillRect(fromDevice(x + w - 1, y + 1, 1, h - 1, scale), lo); // right
-    }
+    p->save();
+    SchieferBevel::fillBevel(p, SchieferBevel::beginDevicePixels(p, r), hi, lo, width);
+    p->restore();
 }
 } // namespace
 
@@ -157,11 +146,11 @@ void DecorationConfig::watch(const std::shared_ptr<KDecoration3::DecorationSetti
 void DecorationConfig::read()
 {
     // the values are only read on click or hover, so no repaint is needed
-    auto config = KSharedConfig::openConfig(QStringLiteral("schieferrc"), KConfig::NoGlobals);
+    using namespace SchieferConfig;
+    auto config = KSharedConfig::openConfig(File, KConfig::NoGlobals);
     config->reparseConfiguration();
-    const KConfigGroup group(config, QStringLiteral("Decoration"));
-    doubleClickClose = group.readEntry("DoubleClickClose", true);
-    motifCorners = group.readEntry("MotifCorners", true);
+    doubleClickClose = config->group(DoubleClickClose.group).readEntry(DoubleClickClose.key, DoubleClickClose.fallback);
+    motifCorners = config->group(MotifCorners.group).readEntry(MotifCorners.key, MotifCorners.fallback);
 }
 
 //________________________________________________________________ Decoration
@@ -509,9 +498,9 @@ void Decoration::paint(QPainter *painter, const QRectF &repaintRegion)
         const QRectF frame = full.adjusted(leftInset() - b, 0, b - rightInset(), 0);
 
         // outside 2 px raised (corners split diagonally), inside 1 px sunken
-        bevel(painter, frame, hi, lo, outerPx, s);
+        bevel(painter, frame, hi, lo, outerPx);
         const qreal in = b - innerPx / s;
-        bevel(painter, frame.adjusted(in, in, -in, -in), hi, lo, innerPx, s, true);
+        bevel(painter, frame.adjusted(in, in, -in, -in), hi, lo, innerPx, true);
 
         // Motif corner notches continue the title bar joints through the frame, mirrored at the
         // bottom; the outermost pixel row stays continuous
@@ -553,7 +542,7 @@ void Decoration::paint(QPainter *painter, const QRectF &repaintRegion)
     const qreal right = m_rightButtons->buttons().isEmpty() ? full.width() - rightInset() : m_rightButtons->geometry().left();
     const QRectF label(left, b, std::max<qreal>(0, right - left), t);
     if (label.width() > 0) {
-        bevel(painter, label, hi, lo, buttonPx, s);
+        bevel(painter, label, hi, lo, buttonPx);
         painter->setFont(settings()->font());
         painter->setPen(fontColor());
         const QRectF textRect = label.adjusted(6, 0, -6, 0);
@@ -676,7 +665,7 @@ void Button::paint(QPainter *painter, const QRectF &repaintRegion)
     const QPointF c = g.center();
     QColor face = deco->faceColor();
     if (isHovered() && !isPressed()) {
-        face = face.lighter(110);
+        face = SchieferColors::titleHoverColor(face);
     }
     const QColor hi = deco->lightColor(), lo = deco->darkColor();
     const bool sunken = isPressed() || (isChecked() && type() != DecorationButtonType::Maximize);
@@ -684,7 +673,7 @@ void Button::paint(QPainter *painter, const QRectF &repaintRegion)
     painter->save();
     painter->setRenderHint(QPainter::Antialiasing, false);
     painter->fillRect(g, face);
-    bevel(painter, g, hi, lo, bevelPx, scale, sunken);
+    bevel(painter, g, hi, lo, bevelPx, sunken);
 
     // lengths in whole device pixels (whole pixels at scale 1)
     auto snap = [deco](qreal v) {
@@ -701,7 +690,7 @@ void Button::paint(QPainter *painter, const QRectF &repaintRegion)
     auto box = [&](const QRectF &r, bool in) {
         const QRectF rr = KDecoration3::snapToPixelGrid(r, scale);
         painter->fillRect(rr, face);
-        bevel(painter, rr, hi, lo, bevelPx, scale, in);
+        bevel(painter, rr, hi, lo, bevelPx, in);
     };
     // raised shape in whole device pixels, like the boxes: inside(x, y, w, h) on the device pixel
     // grid of r; filled with the face, an edge pixel is light when the outside lies above or left
@@ -732,15 +721,9 @@ void Button::paint(QPainter *painter, const QRectF &repaintRegion)
         }
     };
     // switch the painter to device pixels for r; returns r in device pixels
-    auto toDevice = [&](const QRectF &r) {
-        const QTransform dt = painter->deviceTransform();
-        const QRect dr = dt.mapRect(KDecoration3::snapToPixelGrid(r, scale)).toAlignedRect();
-        painter->setWorldTransform(dt.inverted() * painter->worldTransform());
-        return dr;
-    };
     auto raisedShape = [&](const QRectF &r, bool in, const std::function<bool(int, int, int, int)> &shape) {
         painter->save();
-        const QRect dr = toDevice(r);
+        const QRect dr = SchieferBevel::beginDevicePixels(painter, r);
         const int w = dr.width(), h = dr.height();
         paintShape(dr, in, [&](int x, int y) {
             return x >= 0 && y >= 0 && x < w && y < h && shape(x, y, w, h);
@@ -750,7 +733,7 @@ void Button::paint(QPainter *painter, const QRectF &repaintRegion)
     // raised shape from a drawing (text glyphs): draw(maskPainter, box) paints white on a mask
     auto raisedMask = [&](const QRectF &r, bool in, const std::function<void(QPainter *, const QRect &)> &draw) {
         painter->save();
-        const QRect dr = toDevice(r);
+        const QRect dr = SchieferBevel::beginDevicePixels(painter, r);
         QImage mask(dr.size(), QImage::Format_Grayscale8);
         mask.fill(0);
         {

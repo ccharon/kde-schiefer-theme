@@ -9,7 +9,7 @@ ShaderEffect {
     id: effect
 
     property string pattern: "koeper"
-    property color color: "#68799b"
+    property color color: Palette.BACKDROP_BASE
     property real pixelScale: 1
 
     readonly property var ramp: Palette.ramp(color)

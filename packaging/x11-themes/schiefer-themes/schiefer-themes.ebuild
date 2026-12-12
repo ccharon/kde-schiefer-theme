@@ -34,8 +34,8 @@ src_compile() {
 	"${EPYTHON}" plasma/make_plasma_theme.py "${WORKDIR}/plasma/schiefer" || die
 	rm -f "${WORKDIR}/plasma/schiefer/.schiefer-generated" || die
 	"${EPYTHON}" wallpaper/make_wallpaper_package.py "${WORKDIR}/wallpaper/Schiefer" || die
-	# cursors (pure Python): XCursor 24-96 px + SVG for Wayland; --check verifies the result
-	"${EPYTHON}" cursors/make_cursors.py --out "${WORKDIR}/cursors" --check -j "$(makeopts_jobs)" || die
+	# cursors (pure Python): XCursor 24-96 px + SVG for Wayland; --verify reads the result back
+	"${EPYTHON}" cursors/make_cursors.py --out "${WORKDIR}/cursors" --verify -j "$(makeopts_jobs)" || die
 }
 
 src_install() {

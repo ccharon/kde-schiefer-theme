@@ -38,9 +38,9 @@ SchieferScheme::SchieferScheme(QObject *parent)
         }
     });
     // dock options: schieferrc [Dock]
-    m_dockWatcher = KConfigWatcher::create(KSharedConfig::openConfig(QStringLiteral("schieferrc"), KConfig::NoGlobals));
+    m_dockWatcher = KConfigWatcher::create(KSharedConfig::openConfig(SchieferConfig::File, KConfig::NoGlobals));
     connect(m_dockWatcher.data(), &KConfigWatcher::configChanged, this, [this](const KConfigGroup &group, const QByteArrayList &) {
-        if (group.name() == QLatin1String("Dock")) {
+        if (group.name() == SchieferConfig::DockGroup) {
             scheduleReload();
         }
     });
@@ -135,12 +135,12 @@ void SchieferScheme::reload()
     }
     QColor panel(g.readEntry("FrontPanel", QString()).trimmed());
 
-    auto rc = KSharedConfig::openConfig(QStringLiteral("schieferrc"), KConfig::NoGlobals);
+    using namespace SchieferConfig;
+    auto rc = KSharedConfig::openConfig(File, KConfig::NoGlobals);
     rc->reparseConfiguration();
-    const KConfigGroup dock = rc->group(QStringLiteral("Dock"));
-    const bool panelEnabled = dock.readEntry("FrontPanelColor", true);
-    const int tabRaise = std::clamp(dock.readEntry("TabRaise", 3), 0, 16);
-    const bool ledge = dock.readEntry("Ledge", true);
+    const bool panelEnabled = rc->group(FrontPanelColor.group).readEntry(FrontPanelColor.key, FrontPanelColor.fallback);
+    const int tabRaise = SchieferConfig::clamp(TabRaise, rc->group(TabRaise.group).readEntry(TabRaise.key, TabRaise.fallback));
+    const bool ledge = rc->group(Ledge.group).readEntry(Ledge.key, Ledge.fallback);
     // KDE writes the scheme's [WM] group into kdeglobals
     const KConfigGroup wm = globals->group(QStringLiteral("WM"));
     const QColor activeTitle = wm.readEntry("activeBackground", QColor());
@@ -159,7 +159,7 @@ void SchieferScheme::reload()
     const QString configDir = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
     m_files.addPath(configDir + QStringLiteral("/kdeglobals"));
     // schieferrc edited by hand; the settings module notifies through m_dockWatcher, which also covers a new file
-    const QString rcFile = configDir + QStringLiteral("/schieferrc");
+    const QString rcFile = configDir + QLatin1Char('/') + SchieferConfig::File;
     if (QFile::exists(rcFile)) {
         m_files.addPath(rcFile);
     }

@@ -94,8 +94,28 @@ headerbar .subtitle {
 }
 
 
+/* Buttons as in the KWin decoration (Button::paint): raised in the title color, hover lightens the face
+   (@retro_title_hover), pressed only sinks the edges. Breeze sets the same properties per state, so the base
+   rule lists every state. */
+
 headerbar button,
-.titlebar button {
+headerbar button:hover,
+headerbar button:active,
+headerbar button:checked,
+headerbar button:active:hover,
+headerbar button:backdrop,
+headerbar button:backdrop:hover,
+headerbar button:backdrop:active,
+headerbar button:backdrop:checked,
+.titlebar button,
+.titlebar button:hover,
+.titlebar button:active,
+.titlebar button:checked,
+.titlebar button:active:hover,
+.titlebar button:backdrop,
+.titlebar button:backdrop:hover,
+.titlebar button:backdrop:active,
+.titlebar button:backdrop:checked {
     border-radius: 0;
     border: 1px solid;
     border-color: @retro_title_light @retro_title_dark @retro_title_dark @retro_title_light;
@@ -109,15 +129,7 @@ headerbar button,
 
 headerbar button:hover,
 .titlebar button:hover {
-    border-radius: 0;
-    border: 1px solid;
-    border-color: @retro_title_light @retro_title_dark @retro_title_dark @retro_title_light;
-    box-shadow: inset 1px 1px @retro_title_light, inset -1px -1px @retro_title_dark;
-    background-image: none;
-    background-color: mix(@theme_titlebar_background_breeze, white, 0.12);
-    color: @theme_titlebar_foreground_breeze;
-    text-shadow: none;
-    -gtk-icon-shadow: none;
+    background-color: @retro_title_hover;
 }
 
 headerbar button:active,
@@ -126,58 +138,52 @@ headerbar button:active:hover,
 .titlebar button:active,
 .titlebar button:checked,
 .titlebar button:active:hover {
-    border-radius: 0;
-    border: 1px solid;
     border-color: @retro_title_dark @retro_title_light @retro_title_light @retro_title_dark;
     box-shadow: inset 1px 1px @retro_title_dark, inset -1px -1px @retro_title_light;
-    background-image: none;
-    background-color: shade(@theme_titlebar_background_breeze, 0.9);
-    color: @theme_titlebar_foreground_breeze;
-    text-shadow: none;
-    -gtk-icon-shadow: none;
+    background-color: @theme_titlebar_background_breeze;
 }
 
 headerbar button:backdrop,
 headerbar button:backdrop:hover,
+headerbar button:backdrop:active,
+headerbar button:backdrop:checked,
 .titlebar button:backdrop,
-.titlebar button:backdrop:hover {
-    border-radius: 0;
-    border: 1px solid;
+.titlebar button:backdrop:hover,
+.titlebar button:backdrop:active,
+.titlebar button:backdrop:checked {
     border-color: @retro_light @retro_dark @retro_dark @retro_light;
     box-shadow: inset 1px 1px @retro_inner_light, inset -1px -1px @retro_inner_dark;
-    background-image: none;
     background-color: @theme_titlebar_background_backdrop_breeze;
     color: @theme_titlebar_foreground_backdrop_breeze;
-    text-shadow: none;
-    -gtk-icon-shadow: none;
+}
+
+headerbar button:backdrop:hover,
+.titlebar button:backdrop:hover {
+    background-color: @retro_title_hover_backdrop;
 }
 
 headerbar button:backdrop:active,
 headerbar button:backdrop:checked,
 .titlebar button:backdrop:active,
 .titlebar button:backdrop:checked {
-    border-radius: 0;
-    border: 1px solid;
     border-color: @retro_dark @retro_light @retro_light @retro_dark;
     box-shadow: inset 1px 1px @retro_inner_dark, inset -1px -1px @retro_inner_light;
-    background-image: none;
-    background-color: shade(@theme_titlebar_background_backdrop_breeze, 0.92);
-    color: @theme_titlebar_foreground_backdrop_breeze;
-    text-shadow: none;
-    -gtk-icon-shadow: none;
+    background-color: @theme_titlebar_background_backdrop_breeze;
 }
 
-/* Window buttons: 16 x 16 px with a 1 px edge */
-window headerbar button.titlebutton,
-window .titlebar button.titlebutton {
+/* Window buttons: 16 x 16 px with a 1 px edge, symbols as gradients in the text color. No window prefix, so
+   every window type and header bars inside server-side decorated windows are covered; :not(.nn) twice only
+   raises the specificity above the per-button rules of Breeze ("window .titlebar button.titlebutton.close:hover"). */
+headerbar button.titlebutton:not(.nn):not(.nn),
+.titlebar button.titlebutton:not(.nn):not(.nn) {
     min-width: 14px;
     min-height: 14px;
     padding: 0;
     margin: 3px 1px;
 }
 
-window headerbar button.titlebutton image,
-window .titlebar button.titlebutton image {
+headerbar button.titlebutton:not(.nn):not(.nn) image,
+.titlebar button.titlebutton:not(.nn):not(.nn) image {
     -gtk-icon-source: none;
     min-width: 0;
     min-height: 0;
@@ -194,256 +200,85 @@ headerbar separator.vertical {
     min-height: 0;
 }
 
-
-window headerbar button.titlebutton.minimize,
-window .titlebar button.titlebutton.minimize {
+headerbar button.titlebutton:not(.nn):not(.nn),
+.titlebar button.titlebutton:not(.nn):not(.nn) {
     border-radius: 0;
     border: 1px solid;
     border-color: @retro_title_light @retro_title_dark @retro_title_dark @retro_title_light;
-    box-shadow: none;
     background-color: @theme_titlebar_background_breeze;
-    background-image:
-        linear-gradient(to right, @theme_titlebar_foreground_breeze 1px, transparent 1px, transparent 5px, @theme_titlebar_foreground_breeze 5px),
-        linear-gradient(to bottom, @theme_titlebar_foreground_breeze 1px, @theme_titlebar_background_breeze 1px, @theme_titlebar_background_breeze 5px, @theme_titlebar_foreground_breeze 5px);
-    background-size: 6px 6px, 6px 6px;
-    background-position: center, center;
-    background-repeat: no-repeat;
+    color: @theme_titlebar_foreground_breeze;
 }
 
-window headerbar button.titlebutton.minimize:hover,
-window .titlebar button.titlebutton.minimize:hover {
-    border-radius: 0;
-    border: 1px solid;
+headerbar button.titlebutton:not(.nn):not(.nn):hover,
+.titlebar button.titlebutton:not(.nn):not(.nn):hover {
     border-color: @retro_title_light @retro_title_dark @retro_title_dark @retro_title_light;
-    box-shadow: none;
-    background-color: mix(@theme_titlebar_background_breeze, white, 0.12);
-    background-image:
-        linear-gradient(to right, @theme_titlebar_foreground_breeze 1px, transparent 1px, transparent 5px, @theme_titlebar_foreground_breeze 5px),
-        linear-gradient(to bottom, @theme_titlebar_foreground_breeze 1px, mix(@theme_titlebar_background_breeze, white, 0.12) 1px, mix(@theme_titlebar_background_breeze, white, 0.12) 5px, @theme_titlebar_foreground_breeze 5px);
-    background-size: 6px 6px, 6px 6px;
-    background-position: center, center;
-    background-repeat: no-repeat;
+    background-color: @retro_title_hover;
 }
 
-window headerbar button.titlebutton.minimize:active,
-window headerbar button.titlebutton.minimize:checked,
-window headerbar button.titlebutton.minimize:active:hover,
-window .titlebar button.titlebutton.minimize:active,
-window .titlebar button.titlebutton.minimize:checked,
-window .titlebar button.titlebutton.minimize:active:hover {
-    border-radius: 0;
-    border: 1px solid;
+headerbar button.titlebutton:not(.nn):not(.nn):active,
+.titlebar button.titlebutton:not(.nn):not(.nn):active,
+headerbar button.titlebutton:not(.nn):not(.nn):checked,
+.titlebar button.titlebutton:not(.nn):not(.nn):checked {
     border-color: @retro_title_dark @retro_title_light @retro_title_light @retro_title_dark;
-    box-shadow: none;
-    background-color: shade(@theme_titlebar_background_breeze, 0.9);
-    background-image:
-        linear-gradient(to right, @theme_titlebar_foreground_breeze 1px, transparent 1px, transparent 5px, @theme_titlebar_foreground_breeze 5px),
-        linear-gradient(to bottom, @theme_titlebar_foreground_breeze 1px, shade(@theme_titlebar_background_breeze, 0.9) 1px, shade(@theme_titlebar_background_breeze, 0.9) 5px, @theme_titlebar_foreground_breeze 5px);
-    background-size: 6px 6px, 6px 6px;
-    background-position: center, center;
-    background-repeat: no-repeat;
-}
-
-window headerbar button.titlebutton.minimize:backdrop,
-window headerbar button.titlebutton.minimize:backdrop:hover,
-window .titlebar button.titlebutton.minimize:backdrop,
-window .titlebar button.titlebutton.minimize:backdrop:hover {
-    border-radius: 0;
-    border: 1px solid;
-    border-color: @retro_light @retro_dark @retro_dark @retro_light;
-    box-shadow: none;
-    background-color: @theme_titlebar_background_backdrop_breeze;
-    background-image:
-        linear-gradient(to right, @theme_titlebar_foreground_backdrop_breeze 1px, transparent 1px, transparent 5px, @theme_titlebar_foreground_backdrop_breeze 5px),
-        linear-gradient(to bottom, @theme_titlebar_foreground_backdrop_breeze 1px, @theme_titlebar_background_backdrop_breeze 1px, @theme_titlebar_background_backdrop_breeze 5px, @theme_titlebar_foreground_backdrop_breeze 5px);
-    background-size: 6px 6px, 6px 6px;
-    background-position: center, center;
-    background-repeat: no-repeat;
-}
-
-window headerbar button.titlebutton.minimize:backdrop:active,
-window headerbar button.titlebutton.minimize:backdrop:checked,
-window .titlebar button.titlebutton.minimize:backdrop:active,
-window .titlebar button.titlebutton.minimize:backdrop:checked {
-    border-radius: 0;
-    border: 1px solid;
-    border-color: @retro_dark @retro_light @retro_light @retro_dark;
-    box-shadow: none;
-    background-color: shade(@theme_titlebar_background_backdrop_breeze, 0.92);
-    background-image:
-        linear-gradient(to right, @theme_titlebar_foreground_backdrop_breeze 1px, transparent 1px, transparent 5px, @theme_titlebar_foreground_backdrop_breeze 5px),
-        linear-gradient(to bottom, @theme_titlebar_foreground_backdrop_breeze 1px, shade(@theme_titlebar_background_backdrop_breeze, 0.92) 1px, shade(@theme_titlebar_background_backdrop_breeze, 0.92) 5px, @theme_titlebar_foreground_backdrop_breeze 5px);
-    background-size: 6px 6px, 6px 6px;
-    background-position: center, center;
-    background-repeat: no-repeat;
-}
-
-window headerbar button.titlebutton.maximize,
-window .titlebar button.titlebutton.maximize {
-    border-radius: 0;
-    border: 1px solid;
-    border-color: @retro_title_light @retro_title_dark @retro_title_dark @retro_title_light;
-    box-shadow: none;
     background-color: @theme_titlebar_background_breeze;
-    background-image:
-        linear-gradient(to right, @theme_titlebar_foreground_breeze 1px, transparent 1px, transparent 9px, @theme_titlebar_foreground_breeze 9px),
-        linear-gradient(to bottom, @theme_titlebar_foreground_breeze 2px, @theme_titlebar_background_breeze 2px, @theme_titlebar_background_breeze 9px, @theme_titlebar_foreground_breeze 9px);
-    background-size: 10px 10px, 10px 10px;
-    background-position: center, center;
-    background-repeat: no-repeat;
 }
 
-window headerbar button.titlebutton.maximize:hover,
-window .titlebar button.titlebutton.maximize:hover {
-    border-radius: 0;
-    border: 1px solid;
-    border-color: @retro_title_light @retro_title_dark @retro_title_dark @retro_title_light;
-    box-shadow: none;
-    background-color: mix(@theme_titlebar_background_breeze, white, 0.12);
-    background-image:
-        linear-gradient(to right, @theme_titlebar_foreground_breeze 1px, transparent 1px, transparent 9px, @theme_titlebar_foreground_breeze 9px),
-        linear-gradient(to bottom, @theme_titlebar_foreground_breeze 2px, mix(@theme_titlebar_background_breeze, white, 0.12) 2px, mix(@theme_titlebar_background_breeze, white, 0.12) 9px, @theme_titlebar_foreground_breeze 9px);
-    background-size: 10px 10px, 10px 10px;
-    background-position: center, center;
-    background-repeat: no-repeat;
-}
-
-window headerbar button.titlebutton.maximize:active,
-window headerbar button.titlebutton.maximize:checked,
-window headerbar button.titlebutton.maximize:active:hover,
-window .titlebar button.titlebutton.maximize:active,
-window .titlebar button.titlebutton.maximize:checked,
-window .titlebar button.titlebutton.maximize:active:hover {
-    border-radius: 0;
-    border: 1px solid;
-    border-color: @retro_title_dark @retro_title_light @retro_title_light @retro_title_dark;
-    box-shadow: none;
-    background-color: shade(@theme_titlebar_background_breeze, 0.9);
-    background-image:
-        linear-gradient(to right, @theme_titlebar_foreground_breeze 1px, transparent 1px, transparent 9px, @theme_titlebar_foreground_breeze 9px),
-        linear-gradient(to bottom, @theme_titlebar_foreground_breeze 2px, shade(@theme_titlebar_background_breeze, 0.9) 2px, shade(@theme_titlebar_background_breeze, 0.9) 9px, @theme_titlebar_foreground_breeze 9px);
-    background-size: 10px 10px, 10px 10px;
-    background-position: center, center;
-    background-repeat: no-repeat;
-}
-
-window headerbar button.titlebutton.maximize:backdrop,
-window headerbar button.titlebutton.maximize:backdrop:hover,
-window .titlebar button.titlebutton.maximize:backdrop,
-window .titlebar button.titlebutton.maximize:backdrop:hover {
-    border-radius: 0;
-    border: 1px solid;
+headerbar button.titlebutton:not(.nn):not(.nn):backdrop,
+.titlebar button.titlebutton:not(.nn):not(.nn):backdrop {
     border-color: @retro_light @retro_dark @retro_dark @retro_light;
-    box-shadow: none;
     background-color: @theme_titlebar_background_backdrop_breeze;
-    background-image:
-        linear-gradient(to right, @theme_titlebar_foreground_backdrop_breeze 1px, transparent 1px, transparent 9px, @theme_titlebar_foreground_backdrop_breeze 9px),
-        linear-gradient(to bottom, @theme_titlebar_foreground_backdrop_breeze 2px, @theme_titlebar_background_backdrop_breeze 2px, @theme_titlebar_background_backdrop_breeze 9px, @theme_titlebar_foreground_backdrop_breeze 9px);
-    background-size: 10px 10px, 10px 10px;
-    background-position: center, center;
-    background-repeat: no-repeat;
+    color: @theme_titlebar_foreground_backdrop_breeze;
 }
 
-window headerbar button.titlebutton.maximize:backdrop:active,
-window headerbar button.titlebutton.maximize:backdrop:checked,
-window .titlebar button.titlebutton.maximize:backdrop:active,
-window .titlebar button.titlebutton.maximize:backdrop:checked {
-    border-radius: 0;
-    border: 1px solid;
-    border-color: @retro_dark @retro_light @retro_light @retro_dark;
-    box-shadow: none;
-    background-color: shade(@theme_titlebar_background_backdrop_breeze, 0.92);
-    background-image:
-        linear-gradient(to right, @theme_titlebar_foreground_backdrop_breeze 1px, transparent 1px, transparent 9px, @theme_titlebar_foreground_backdrop_breeze 9px),
-        linear-gradient(to bottom, @theme_titlebar_foreground_backdrop_breeze 2px, shade(@theme_titlebar_background_backdrop_breeze, 0.92) 2px, shade(@theme_titlebar_background_backdrop_breeze, 0.92) 9px, @theme_titlebar_foreground_backdrop_breeze 9px);
-    background-size: 10px 10px, 10px 10px;
-    background-position: center, center;
-    background-repeat: no-repeat;
-}
-
-window headerbar button.titlebutton.close,
-window .titlebar button.titlebutton.close {
-    border-radius: 0;
-    border: 1px solid;
-    border-color: @retro_title_light @retro_title_dark @retro_title_dark @retro_title_light;
-    box-shadow: none;
-    background-color: @theme_titlebar_background_breeze;
-    background-image:
-        linear-gradient(to bottom right, transparent 38%, @theme_titlebar_foreground_breeze 38%, @theme_titlebar_foreground_breeze 62%, transparent 62%),
-        linear-gradient(to bottom left, transparent 38%, @theme_titlebar_foreground_breeze 38%, @theme_titlebar_foreground_breeze 62%, transparent 62%);
-    background-size: 8px 8px, 8px 8px;
-    background-position: center, center;
-    background-repeat: no-repeat;
-}
-
-window headerbar button.titlebutton.close:hover,
-window .titlebar button.titlebutton.close:hover {
-    border-radius: 0;
-    border: 1px solid;
-    border-color: @retro_title_light @retro_title_dark @retro_title_dark @retro_title_light;
-    box-shadow: none;
-    background-color: mix(@theme_titlebar_background_breeze, white, 0.12);
-    background-image:
-        linear-gradient(to bottom right, transparent 38%, @theme_titlebar_foreground_breeze 38%, @theme_titlebar_foreground_breeze 62%, transparent 62%),
-        linear-gradient(to bottom left, transparent 38%, @theme_titlebar_foreground_breeze 38%, @theme_titlebar_foreground_breeze 62%, transparent 62%);
-    background-size: 8px 8px, 8px 8px;
-    background-position: center, center;
-    background-repeat: no-repeat;
-}
-
-window headerbar button.titlebutton.close:active,
-window headerbar button.titlebutton.close:checked,
-window headerbar button.titlebutton.close:active:hover,
-window .titlebar button.titlebutton.close:active,
-window .titlebar button.titlebutton.close:checked,
-window .titlebar button.titlebutton.close:active:hover {
-    border-radius: 0;
-    border: 1px solid;
-    border-color: @retro_title_dark @retro_title_light @retro_title_light @retro_title_dark;
-    box-shadow: none;
-    background-color: shade(@theme_titlebar_background_breeze, 0.9);
-    background-image:
-        linear-gradient(to bottom right, transparent 38%, @theme_titlebar_foreground_breeze 38%, @theme_titlebar_foreground_breeze 62%, transparent 62%),
-        linear-gradient(to bottom left, transparent 38%, @theme_titlebar_foreground_breeze 38%, @theme_titlebar_foreground_breeze 62%, transparent 62%);
-    background-size: 8px 8px, 8px 8px;
-    background-position: center, center;
-    background-repeat: no-repeat;
-}
-
-window headerbar button.titlebutton.close:backdrop,
-window headerbar button.titlebutton.close:backdrop:hover,
-window headerbar button.titlebutton.close:backdrop,
-window headerbar button.titlebutton.close:backdrop:hover,
-window .titlebar button.titlebutton.close:backdrop,
-window .titlebar button.titlebutton.close:backdrop:hover {
-    border-radius: 0;
-    border: 1px solid;
+headerbar button.titlebutton:not(.nn):not(.nn):backdrop:hover,
+.titlebar button.titlebutton:not(.nn):not(.nn):backdrop:hover {
     border-color: @retro_light @retro_dark @retro_dark @retro_light;
-    box-shadow: none;
-    background-color: @theme_titlebar_background_backdrop_breeze;
-    background-image:
-        linear-gradient(to bottom right, transparent 38%, @theme_titlebar_foreground_backdrop_breeze 38%, @theme_titlebar_foreground_backdrop_breeze 62%, transparent 62%),
-        linear-gradient(to bottom left, transparent 38%, @theme_titlebar_foreground_backdrop_breeze 38%, @theme_titlebar_foreground_backdrop_breeze 62%, transparent 62%);
-    background-size: 8px 8px, 8px 8px;
-    background-position: center, center;
-    background-repeat: no-repeat;
+    background-color: @retro_title_hover_backdrop;
 }
 
-window headerbar button.titlebutton.close:backdrop:active,
-window headerbar button.titlebutton.close:backdrop:checked,
-window headerbar button.titlebutton.close:backdrop:active,
-window headerbar button.titlebutton.close:backdrop:checked,
-window .titlebar button.titlebutton.close:backdrop:active,
-window .titlebar button.titlebutton.close:backdrop:checked {
-    border-radius: 0;
-    border: 1px solid;
+headerbar button.titlebutton:not(.nn):not(.nn):backdrop:active,
+.titlebar button.titlebutton:not(.nn):not(.nn):backdrop:active,
+headerbar button.titlebutton:not(.nn):not(.nn):backdrop:checked,
+.titlebar button.titlebutton:not(.nn):not(.nn):backdrop:checked {
     border-color: @retro_dark @retro_light @retro_light @retro_dark;
+    background-color: @theme_titlebar_background_backdrop_breeze;
+}
+
+/* minimize: small box */
+headerbar button.titlebutton.minimize:not(.nn):not(.nn),
+.titlebar button.titlebutton.minimize:not(.nn):not(.nn) {
     box-shadow: none;
-    background-color: shade(@theme_titlebar_background_backdrop_breeze, 0.92);
-    background-image:
-        linear-gradient(to bottom right, transparent 38%, @theme_titlebar_foreground_backdrop_breeze 38%, @theme_titlebar_foreground_backdrop_breeze 62%, transparent 62%),
-        linear-gradient(to bottom left, transparent 38%, @theme_titlebar_foreground_backdrop_breeze 38%, @theme_titlebar_foreground_backdrop_breeze 62%, transparent 62%);
-    background-size: 8px 8px, 8px 8px;
+    border-image: none;
     background-position: center, center;
     background-repeat: no-repeat;
+    background-image:
+        linear-gradient(to right, currentColor 1px, transparent 1px, transparent 5px, currentColor 5px),
+        linear-gradient(to bottom, currentColor 1px, transparent 1px, transparent 5px, currentColor 5px);
+    background-size: 6px 6px, 6px 6px;
+}
+
+/* maximize: large box with a 2 px top edge */
+headerbar button.titlebutton.maximize:not(.nn):not(.nn),
+.titlebar button.titlebutton.maximize:not(.nn):not(.nn) {
+    box-shadow: none;
+    border-image: none;
+    background-position: center, center;
+    background-repeat: no-repeat;
+    background-image:
+        linear-gradient(to right, currentColor 1px, transparent 1px, transparent 9px, currentColor 9px),
+        linear-gradient(to bottom, currentColor 2px, transparent 2px, transparent 9px, currentColor 9px);
+    background-size: 10px 10px, 10px 10px;
+}
+
+/* close: X */
+headerbar button.titlebutton.close:not(.nn):not(.nn),
+.titlebar button.titlebutton.close:not(.nn):not(.nn) {
+    box-shadow: none;
+    border-image: none;
+    background-position: center, center;
+    background-repeat: no-repeat;
+    background-image:
+        linear-gradient(to bottom right, transparent 38%, currentColor 38%, currentColor 62%, transparent 62%),
+        linear-gradient(to bottom left, transparent 38%, currentColor 38%, currentColor 62%, transparent 62%);
+    background-size: 8px 8px, 8px 8px;
 }

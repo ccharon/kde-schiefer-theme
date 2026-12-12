@@ -1,20 +1,24 @@
 #!/usr/bin/env python3
 """Tileable retro wallpaper patterns (original designs in a CDE-like mood).
    python3 make_patterns.py            -> tiles/*.png + comparison.png
+   python3 make_patterns.py --check    exit 1 if these files are out of date
 """
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
+import contextlib
+import io
 import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "common"))
 import schiefercolors as sc  # noqa: E402
-OUT = os.path.join(HERE, "tiles"); os.makedirs(OUT, exist_ok=True)
+import generated  # noqa: E402
+OUT = os.path.join(HERE, "tiles")
 
 # muted slate blue, few levels (dark -> light): the backdrop ramp around level BASE
 BASE = 2
-RAMP = np.array(sc.ramp((104, 121, 155)), np.uint8)
+RAMP = np.array(sc.ramp(sc.BACKDROP_BASE), np.uint8)
 
 def per_noise(n, cutoff, seed):
     """periodic (tileable) noise through an FFT low-pass, 0..1"""
@@ -106,9 +110,8 @@ def twill(n=32):
     idx = np.choose(d, [3,3,2,2,2,1,2,2])
     return RAMP[idx]
 
-PATTERNS = [("leinen","Linen",linen()),("pflaster","Paving",paving()),
-            ("wellen","Waves",waves()),("granit","Granite",granite()),
-            ("rauten","Diamonds",diamonds()),("koeper","Twill",twill())]
+TILES = {"leinen": linen, "pflaster": paving, "wellen": waves, "granit": granite, "rauten": diamonds, "koeper": twill}
+PATTERNS = [(key, name, TILES[key]()) for key, name, _ in sc.PATTERNS]
 
 def tiled(tile, w, h):
     t = Image.fromarray(tile.astype(np.uint8))
@@ -118,16 +121,26 @@ def tiled(tile, w, h):
             im.paste(t, (x, y))
     return im
 
-if __name__ == "__main__":
+def main(out, sheet_path):
+    os.makedirs(out, exist_ok=True)
     W, H = 420, 260
     sheet = Image.new("RGB", (3*W + 40, 2*H + 90), (230,230,230))
     d = ImageDraw.Draw(sheet)
     try: font = ImageFont.truetype("/usr/share/fonts/noto/NotoSans-Regular.ttf", 18)
     except OSError: font = ImageFont.load_default()
     for i, (key, name, tile) in enumerate(PATTERNS):
-        Image.fromarray(tile.astype(np.uint8)).save(os.path.join(OUT, f"{key}.png"))
+        Image.fromarray(tile.astype(np.uint8)).save(os.path.join(out, f"{key}.png"))
         x = 10 + (i % 3)*(W+10); y = 10 + (i//3)*(H+40)
         sheet.paste(tiled(tile, W, H), (x, y))
         d.text((x, y+H+6), f"{i+1}  {name}  ({tile.shape[1]}×{tile.shape[0]} px tile)", fill=(30,30,30), font=font)
-    sheet.save(os.path.join(HERE, "comparison.png"))
-    print(os.path.join(HERE, "comparison.png"))
+    sheet.save(sheet_path)
+    print(sheet_path)
+
+if __name__ == "__main__":
+    if generated.wants_check():
+        with generated.tempdir() as tmp:
+            with contextlib.redirect_stdout(io.StringIO()):
+                main(os.path.join(tmp, "tiles"), os.path.join(tmp, "comparison.png"))
+            sys.exit(max(generated.compare(os.path.join(tmp, "tiles"), OUT, exact=True),
+                         generated.compare(tmp, HERE)))
+    main(OUT, os.path.join(HERE, "comparison.png"))

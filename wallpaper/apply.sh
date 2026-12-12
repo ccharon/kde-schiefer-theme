@@ -1,6 +1,6 @@
 #!/bin/bash
 # Sets a Schiefer pattern as the wallpaper on all screens.
-#   schiefer-wallpaper [pattern]    (default: koeper; choices: leinen pflaster wellen granit rauten koeper)
+#   schiefer-wallpaper [pattern]    (default: koeper; choices: the file names in tiles/)
 #
 # Plasma 6 cannot tile and always loads images scaled to the screen size.
 # So the pattern is assembled into a pixel-exact full image for each screen size.

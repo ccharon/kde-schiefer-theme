@@ -71,6 +71,9 @@ SchieferKcm::SchieferKcm(QObject *parent, const KPluginMetaData &data, const QVa
     setButtons(Help | Default | Apply);
     for (const Schiefer::Option &o : Schiefer::options()) {
         m_defaults.insert(keyOf(o.id), o.defaultValue);
+        if (o.isNumber()) {
+            m_ranges.insert(keyOf(o.id), QVariantMap{{QStringLiteral("min"), o.min}, {QStringLiteral("max"), o.max}});
+        }
     }
     connect(m_values, &QQmlPropertyMap::valueChanged, this, &SchieferKcm::updateState);
 }

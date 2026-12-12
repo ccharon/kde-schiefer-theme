@@ -3,6 +3,7 @@
       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
       xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0 http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
 
+  <include>schieferconfig.h</include>
   <kcfgfile name="schieferrc"/>
 
   <!-- common options -->
@@ -44,17 +45,17 @@
     <!-- animations -->
     <!-- Schiefer: off by default because Motif reacts instantly; true enables the Breeze transitions -->
     <entry name="AnimationsEnabled" type="Bool">
-      <default>false</default>
+      <default code="true">SchieferConfig::AnimationsEnabled.fallback</default>
     </entry>
 
     <!-- Schiefer: radio buttons as a Motif 1.2 diamond (false = round as in CDE with Motif 2) -->
     <entry name="RadioDiamond" type="Bool">
-      <default>false</default>
+      <default code="true">SchieferConfig::RadioDiamond.fallback</default>
     </entry>
 
     <!-- Schiefer: 1 px edges on controls as CDE (enableThinThickness); false = 2 px Motif 1.2 edges -->
     <entry name="ThinBevels" type="Bool">
-      <default>true</default>
+      <default code="true">SchieferConfig::ThinBevels.fallback</default>
     </entry>
 
     <entry name="AnimationSteps" type = "Int">

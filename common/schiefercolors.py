@@ -92,6 +92,14 @@ def brightness(rgb):
     return brightness16(tuple(to16(c) for c in rgb[:3])) / XmMAX_SHORT
 
 
+def _medium_factors(b):
+    """Percentages (top, bottom, select) of CalculateColorsForMediumBackground at brightness b."""
+    ts = XmCOLOR_LO_TS_FACTOR + _cdiv(b * (XmCOLOR_HI_TS_FACTOR - XmCOLOR_LO_TS_FACTOR), XmMAX_SHORT)
+    bs = XmCOLOR_LO_BS_FACTOR + _cdiv(b * (XmCOLOR_HI_BS_FACTOR - XmCOLOR_LO_BS_FACTOR), XmMAX_SHORT)
+    sel = XmCOLOR_LO_SEL_FACTOR + _cdiv(b * (XmCOLOR_HI_SEL_FACTOR - XmCOLOR_LO_SEL_FACTOR), XmMAX_SHORT)
+    return ts, bs, sel
+
+
 def motif_colors16(bg16):
     """Color.c: CalculateColorsRGB() on 16-bit values -> dict with fg/top/bottom/select (16 bit)."""
     b = brightness16(bg16)
@@ -115,12 +123,10 @@ def motif_colors16(bg16):
         ts = toward_black(XmCOLOR_LITE_TS_FACTOR)
     else:
         m = "medium"
-        f = XmCOLOR_LO_SEL_FACTOR + _cdiv(b * (XmCOLOR_HI_SEL_FACTOR - XmCOLOR_LO_SEL_FACTOR), XmMAX_SHORT)
-        sel = toward_black(f)
-        f = XmCOLOR_LO_BS_FACTOR + _cdiv(b * (XmCOLOR_HI_BS_FACTOR - XmCOLOR_LO_BS_FACTOR), XmMAX_SHORT)
-        bs = toward_black(f)
-        f = XmCOLOR_LO_TS_FACTOR + _cdiv(b * (XmCOLOR_HI_TS_FACTOR - XmCOLOR_LO_TS_FACTOR), XmMAX_SHORT)
-        ts = toward_white(f)
+        fts, fbs, fsel = _medium_factors(b)
+        sel = toward_black(fsel)
+        bs = toward_black(fbs)
+        ts = toward_white(fts)
     return {"fg": fg, "top": ts, "bottom": bs, "select": sel, "model": m}
 
 
@@ -136,9 +142,16 @@ def motif_colors(rgb):
 # Source of the ramp tables in schiefercolors.h, the backdrop plugin (Palette.js) and the SDDM theme
 # (backdrops/twill.js); common/make_tables.py writes them.
 
-# Offsets of the six pattern levels from the base color (level 2); with #68799b this gives the
+# Offsets of the six pattern levels from the base color (level 2); with BACKDROP_BASE this gives the
 # original slate blue palette.
 RAMP_DELTA = ((-20, -23, -27), (-10, -11, -13), (0, 0, 0), (10, 11, 11), (22, 22, 21), (36, 35, 33))
+BACKDROP_BASE = (104, 121, 155)      # #68799b; twill in this color is the image of wallpaper/apply.sh
+
+# Backdrop patterns in menu order: key (file name, stored in user configs), English and German name.
+# SOLID is the plugin's plain fill, which has no tile of its own.
+PATTERNS = (("koeper", "Twill", "Köper"), ("leinen", "Linen", "Leinen"), ("rauten", "Diamonds", "Rauten"),
+            ("granit", "Granite", "Granit"), ("wellen", "Waves", "Wellen"), ("pflaster", "Paving", "Pflaster"))
+SOLID = ("flach", "Solid", "Einfarbig")
 
 
 def ramp(rgb):
@@ -153,6 +166,20 @@ def ramp(rgb):
 
 
 # ---------------------------------------------------------------- small helpers
+
+def luminance(rgb):
+    """WCAG relative luminance of an 8-bit color."""
+    def ch(v):
+        v /= 255
+        return v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4
+    return 0.2126 * ch(rgb[0]) + 0.7152 * ch(rgb[1]) + 0.0722 * ch(rgb[2])
+
+
+def contrast(a, b):
+    """WCAG contrast ratio of two 8-bit colors."""
+    la, lb = sorted((luminance(a), luminance(b)), reverse=True)
+    return (la + 0.05) / (lb + 0.05)
+
 
 def parse(spec):
     """'#rrggbb', 'rrggbb', 'r,g,b', KDE's 'r,g,b,a' or a tuple of ints -> (r, g, b); ValueError otherwise."""
@@ -207,10 +234,7 @@ def factors(rgb):
         return (XmCOLOR_DARK_TS_FACTOR / 100, -XmCOLOR_DARK_BS_FACTOR / 100, -XmCOLOR_DARK_SEL_FACTOR / 100)
     if b > XmCOLOR_LITE_THRESHOLD:
         return (-XmCOLOR_LITE_TS_FACTOR / 100, XmCOLOR_LITE_BS_FACTOR / 100, XmCOLOR_LITE_SEL_FACTOR / 100)
-    ts = XmCOLOR_LO_TS_FACTOR + _cdiv(b * (XmCOLOR_HI_TS_FACTOR - XmCOLOR_LO_TS_FACTOR), XmMAX_SHORT)
-    bs = XmCOLOR_LO_BS_FACTOR + _cdiv(b * (XmCOLOR_HI_BS_FACTOR - XmCOLOR_LO_BS_FACTOR), XmMAX_SHORT)
-    sel = XmCOLOR_LO_SEL_FACTOR + _cdiv(b * (XmCOLOR_HI_SEL_FACTOR - XmCOLOR_LO_SEL_FACTOR), XmMAX_SHORT)
-    return (ts / 100, bs / 100, sel / 100)
+    return tuple(f / 100 for f in _medium_factors(b))
 
 
 # ---------------------------------------------------------------- login and boot screens

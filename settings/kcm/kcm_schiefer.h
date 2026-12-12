@@ -12,6 +12,8 @@ class SchieferKcm : public KQuickConfigModule
     // Current values by camelCase key ("thinBevels", "palette", "systemPalette", ...). Undefined: mixed.
     Q_PROPERTY(QQmlPropertyMap *values READ values CONSTANT)
     Q_PROPERTY(QVariantMap defaults READ defaultValues CONSTANT)
+    // Number options by key: {min, max}
+    Q_PROPERTY(QVariantMap ranges READ ranges CONSTANT)
     // Keys whose option has nothing to switch right now (for example no launcher in the panels)
     Q_PROPERTY(QStringList unavailable READ unavailable NOTIFY stateChanged)
     Q_PROPERTY(QVariantList palettes READ palettes NOTIFY stateChanged)
@@ -33,6 +35,10 @@ public:
     QVariantMap defaultValues() const
     {
         return m_defaults;
+    }
+    QVariantMap ranges() const
+    {
+        return m_ranges;
     }
     QStringList unavailable() const
     {
@@ -89,6 +95,7 @@ private:
     QQmlPropertyMap *m_values;
     QVariantMap m_saved;
     QVariantMap m_defaults;
+    QVariantMap m_ranges;
     QStringList m_unavailable;
     QVariantList m_palettes;
     QVariantList m_systemPalettes;
