@@ -143,8 +143,11 @@ QT_PLUGIN_PATH=settings/build/bin kcmshell6 kcm_schiefer   # settings module fro
 `tools/screenshot.sh` documents its environment variables (`BR_WIDTH`, `BR_SCALE`, `BR_DATA_DIRS`,
 `BR_SHELL_CMD`, ...) in its header. Build directories are `<part>/build` (`cmake -S <part> -B <part>/build -G Ninja`).
 
-Releases: set `VERSION` and the same version in `greeter/sddm/schiefer/metadata.desktop` and
-`lookandfeel/schiefer.desktop/metadata.json`, commit, run `tools/make-dist.sh`, attach `dist/schiefer-<version>.tar.xz` to a GitHub release
+Versions: raise `VERSION` and the same version in `greeter/sddm/schiefer/metadata.desktop` and
+`lookandfeel/schiefer.desktop/metadata.json` in the first commit after a release. Local builds then never carry the name of a
+published tarball. `tools/make-dist.sh` refuses a version whose tag is on another commit.
+
+Releases: commit, run `tools/make-dist.sh`, attach `dist/schiefer-<version>.tar.xz` to a GitHub release
 `v<version>`, and copy the ebuilds from `dist/overlay` into the overlay with a new Manifest.
 
 ## Known limitations
