@@ -53,6 +53,7 @@ Kirigami.FormLayout {
     QQC2.ButtonGroup { id: backdropGroup }
 
     QQC2.RadioButton {
+        id: paletteRadio
         Kirigami.FormData.label: i18n("Backdrop:")
         QQC2.ButtonGroup.group: backdropGroup
         text: i18n("Desktop color of the palette")
@@ -78,11 +79,12 @@ Kirigami.FormLayout {
                 hoverEnabled: true
                 QQC2.ToolTip.visible: hovered
                 QQC2.ToolTip.text: i18n("Desktop color %1", index + 1)
+                Accessible.name: QQC2.ToolTip.text
                 onClicked: kcm.values.systemBackdrop = String(index + 1)
                 background: Rectangle {
                     color: swatch.modelData
-                    border.width: swatch.selected ? 3 : 1
-                    border.color: swatch.selected ? Kirigami.Theme.highlightColor : Qt.darker(swatch.modelData, 1.5)
+                    border.width: swatch.selected || swatch.visualFocus ? 3 : 1
+                    border.color: swatch.selected || swatch.visualFocus ? Kirigami.Theme.highlightColor : Qt.darker(swatch.modelData, 1.5)
                     opacity: swatch.enabled ? 1 : 0.4
                 }
             }
@@ -100,6 +102,7 @@ Kirigami.FormLayout {
         QQC2.Button {
             enabled: customRadio.checked
             implicitWidth: Kirigami.Units.gridUnit * 3
+            Accessible.name: i18n("Choose the backdrop color")
             onClicked: colorDialog.open()
             contentItem: Rectangle {
                 color: page.customBackdrop ? kcm.values.systemBackdrop : "transparent"
@@ -116,7 +119,11 @@ Kirigami.FormLayout {
         selectedColor: page.customBackdrop ? kcm.values.systemBackdrop
             : (page.systemPalette && page.systemPalette.desktopColors.length > 0 ? page.systemPalette.desktopColors[0] : "#808080")
         onAccepted: kcm.values.systemBackdrop = selectedColor.toString().toLowerCase()
-        onRejected: if (!page.customBackdrop) customRadio.checked = false
+        // the button group already moved the check; restore both bindings
+        onRejected: {
+            paletteRadio.checked = Qt.binding(() => !page.customBackdrop);
+            customRadio.checked = Qt.binding(() => page.customBackdrop);
+        }
     }
 
     QQC2.Label {

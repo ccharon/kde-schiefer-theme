@@ -16,12 +16,13 @@ QQC2.AbstractButton {
 
     QQC2.ToolTip.visible: hovered
     QQC2.ToolTip.text: scheme.name
+    Accessible.name: scheme.name
     QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
 
     background: Rectangle {
         color: tile.scheme.window
-        border.width: tile.checked ? 3 : 1
-        border.color: tile.checked ? Kirigami.Theme.highlightColor
+        border.width: tile.checked || tile.visualFocus ? 3 : 1
+        border.color: tile.checked || tile.visualFocus ? Kirigami.Theme.highlightColor
             : tile.hovered ? Kirigami.Theme.hoverColor : Qt.darker(tile.scheme.window, 1.6)
     }
 

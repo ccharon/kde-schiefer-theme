@@ -67,7 +67,11 @@ private:
 
     void update()
     {
-        Schiefer::gtkColorsWrite(Schiefer::gtkColorsEnabled());
+        QStringList errors;
+        Schiefer::gtkColorsWrite(Schiefer::gtkColorsEnabled(), &errors);
+        for (const QString &e : std::as_const(errors)) {
+            qWarning("Schiefer: %s", qPrintable(e));
+        }
     }
 
     QFileSystemWatcher m_files;

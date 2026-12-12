@@ -33,7 +33,7 @@ struct Changes {
     QList<std::function<void(Changes &)>> later;
 };
 
-// Runs `later`, then the reloads, then `done`. Returns at once; the work happens on the event loop.
+// Runs `later`, then the reloads, then `done`; blocks with nested event loops and calls `done` before returning.
 void finish(Changes *changes, const std::function<void()> &done);
 
 // ---------------------------------------------------------------- KConfig and Plasma
@@ -43,7 +43,8 @@ QString readEntry(const QString &file, const QStringList &groups, const QString 
 void writeEntry(const QString &file, const QStringList &groups, const QString &key, const QVariant &value, bool notify);
 
 bool plasmaRunning();
-QString plasmaJs(const QString &script);
+// timeoutMs: reads while the settings page loads pass a short one, so a hung plasmashell cannot freeze it
+QString plasmaJs(const QString &script, int timeoutMs = 30000);
 
 // ---------------------------------------------------------------- Options
 

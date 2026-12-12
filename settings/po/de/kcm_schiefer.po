@@ -351,3 +351,12 @@ msgstr "Schiefer-Mauszeiger"
 
 msgid "Off: Breeze cursors."
 msgstr "Aus: Breeze-Mauszeiger."
+
+msgid "Cannot replace %1."
+msgstr "%1 kann nicht ersetzt werden."
+
+msgid "Log out and in again: the running Plasma session still uses the removed copy of its shell."
+msgstr "Bitte ab- und wieder anmelden: Die laufende Plasma-Sitzung nutzt noch die entfernte Kopie ihrer Shell."
+
+msgid "Choose the backdrop color"
+msgstr "Hintergrundfarbe wählen"

@@ -184,7 +184,9 @@ bool plasmaRunning()
     return iface && iface->isServiceRegistered(QStringLiteral("org.kde.plasmashell"));
 }
 
-QString plasmaJs(const QString &script)
+static constexpr int ReadTimeout = 3000;
+
+QString plasmaJs(const QString &script, int timeoutMs)
 {
     if (!plasmaRunning()) {
         throw Error{i18n("Plasma is not running. This setting needs a running Plasma session.")};
@@ -194,7 +196,7 @@ QString plasmaJs(const QString &script)
                                                       QStringLiteral("org.kde.PlasmaShell"),
                                                       QStringLiteral("evaluateScript"));
     msg << script;
-    const QDBusMessage reply = QDBusConnection::sessionBus().call(msg, QDBus::Block, 30000);
+    const QDBusMessage reply = QDBusConnection::sessionBus().call(msg, QDBus::Block, timeoutMs);
     if (reply.type() != QDBusMessage::ReplyMessage) {
         throw Error{i18n("Plasma script failed: %1", reply.errorMessage())};
     }
@@ -390,10 +392,9 @@ static void gtkReload(Changes *changes, const std::function<void()> &done)
 }
 
 // ---------------------------------------------------------------- Exact Motif colors for GTK
-// retro.css approximates the Motif light, shadow and select colors with fixed mix() fractions, because CSS
-// cannot compute the formula. kde-gtk-config writes the color scheme to ~/.config/gtk-{3,4}.0/colors.css,
-// which GTK loads above the theme, so the exact colors are appended there. kde-gtk-config rewrites the file
-// on every color scheme change; the kded module appends the block again each time.
+// CSS cannot compute the Motif formula, so retro.css only approximates it. The exact colors go at the end of
+// ~/.config/gtk-{3,4}.0/colors.css, which GTK loads above the theme; kde-gtk-config rewrites that file on
+// every scheme change, and the kded module appends the block again.
 
 static const QString GTK_COLORS_BEGIN = QStringLiteral("/* schiefer-config: exact Motif colors (begin). Generated, do not edit. */");
 static const QString GTK_COLORS_END = QStringLiteral("/* schiefer-config: exact Motif colors (end) */");
@@ -574,7 +575,7 @@ static QVariant kickerRead()
         types = plasmaJs(QStringLiteral(
                              "var t = [];\nfor (var i = 0; i < panels().length; i++) {\n"
                              "  var ws = panels()[i].widgets();\n"
-                             "  for (var j = 0; j < ws.length; j++) t.push(ws[j].type);\n}\nprint(t.join(\",\"));"))
+                             "  for (var j = 0; j < ws.length; j++) t.push(ws[j].type);\n}\nprint(t.join(\",\"));"), ReadTimeout)
                     .split(QLatin1Char(','));
     } else {
         bool ok = false;
@@ -689,7 +690,7 @@ for (var i = 0; i < ds.length; i++) {
     r.push(String(ds[i].readConfig(%2, %3)));
 }
 print(r.join(","));)")
-                                                 .arg(jsStr(BACKDROP), jsStr(key), fallback ? QStringLiteral("true") : QStringLiteral("false")));
+                                                 .arg(jsStr(BACKDROP), jsStr(key), fallback ? QStringLiteral("true") : QStringLiteral("false")), ReadTimeout);
                 QSet<bool> values;
                 for (const QString &v : out.split(QLatin1Char(','), Qt::SkipEmptyParts)) {
                     values.insert(asBool(v, fallback));
@@ -732,7 +733,7 @@ static QVariant patternRead()
     if (!plasmaRunning()) {
         return {};
     }
-    const QString out = plasmaJs(QStringLiteral("var r = []; var ds = desktops();\nfor (var i = 0; i < ds.length; i++) r.push(ds[i].wallpaperPlugin);\nprint(r.join(\",\"));"));
+    const QString out = plasmaJs(QStringLiteral("var r = []; var ds = desktops();\nfor (var i = 0; i < ds.length; i++) r.push(ds[i].wallpaperPlugin);\nprint(r.join(\",\"));"), ReadTimeout);
     QSet<bool> values;
     for (const QString &v : out.split(QLatin1Char(','), Qt::SkipEmptyParts)) {
         values.insert(v == BACKDROP);
@@ -797,10 +798,9 @@ static void animWrite(Changes &c, const QVariant &v)
 }
 
 // ---------------------------------------------------------------- Lock screen
-// Plasma 6 loads the lock screen only from the shell package, and a separate shell package would mean a
-// separate panel configuration. So the installed Plasma shell is copied to ~/.local/share (same ID, takes
-// precedence) with contents/lockscreen replaced by Schiefer's files. Symlinks fail because KPackage
-// rejects paths outside the package. schiefer-lockscreen-refresh rebuilds the copy at login after updates.
+// Plasma 6 loads the lock screen only from the shell package, so the Plasma shell is copied to ~/.local/share
+// (same ID, takes precedence) with Schiefer's lockscreen; KPackage rejects symlinks out of the package.
+// schiefer-lockscreen-refresh rebuilds the copy at login after updates.
 
 static const QString SHELL_ID = QStringLiteral("org.kde.plasma.desktop");
 static const QString LOCK_MARKER = QStringLiteral(".schiefer-lockscreen");
@@ -933,27 +933,36 @@ void lockBuild(bool onlyIfStale)
             throw Error{i18n("Cannot copy the Schiefer lock screen to %1.", lockdir)};
         }
     }
-    writeText(fresh + QLatin1Char('/') + LOCK_MARKER,
-              QStringLiteral("# generated by Schiefer: copy of the Plasma shell with the Schiefer lock screen\nshell=%1\nschiefer=%2\nfingerprint=%3\n")
-                  .arg(shell, ours, fp));
+    try {
+        writeText(fresh + QLatin1Char('/') + LOCK_MARKER,
+                  QStringLiteral("# generated by Schiefer: copy of the Plasma shell with the Schiefer lock screen\nshell=%1\nschiefer=%2\nfingerprint=%3\n")
+                      .arg(shell, ours, fp));
+    } catch (const Error &) {
+        QDir(fresh).removeRecursively();
+        throw;
+    }
     const QString old = target + QStringLiteral(".schiefer-old");
     QDir(old).removeRecursively();
-    if (lexists(target)) {
-        QDir().rename(target, old);
+    if (lexists(target) && !QDir().rename(target, old)) {
+        QDir(fresh).removeRecursively();
+        throw Error{i18n("Cannot replace %1.", target)};
     }
     if (!QDir().rename(fresh, target)) {
+        QDir().rename(old, target);
+        QDir(fresh).removeRecursively();
         throw Error{i18n("Cannot create %1.", target)};
     }
     QDir(old).removeRecursively();
 }
 
-static void lockWrite(Changes &, const QVariant &v)
+static void lockWrite(Changes &c, const QVariant &v)
 {
     const QString target = lockTarget();
     if (v.toBool()) {
         lockBuild(false);
     } else if (lockIsOurs(target)) {
         QDir(target).removeRecursively();
+        c.notes << i18n("Log out and in again: the running Plasma session still uses the removed copy of its shell.");
     } else if (lexists(target)) {
         throw Error{i18n("%1 does not belong to Schiefer and was left untouched.", target)};
     }
@@ -1215,12 +1224,13 @@ static QString backdropColor(const QString &choice, const QString &path)
 static QByteArray tilePng(const QString &color)
 {
     const QStringList tokens = readText(SDDM_THEME + QStringLiteral("/backdrops/koeper.pgm")).split(QRegularExpression(QStringLiteral("\\s+")), Qt::SkipEmptyParts);
-    if (tokens.size() < 4) {
+    if (tokens.size() < 4 || tokens[0] != QLatin1String("P2") || tokens[3] != QLatin1String("5")) {
         throw Error{i18n("koeper.pgm is missing or broken")};
     }
+    // the tile is a small repeating pattern; the bound keeps w * h far from overflowing
     const int w = tokens[1].toInt();
     const int h = tokens[2].toInt();
-    if (w <= 0 || h <= 0 || tokens.size() < 4 + w * h) {
+    if (w <= 0 || h <= 0 || w > 512 || h > 512 || tokens.size() < 4 + qsizetype(w) * h) {
         throw Error{i18n("koeper.pgm is missing or broken")};
     }
     const auto levels = SchieferColors::ramp(QColor(color));
@@ -1247,11 +1257,14 @@ static QString hexOf(const QColor &c)
     return c.name();
 }
 
-// Palette keys and the backdrop into theme.conf.user. Other keys there stay, and so does a background image
-// chosen on the SDDM settings page unless replaceImage is set.
-static void sddmWrite(const Palette &p, bool replaceImage, QStringList &notes)
+struct SddmPlan {
+    QList<std::pair<QString, QString>> roles;
+    QString color;
+};
+
+// Everything theme.conf.user gets, worked out before any system file changes; throws on a broken palette.
+static SddmPlan sddmPlan(const Palette &p, const QString &backdrop)
 {
-    const QString userConf = SDDM_THEME + QStringLiteral("/theme.conf.user");
     KConfig scheme(p.path, KConfig::SimpleConfig);
     // The roles of the lock screen (greeter/kit/Pal.qml, through Kirigami), as SDDM theme keys.
     const QList<std::pair<QString, QString>> roles = {
@@ -1263,11 +1276,18 @@ static void sddmWrite(const Palette &p, bool replaceImage, QStringList &notes)
         {QStringLiteral("activeTextColor"), hexOf(schemeColor(scheme, QStringLiteral("Colors:Selection"), QStringLiteral("ForegroundNormal")))},
         {QStringLiteral("alertColor"), hexOf(schemeColor(scheme, QStringLiteral("Colors:Window"), QStringLiteral("ForegroundNegative")))},
     };
-    const QString color = backdropColor(systemBackdropRead(), p.path);
+    return {roles, backdropColor(backdrop, p.path)};
+}
 
+// The plan into theme.conf.user. Other keys there stay, and so does a background image chosen on the
+// SDDM settings page unless replaceImage is set.
+static void sddmWrite(const SddmPlan &plan, bool replaceImage, QStringList &notes)
+{
+    const QString userConf = SDDM_THEME + QStringLiteral("/theme.conf.user");
+    const QString &color = plan.color;
     KConfig cfg(userConf, KConfig::SimpleConfig);
     KConfigGroup g = cfg.group(QStringLiteral("General"));
-    for (const auto &[key, value] : roles) {
+    for (const auto &[key, value] : plan.roles) {
         g.writeEntry(key, value);
     }
     g.writeEntry("backgroundColor", color);
@@ -1290,30 +1310,34 @@ static void sddmWrite(const Palette &p, bool replaceImage, QStringList &notes)
 void systemApply(const QString &palette, const QString &backdrop, QStringList &notes)
 {
     const QList<Palette> available = palettes(true);
-    if (!palette.isEmpty()) {
-        const auto it = std::find_if(available.begin(), available.end(), [&](const Palette &p) {
-            return p.id == palette;
+    const auto find = [&](const QString &id) {
+        return std::find_if(available.begin(), available.end(), [&](const Palette &p) {
+            return p.id == id;
         });
-        if (it == available.end()) {
-            throw Error{i18n("Unknown palette %1", palette)};
-        }
+    };
+    if (!palette.isEmpty() && find(palette) == available.end()) {
+        throw Error{i18n("Unknown palette %1", palette)};
+    }
+    const QString target = palette.isEmpty() ? systemPaletteRead() : palette;
+    const QString choice = backdrop.isEmpty() ? systemBackdropRead() : backdropChoice(backdrop);
+    const auto it = find(target);
+    const bool sddm = it != available.end() && QFileInfo(SDDM_THEME).isDir();
+    // a palette that cannot serve the login screen leaves every system file as it was
+    const SddmPlan plan = sddm ? sddmPlan(*it, choice) : SddmPlan{};
+
+    if (!palette.isEmpty()) {
         writeSystemFile(SYSTEM_PALETTE,
                         QStringLiteral("# written by the Schiefer settings; read by the SDDM theme and the boot screen\n%1\n").arg(palette).toUtf8());
     }
     if (!backdrop.isEmpty()) {
-        const QString choice = backdropChoice(backdrop);
         writeSystemFile(SYSTEM_BACKDROP,
                         QStringLiteral("# written by the Schiefer settings; desktop color 1-8 of the system palette or #rrggbb\n%1\n").arg(choice).toUtf8());
     }
-    const QString current = systemPaletteRead();
-    const auto it = std::find_if(available.begin(), available.end(), [&](const Palette &p) {
-        return p.id == current;
-    });
-    if (it == available.end() || !QFileInfo(SDDM_THEME).isDir()) {
-        notes << i18n("The SDDM theme or the system palette %1 is not installed.", current);
+    if (!sddm) {
+        notes << i18n("The SDDM theme or the system palette %1 is not installed.", target);
         return;
     }
-    sddmWrite(*it, !backdrop.isEmpty(), notes);
+    sddmWrite(plan, !backdrop.isEmpty(), notes);
     notes << i18n("The login screen uses the new settings from the next time it starts.");
     if (!palette.isEmpty() && QFileInfo(PLYMOUTH_PALETTES + QLatin1Char('/') + palette).isDir()) {
         notes << i18n("The boot screen uses the new palette after the next initramfs build (dracut, for example with the next kernel).");
