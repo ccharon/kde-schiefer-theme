@@ -49,6 +49,13 @@ for src in "$DIST"/overlay/x11-themes/*/; do
     # other versions in the overlay stay, for example one kept for rollback
     install -d -o root -g root -m 0755 "$dest"
     cp "$src/metadata.xml" "$src/$pkg-$V.ebuild" "$dest/"
+    # digest covers every ebuild here and would try to fetch a kept version's missing tarball
+    for e in "$dest/$pkg"-*.ebuild; do
+        v="${e##*/"$pkg"-}"; v="${v%.ebuild}"
+        [ "$v" = "$V" ] || [ -f "$DISTDIR/schiefer-$v.tar.xz" ] && continue
+        echo "removed $pkg-$v: schiefer-$v.tar.xz is not in $DISTDIR"
+        rm -f "$e"
+    done
     rm -f "$dest/Manifest"
     ebuild "$dest/$pkg-$V.ebuild" digest
     chown -R root:root "$dest"

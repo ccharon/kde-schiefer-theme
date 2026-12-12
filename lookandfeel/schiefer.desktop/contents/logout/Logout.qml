@@ -133,8 +133,12 @@ Item {
                         text: {
                             const n = root.remainingTime;
                             switch (sdtype) {
-                            case ShutdownType.ShutdownTypeReboot: return T.t("Neustart in %1 s", "Restarting in %1 s").arg(n);
-                            case ShutdownType.ShutdownTypeHalt: return T.t("Herunterfahren in %1 s", "Shutting down in %1 s").arg(n);
+                            case ShutdownType.ShutdownTypeReboot: return softwareUpdatePending
+                                ? T.t("Aktualisierung und Neustart in %1 s", "Updating and restarting in %1 s").arg(n)
+                                : T.t("Neustart in %1 s", "Restarting in %1 s").arg(n);
+                            case ShutdownType.ShutdownTypeHalt: return softwareUpdatePending
+                                ? T.t("Aktualisierung und Herunterfahren in %1 s", "Updating and shutting down in %1 s").arg(n)
+                                : T.t("Herunterfahren in %1 s", "Shutting down in %1 s").arg(n);
                             default: return T.t("Abmeldung in %1 s", "Logging out in %1 s").arg(n);
                             }
                         }
@@ -175,42 +179,50 @@ Item {
             }
             Etch { base: pal.bg; Layout.fillWidth: true }
 
-            // button row as in a Motif dialog: equal widths, default button with a ring
-            RowLayout {
+            // button row as in a Motif dialog: equal widths, default button with a ring;
+            // wraps into more rows when all options and the update buttons do not fit the screen
+            GridLayout {
                 id: buttons
-                spacing: Math.round(pal.u / 2)
+                readonly property var shown: root.visibleButtons()
+                readonly property real cellW: Math.max(0, ...shown.map(b => b.implicitWidth))
+                columnSpacing: Math.round(pal.u / 2)
+                rowSpacing: Math.round(pal.u / 2)
+                columns: Math.max(1, Math.min(shown.length,
+                    Math.floor((root.width * 0.9 + columnSpacing) / (cellW + columnSpacing))))
                 Layout.fillWidth: true
-                uniformCellSizes: true
-                MButton { id: bLogout; pal: pal; text: T.t("&Abmelden", "&Log Out"); Layout.fillWidth: true
+                uniformCellWidths: true
+                MButton { id: bLogout; pal: pal; Layout.minimumWidth: implicitWidth; text: T.t("&Abmelden", "&Log Out"); Layout.fillWidth: true
                     visible: canLogout && (sdtype === ShutdownType.ShutdownTypeNone || root.showAllOptions)
                     isDefault: sdtype === ShutdownType.ShutdownTypeNone || root.showAllOptions
                     onClicked: root.logoutRequested() }
                 // with a pending offline update the plain actions stay available next to the update ones
-                MButton { id: bRebootUpdate; pal: pal; Layout.fillWidth: true
+                MButton { id: bRebootUpdate; pal: pal; Layout.minimumWidth: implicitWidth; Layout.fillWidth: true
                     text: T.t("Aktualisieren + Ne&ustart", "&Update + Restart")
                     visible: softwareUpdatePending && bReboot.visible
+                    isDefault: softwareUpdatePending && sdtype === ShutdownType.ShutdownTypeReboot
                     onClicked: root.rebootUpdateRequested() }
-                MButton { id: bReboot; pal: pal; Layout.fillWidth: true
+                MButton { id: bReboot; pal: pal; Layout.minimumWidth: implicitWidth; Layout.fillWidth: true
                     text: T.t("&Neu starten", "&Restart")
                     visible: maysd && (sdtype === ShutdownType.ShutdownTypeReboot || root.showAllOptions)
-                    isDefault: sdtype === ShutdownType.ShutdownTypeReboot
+                    isDefault: !softwareUpdatePending && sdtype === ShutdownType.ShutdownTypeReboot
                     onClicked: root.rebootRequested() }
-                MButton { id: bHaltUpdate; pal: pal; Layout.fillWidth: true
+                MButton { id: bHaltUpdate; pal: pal; Layout.minimumWidth: implicitWidth; Layout.fillWidth: true
                     text: T.t("Aktualisieren + Aus&schalten", "Update + Shut D&own")
                     visible: softwareUpdatePending && bHalt.visible
+                    isDefault: softwareUpdatePending && sdtype === ShutdownType.ShutdownTypeHalt
                     onClicked: root.haltUpdateRequested() }
-                MButton { id: bHalt; pal: pal; Layout.fillWidth: true
+                MButton { id: bHalt; pal: pal; Layout.minimumWidth: implicitWidth; Layout.fillWidth: true
                     text: T.t("&Herunterfahren", "Shut &Down")
                     visible: maysd && (sdtype === ShutdownType.ShutdownTypeHalt || root.showAllOptions)
-                    isDefault: sdtype === ShutdownType.ShutdownTypeHalt
+                    isDefault: !softwareUpdatePending && sdtype === ShutdownType.ShutdownTypeHalt
                     onClicked: root.haltRequested() }
-                MButton { id: bSleep; pal: pal; text: T.t("&Bereitschaft", "Slee&p"); Layout.fillWidth: true
+                MButton { id: bSleep; pal: pal; Layout.minimumWidth: implicitWidth; text: T.t("&Bereitschaft", "Slee&p"); Layout.fillWidth: true
                     visible: spdMethods.SuspendState && root.showAllOptions
                     onClicked: root.suspendRequested(2) }
-                MButton { id: bHib; pal: pal; text: T.t("&Ruhezustand", "H&ibernate"); Layout.fillWidth: true
+                MButton { id: bHib; pal: pal; Layout.minimumWidth: implicitWidth; text: T.t("&Ruhezustand", "H&ibernate"); Layout.fillWidth: true
                     visible: spdMethods.HibernateState && root.showAllOptions
                     onClicked: root.suspendRequested(4) }
-                MButton { id: bCancel; pal: pal; text: T.t("Abbre&chen", "&Cancel"); Layout.fillWidth: true
+                MButton { id: bCancel; pal: pal; Layout.minimumWidth: implicitWidth; text: T.t("Abbre&chen", "&Cancel"); Layout.fillWidth: true
                     onClicked: root.cancelRequested() }
             }
         }
