@@ -147,12 +147,12 @@ def legible(fg, bg, toward, target=4.5):
     return out
 
 
-def colorset(bg, focus, hover, fg=None, accents=None):
+def colorset(bg, focus, hover):
     """One KDE color group from a surface (Motif: foreground, select color)."""
     m = sc.motif_colors(bg)
-    fg = fg or m["fg"]
+    fg = m["fg"]
     dark = fg == (255, 255, 255)
-    acc = accents or (ACCENTS_DARK if dark else ACCENTS_LIGHT)
+    acc = ACCENTS_DARK if dark else ACCENTS_LIGHT
     g = {
         "BackgroundNormal": bg,
         "BackgroundAlternate": sc.mix(bg, m["select"], 0.5),

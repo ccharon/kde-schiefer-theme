@@ -87,16 +87,6 @@ def brightness16(rgb16):
             + (luminosity * XmLUMINOSITY_FACTOR)) // 100
 
 
-def model(rgb):
-    """'dark', 'light' or 'medium' (which branch of CalculateColorsRGB applies)."""
-    b = brightness16(tuple(to16(c) for c in rgb[:3]))
-    if b < XmCOLOR_DARK_THRESHOLD:
-        return "dark"
-    if b > XmCOLOR_LITE_THRESHOLD:
-        return "light"
-    return "medium"
-
-
 def brightness(rgb):
     """Motif brightness of an 8-bit color as a fraction 0 ... 1."""
     return brightness16(tuple(to16(c) for c in rgb[:3])) / XmMAX_SHORT

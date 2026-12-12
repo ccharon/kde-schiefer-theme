@@ -57,6 +57,7 @@ int main()
 ROOT = os.path.dirname(HERE)
 JS_FILES = {
     "motif": "greeter/kit/Motif.js",
+    "tabbox": "kwin/tabbox/schiefer/contents/ui/motif.js",
     "palette": "wallpaper/plugin/package/contents/ui/Palette.js",
     "twill": "greeter/sddm/schiefer/backdrops/twill.js",
 }
@@ -70,10 +71,11 @@ const lib = p => {
     vm.runInContext(fs.readFileSync(p, "utf8").replace(/^\.pragma.*$/m, ""), ctx);
     return ctx;
 };
-const motif = lib(files.motif), palette = lib(files.palette), twill = lib(files.twill);
+const motif = lib(files.motif), tabbox = lib(files.tabbox), palette = lib(files.palette), twill = lib(files.twill);
 const res = cols.map(([r, g, b]) => {
     const m = vm.runInContext(`colors8(${r}, ${g}, ${b})`, motif);
-    return { motif: [m.fg, m.top, m.bottom, m.select],
+    const t = vm.runInContext(`colors8(${r}, ${g}, ${b})`, tabbox);
+    return { motif: [m.fg, m.top, m.bottom, m.select], tabbox: [t.fg, t.top, t.bottom, t.select],
              palette: vm.runInContext(`ramp8(${r}, ${g}, ${b})`, palette),
              twill: vm.runInContext(`ramp8(${r}, ${g}, ${b})`, twill) };
 });
@@ -102,7 +104,8 @@ def check_js(cols):
     bad = 0
     for c, res in zip(cols, res_all):
         m = sc.motif_colors(c)
-        want = {"motif": [list(m[k]) for k in ("fg", "top", "bottom", "select")],
+        motif = [list(m[k]) for k in ("fg", "top", "bottom", "select")]
+        want = {"motif": motif, "tabbox": motif,
                 "palette": [list(v) for v in sc.ramp(c)], "twill": [list(v) for v in sc.ramp(c)]}
         for key, value in want.items():
             if res[key] != value:

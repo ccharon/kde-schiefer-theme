@@ -288,7 +288,6 @@ def build():
     A = {}
     A['default'] = (solid(arrow()), ARROW_HOT)
     A['right_ptr'] = (solid(xform(arrow(), mirror_x=True)[0]), (20, 3))
-    A['center_ptr'] = (single_arrow(270), (12, 3.5))
     A['up-arrow'] = (single_arrow(270), (12, 3.5))
     A['down-arrow'] = (single_arrow(90), (12, 20.5))
     A['left-arrow'] = (single_arrow(180), (3.5, 12))
@@ -335,6 +334,7 @@ def build():
 
 # Aliases: name -> target (name list of breeze_cursors plus X core names)
 ALIASES = {
+    'center_ptr': 'up-arrow',
     # X core names / classic
     'left_ptr': 'default', 'arrow': 'default', 'top_left_arrow': 'default', 'wayland-cursor': 'default',
     'size-bdiag': 'size_bdiag', 'size-fdiag': 'size_fdiag', 'size-hor': 'size_hor', 'size-ver': 'size_ver',
@@ -506,9 +506,7 @@ def _one(args):
 def generate(out, jobs=None):
     arts = build()
     theme = os.path.join(out, 'Schiefer')
-    for d in (os.path.join(HERE, 'svg'), theme):
-        shutil.rmtree(d, ignore_errors=True)
-    os.makedirs(os.path.join(HERE, 'svg'))
+    shutil.rmtree(theme, ignore_errors=True)
     cdir = os.path.join(theme, 'cursors'); sdir = os.path.join(theme, 'cursors_scalable')
     os.makedirs(cdir); os.makedirs(sdir)
     with open(os.path.join(theme, 'index.theme'), 'w') as f: f.write(INDEX)
@@ -522,7 +520,6 @@ def generate(out, jobs=None):
         layers, hot = arts[name]
         write_xcursor(os.path.join(cdir, name), imgs)
         s = svg(layers)
-        with open(os.path.join(HERE, 'svg', name + '.svg'), 'w') as f: f.write(s)
         sd = os.path.join(sdir, name); os.makedirs(sd)
         with open(os.path.join(sd, name + '.svg'), 'w') as f: f.write(s)
         # unrounded: KWin scales the hotspot with the SVG, so rounding here would move it at scale 2
@@ -586,12 +583,18 @@ def preview(theme, arts, png, size=32, zoom=3):
         dr.text((x0, y0 + h * zoom + 4), name, fill=(255, 255, 255))
     img.save(png)
 
+def jobs(text):
+    n = int(text)
+    if n < 1:
+        raise argparse.ArgumentTypeError('at least 1')
+    return n
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument('--out', default=HERE, help='output directory (default: cursors/); Schiefer/ is created inside')
     ap.add_argument('--preview', metavar='PNG', help='write a contact sheet (size 32, hotspot red)')
     ap.add_argument('--check', action='store_true', help='read the files back and check them')
-    ap.add_argument('-j', '--jobs', type=int, default=None, help='processes (default: all cores)')
+    ap.add_argument('-j', '--jobs', type=jobs, default=None, help='processes (default: all cores)')
     a = ap.parse_args()
     theme, arts = generate(a.out, a.jobs)
     print('Theme:', theme, '-', len(arts), 'drawn cursors,', len(ALIASES), 'aliases')

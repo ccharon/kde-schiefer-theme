@@ -10,6 +10,7 @@ file greeter/sddm/schiefer/backdrops/twill.js with the levels of koeper.pgm, bec
 read files and draws the twill itself. The whole file greeter/kit/CdeLamp.js with the busy lamp pixmaps of the
 dock console (dock/common/cde/Fplite*.s.pm), for the same reason.
 """
+import json
 import os
 import re
 import sys
@@ -102,6 +103,10 @@ def x11(c):
     return "#" + c[1:3] + c[5:7] + c[9:11] if c.startswith("#") and len(c) == 13 else c
 
 
+# Motif color symbols an XPM may name; Lamp.qml maps them to the current palette.
+MOTIF_SYMBOLS = ("background", "topShadowColor", "bottomShadowColor", "selectColor")
+
+
 def lamp_js():
     cde = os.path.join(ROOT, "dock", "common", "cde")
     out = [f"// {BEGIN} from dock/common/cde/Fplite.s.pm and FpliteY.s.pm",
@@ -112,9 +117,9 @@ def lamp_js():
            ".pragma library"]
     for name, file in (("off", "Fplite.s.pm"), ("lit", "FpliteY.s.pm")):
         colors, rows = xpm(os.path.join(cde, file))
-        table = ", ".join(f'"{ch}": ["{sym if sym in ("background", "topShadowColor", "bottomShadowColor", "selectColor") else ""}", "{x11(c)}"]'
+        table = ", ".join(f"{json.dumps(ch)}: {json.dumps([sym if sym in MOTIF_SYMBOLS else '', x11(c)])}"
                           for ch, (sym, c) in colors.items())
-        out.append(f"var {name} = {{ colors: {{ {table} }}, rows: [{', '.join(repr(r).replace(chr(39), chr(34)) for r in rows)}] }};")
+        out.append(f"var {name} = {{ colors: {{ {table} }}, rows: [{', '.join(json.dumps(r) for r in rows)}] }};")
     return "\n".join(out) + "\n"
 
 
@@ -125,18 +130,13 @@ def outputs():
                       ("wallpaper/plugin/package/contents/ui/Palette.js", f"const RAMP_DELTA = {js_rows()};")):
         path = os.path.join(ROOT, rel)
         out.append((path, *block(path, body)))
-    path = os.path.join(ROOT, "greeter", "sddm", "schiefer", "backdrops", "twill.js")
-    old = None
-    if os.path.exists(path):
-        with open(path, encoding="utf-8", newline="") as f:
-            old = f.read()
-    out.append((path, old, twill_js()))
-    path = os.path.join(ROOT, "greeter", "kit", "CdeLamp.js")
-    old = None
-    if os.path.exists(path):
-        with open(path, encoding="utf-8", newline="") as f:
-            old = f.read()
-    out.append((path, old, lamp_js()))
+    for rel, make in (("greeter/sddm/schiefer/backdrops/twill.js", twill_js), ("greeter/kit/CdeLamp.js", lamp_js)):
+        path = os.path.join(ROOT, rel)
+        old = None
+        if os.path.exists(path):
+            with open(path, encoding="utf-8", newline="") as f:
+                old = f.read()
+        out.append((path, old, make()))
     return out
 
 

@@ -46,7 +46,7 @@ def main():
                         "Id": "Schiefer" if pattern == "koeper" else "Schiefer-" + pattern,
                         "Name": f"Schiefer ({en})", "Name[de]": f"Schiefer ({de})",
                         "Description": f"{en} pattern in slate blue", "Description[de]": f"Muster {de} in Schieferblau"}}
-    with open(os.path.join(dest, "metadata.json"), "w") as f:
+    with open(os.path.join(dest, "metadata.json"), "w", encoding="utf-8") as f:
         json.dump(meta, f, indent=4, ensure_ascii=False)
     print(dest)
 
