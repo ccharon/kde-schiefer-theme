@@ -28,7 +28,8 @@ ColumnLayout {
         nextCheckState: function () {
             return checkState === Qt.Checked ? Qt.Unchecked : Qt.Checked;
         }
-        onToggled: kcm.values[item.key] = (checkState === Qt.Checked)
+        // toggled() does not come when nextCheckState sets the state
+        onClicked: kcm.values[item.key] = (checkState === Qt.Checked)
 
         KCM.SettingHighlighter {
             highlight: item.available && item.value !== undefined && item.value !== kcm.defaults[item.key]
