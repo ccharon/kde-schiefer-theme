@@ -1,6 +1,8 @@
 #include "breezetoolsareamanager.h"
 #include "breezepropertynames.h"
+#include "schiefercolors.h"
 
+#include <QCoreApplication>
 #include <QMainWindow>
 #include <QMdiArea>
 #include <QMenuBar>
@@ -239,6 +241,26 @@ void ToolsAreaManager::configUpdated()
 
     _colorSchemeHasHeaderColor = _config ? KColorScheme::isColorSetSupported(_config, KColorScheme::Header) : false;
 
+    // Schiefer: dtwm draws its menus in the front panel color set, so the workspace menus take
+    // [Colors:Complementary]. Its text only where it is readable: several palettes give the panel white
+    // text for the logout screen, too faint for menu entries.
+    _workspaceMenuPalette = qApp->palette();
+    if (_config && KColorScheme::isColorSetSupported(_config, KColorScheme::Complementary)) {
+        const KColorScheme active(QPalette::Active, KColorScheme::Complementary, _config);
+        const bool panelText = SchieferColors::contrast(active.foreground().color(), active.background().color()) >= 4.5;
+        for (const auto group : {QPalette::Active, QPalette::Inactive, QPalette::Disabled}) {
+            const KColorScheme panel(group, KColorScheme::Complementary, _config);
+            for (const auto role : {QPalette::Window, QPalette::Button}) {
+                _workspaceMenuPalette.setBrush(group, role, panel.background());
+            }
+            if (panelText) {
+                for (const auto role : {QPalette::WindowText, QPalette::ButtonText, QPalette::Text}) {
+                    _workspaceMenuPalette.setBrush(group, role, panel.foreground());
+                }
+            }
+        }
+    }
+
     // Schiefer: follow scheme changes in open menus
     const auto widgets = qApp->allWidgets();
     for (QWidget *w : widgets) {
@@ -258,10 +280,24 @@ void ToolsAreaManager::registerMenu(QWidget *menu)
     applyMenuPalette(menu);
 }
 
+// Schiefer: plasmashell and KWin show the menus of the workspace (desktop, panels, window menu)
+static bool isWorkspaceProcess()
+{
+    static const bool workspace = [] {
+        const QString name = QCoreApplication::applicationName();
+        return name == QLatin1String("plasmashell") || name == QLatin1String("kwin") || name == QLatin1String("kwin_wayland")
+            || name == QLatin1String("kwin_x11");
+    }();
+    return workspace;
+}
+
 void ToolsAreaManager::applyMenuPalette(QWidget *menu)
 {
-    // only for schemes with header colors; otherwise the menu inherits the application palette
-    if (_colorSchemeHasHeaderColor) {
+    if (isWorkspaceProcess()) {
+        menu->setPalette(_workspaceMenuPalette);
+        menu->setProperty("schiefer_menu_palette", true);
+    } else if (_colorSchemeHasHeaderColor) {
+        // without header colors the menu inherits the application palette
         menu->setPalette(_palette);
         menu->setProperty("schiefer_menu_palette", true);
     } else if (menu->property("schiefer_menu_palette").toBool()) {

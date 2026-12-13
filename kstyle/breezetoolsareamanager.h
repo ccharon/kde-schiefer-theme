@@ -41,6 +41,8 @@ private:
     KConfigWatcher::Ptr _watcher;
 #endif
     QPalette _palette = QPalette();
+    //* Schiefer: menus of plasmashell and KWin
+    QPalette _workspaceMenuPalette = QPalette();
     AppListener *_listener;
     bool _colorSchemeHasHeaderColor;
 

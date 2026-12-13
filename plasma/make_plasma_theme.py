@@ -5,7 +5,9 @@
 
 Each frame (FrameSvg prefix) is described as a small pixel image (border c pixels, center
 4 pixels) and cut into the nine pieces topleft ... bottomright. Colors use the Plasma color
-classes (ColorScheme-*), so the theme follows the active color scheme. Margins
+classes (ColorScheme-*), so the theme follows the active color scheme. Surfaces use
+ColorScheme-Background, which KSvg takes from the Kirigami.Theme of the item: a control has the
+color of the color set around it, as in Motif (front panel color in the panel). Margins
 (hint-*-margin) follow Breeze with room for the wider Motif edges.
 """
 import json
@@ -59,7 +61,6 @@ THIN = 1
 
 BG = "ColorScheme-Background"
 VIEW = "ColorScheme-ViewBackground"
-BUTTON = "ColorScheme-ButtonBackground"
 HL = "ColorScheme-Highlight"
 NEUTRAL = "ColorScheme-NeutralText"
 TEXT = "ColorScheme-Text"
@@ -67,7 +68,6 @@ TEXT = "ColorScheme-Text"
 STYLE = f"""<style type="text/css" id="current-color-scheme">
 .ColorScheme-Background {{ color:{scheme_color("Window", "BackgroundNormal")}; }}
 .ColorScheme-ViewBackground {{ color:{scheme_color("View", "BackgroundNormal")}; }}
-.ColorScheme-ButtonBackground {{ color:{scheme_color("Button", "BackgroundNormal")}; }}
 .ColorScheme-Highlight {{ color:{scheme_color("Selection", "BackgroundNormal")}; }}
 .ColorScheme-NeutralText {{ color:{scheme_color("Window", "ForegroundNeutral")}; }}
 .ColorScheme-Text {{ color:{scheme_color("Window", "ForegroundNormal")}; }}
@@ -298,7 +298,8 @@ def sunken(width, **kw):
     return bevel_pixel(width, sunken=True, **kw)
 
 
-HOVER_TINT = rgb(("#ffffff", 0.14))
+# a third of the way to the light edge, as the dock draws hover (SchieferScheme::hoverColor)
+HOVER_TINT = rgb(("#ffffff", round(_TS / 3, 3)))
 SELECT_FILL = rgb(SELECT)
 
 
@@ -353,18 +354,18 @@ def build(dest):
 
     # Buttons: 1 px edge inside a free pixel, where the focus ring goes (Motif highlight ring)
     s = Sheet()
-    s.frame("normal", 2, raised(THIN, edge=BG, fill=BUTTON, inset=1), (6, 6, 6, 6))
-    s.frame("pressed", 2, sunken(THIN, edge=BG, fill=BUTTON, fill_layers=[SELECT_FILL], inset=1), (6, 6, 6, 6))
+    s.frame("normal", 2, raised(THIN, inset=1), (6, 6, 6, 6))
+    s.frame("pressed", 2, sunken(THIN, fill_layers=[SELECT_FILL], inset=1), (6, 6, 6, 6))
     s.frame("hover", 2, lambda x, y, W, H, d: [] if d < 1 + THIN else [HOVER_TINT], (0.001, 0.001, 0.001, 0.001))
     s.frame("focus", 2, ring_pixel(0, cls(HL)), (0.001, 0.001, 0.001, 0.001))
-    s.frame("toolbutton-hover", 2, raised(THIN, edge=BG, fill=BUTTON, fill_layers=[HOVER_TINT], inset=1), (4, 4, 4, 4))
-    s.frame("toolbutton-pressed", 2, sunken(THIN, edge=BG, fill=BUTTON, fill_layers=[SELECT_FILL], inset=1), (4, 4, 4, 4))
+    s.frame("toolbutton-hover", 2, raised(THIN, fill_layers=[HOVER_TINT], inset=1), (4, 4, 4, 4))
+    s.frame("toolbutton-pressed", 2, sunken(THIN, fill_layers=[SELECT_FILL], inset=1), (4, 4, 4, 4))
     s.frame("toolbutton-focus", 2, ring_pixel(0, cls(HL)), (0.001, 0.001, 0.001, 0.001))
     files["widgets/button"] = s
 
     # Input fields: 1 px sunken edge, focus as the highlight ring outside it
     s = Sheet()
-    s.frame("base", 2, sunken(THIN, edge=BG, fill=VIEW, inset=1), (6, 6, 6, 6))
+    s.frame("base", 2, sunken(THIN, fill=VIEW, inset=1), (6, 6, 6, 6))
     s.frame("hover", 3, empty_pixel, (0.001, 0.001, 0.001, 0.001))
     s.frame("focus", 3, ring_pixel(0, cls(HL)), (0.001, 0.001, 0.001, 0.001))
     s.marker("hint-focus-over-base")
@@ -417,11 +418,11 @@ def build(dest):
 
     # Scroll bar: sunken groove, raised slider
     s = Sheet()
-    trough = etched_in(fill=BG)
+    trough = etched_in()
     s.frame("background-vertical", 2, trough, None)
     s.frame("background-horizontal", 2, trough, None)
-    s.frame("slider", 2, raised(THIN, fill=BUTTON), None)
-    s.frame("mouseover-slider", 2, raised(THIN, fill=BUTTON, fill_layers=[HOVER_TINT]), None)
+    s.frame("slider", 2, raised(THIN), None)
+    s.frame("mouseover-slider", 2, raised(THIN, fill_layers=[HOVER_TINT]), None)
     # the slider touches the trough edge, as in Motif
     for pre in ("slider", "mouseover-slider"):
         for side in ("left", "top", "right", "bottom"):
@@ -431,7 +432,7 @@ def build(dest):
 
     # Slider: sunken groove, fill, raised handle with a center groove
     s = Sheet()
-    s.frame("groove", 4, etched_in(fill=BG), None)
+    s.frame("groove", 4, etched_in(), None)
     s.frame("groove-highlight", 4, sunken(THIN, fill=HL), None)
 
     def thumb(horizontal):
@@ -441,10 +442,10 @@ def build(dest):
             mid = (w // 2) if horizontal else (h // 2)
             pos = x if horizontal else y
             if pos == mid - 1:
-                return [cls(BUTTON), rgb(DARK)]
+                return [cls(BG), rgb(DARK)]
             if pos == mid:
-                return [cls(BUTTON), rgb(LIGHT)]
-            return [cls(BUTTON)]
+                return [cls(BG), rgb(LIGHT)]
+            return [cls(BG)]
         return px
 
     s.element("horizontal-slider-handle", 20, 20, thumb(True))
@@ -486,7 +487,7 @@ def build(dest):
     # Switch: sunken groove (off: gray, on: highlight), raised square handle
     s = Sheet()
     def bar(prefix, fill_layers):
-        img = make_frame(6, sunken(THIN, fill=BG, fill_layers=fill_layers))   # 16 px high like the handle
+        img = make_frame(6, sunken(THIN, fill_layers=fill_layers))   # 16 px high like the handle
         n = len(img)
         s._piece(prefix + "-left", img, 0, 0, 6, n, 0, s.y)
         s._piece(prefix + "-center", img, 6, 0, 6 + MID, n, 10, s.y)
@@ -496,9 +497,9 @@ def build(dest):
     bar("active", [cls(HL, 0.85)])
 
     # PlasmaComponents shows handle-hover and handle-pressed instead of handle, so each is a whole knob
-    s.element("handle", 16, 16, raised(THIN, fill=BUTTON))
-    s.element("handle-hover", 16, 16, raised(THIN, fill=BUTTON, fill_layers=[HOVER_TINT]))
-    s.element("handle-pressed", 16, 16, sunken(THIN, fill=BUTTON, fill_layers=[SELECT_FILL]))
+    s.element("handle", 16, 16, raised(THIN))
+    s.element("handle-hover", 16, 16, raised(THIN, fill_layers=[HOVER_TINT]))
+    s.element("handle-pressed", 16, 16, sunken(THIN, fill_layers=[SELECT_FILL]))
     s.element("handle-focus", 18, 18, ring_pixel(0, cls(HL)))
     s.element("handle-shadow", 16, 16, empty_pixel)
     s.marker("hint-bar-size", 34, 16)

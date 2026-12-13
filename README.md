@@ -67,7 +67,7 @@ first, then the password; session, keyboard layout and power actions under Optio
 | `kdecoration/` | window decoration (plugin ID `schiefer`) |
 | `kstyle/` | Qt widget style, fork of Breeze 6.7.6 (key `Schiefer`); updating: `UPSTREAM.md` |
 | `common/` | color core: the Motif formula for light, shadow and select colors from Motif 2.3.8 `lib/Xm/Color.c` (LGPL-2.1+) and the backdrop ramp, as C++ header and Python module; `schiefercolors.py` is the source of the Motif constants, ramp, backdrop base color and pattern list, `palettes/Schiefer.toml` of the default colors; `make_tables.py` writes them into the files that cannot import Python |
-| `palettes/`, `colors/` | six palettes (Schiefer, Broica, Sandstein, Jade, Granit, Basalt) and the KDE color schemes generated from them; Broica is the CDE default palette, lightened, with menu bar and menus in its own color as in CDE |
+| `palettes/`, `colors/` | six palettes (Schiefer, Broica, Sandstein, Jade, Granit, Basalt) and the KDE color schemes generated from them; Broica is the CDE default palette, lightened, with menu bar and menus in its own color as in CDE; menus of the desktop, the panels and the window menu take the front panel color in every palette, as dtwm draws them |
 | `plasma/` | generator for the Plasma style `schiefer` |
 | `gtk/Schiefer/` | GTK 3/4 theme on top of Breeze GTK; optional parts are `opt-*.css`, listed in `options.txt` |
 | `cursors/` | generator for the cursor theme `Schiefer` (vector versions of the X11 core cursors) |
@@ -78,7 +78,8 @@ first, then the password; session, keyboard layout and power actions under Optio
 | `lookandfeel/` | global theme `Schiefer` including splash screen and logout dialog |
 | `plymouth/` | boot screen: Plymouth script theme with machine banner, systemd units as they start, progress bar and passphrase prompt; generator, dracut module, test tools |
 | `konsole/` | Konsole color schemes and profiles `Schiefer` and `Schiefer Broica` (black on the light text field of the palette, contrast-checked by `make_konsole.py`), the Midnight Commander skin shared by both, and kmscon palettes in the colors of the boot screen, one per palette (`kmscon/<palette>.conf`) |
-| `settings/` | System Settings module `kcm_schiefer` for options, palettes and the login screen; kded module for the exact GTK colors; KAuth helper for the settings of all users; lock screen refresh at login |
+| `mozilla/` | `userChrome.css` and `userContent.css` for Firefox and Thunderbird (menus, buttons, fields, lists, tab strip, scroll bars in Motif style); adapting to new Mozilla versions: `mozilla/README.md` |
+| `settings/` | System Settings module `kcm_schiefer` for options, palettes and the login screen; kded module for the exact GTK colors and the Firefox and Thunderbird profiles; KAuth helper for the settings of all users; lock screen refresh at login |
 | `packaging/` | ebuild templates for `x11-themes/schiefer{,-kde,-themes,-dock,-backdrop,-plymouth}` |
 
 ## Installation (Gentoo)
@@ -100,7 +101,7 @@ choose the GTK theme under **Application Style > GTK Theme**, and press **Defaul
 | Package | Content |
 |---|---|
 | `schiefer-kde` | window decoration and Qt style |
-| `schiefer-themes` | color schemes, Plasma style, GTK theme, cursors, window switcher, image wallpaper, `schiefer-wallpaper`, Konsole schemes and profiles, mc skin, kmscon palettes |
+| `schiefer-themes` | color schemes, Plasma style, GTK theme, cursors, window switcher, image wallpaper, `schiefer-wallpaper`, Konsole schemes and profiles, mc skin, kmscon palettes, Firefox and Thunderbird CSS |
 | `schiefer-dock` | dock widgets |
 | `schiefer-backdrop` | backdrop plugin |
 | `schiefer-plymouth` | boot screen (Plymouth theme and dracut module) |
@@ -132,6 +133,8 @@ the current user. Options for the desktop, the panels and the backdrop need a ru
 |---|---|---|---|---|---|
 | Colors | Palette | choice | Schiefer | color scheme and desktop colors of the pattern backdrop | `kdeglobals [General] ColorScheme`, backdrop plugin |
 | Colors | Exact Motif colors | on/off | on | exact Motif edge and select colors in GTK, appended to `~/.config/gtk-{3,4}.0/colors.css` by the kded module `kded_schiefer` whenever kde-gtk-config rewrites the file | `schieferrc [GTK] MotifColors` |
+| Colors | Firefox | on/off | off | Schiefer CSS in every Firefox profile (see below) | `schieferrc [Mozilla] Firefox` |
+| Colors | Thunderbird | on/off | off | Schiefer CSS in every Thunderbird profile (see below) | `schieferrc [Mozilla] Thunderbird` |
 | Controls | Radio buttons | round/diamond | round | sunken diamond as in Motif 1.2 or round as in CDE (Qt and GTK) | `schieferrc [Style] RadioDiamond`, GTK overlay |
 | Controls | Edges | 1 px/2 px | 1 px | edges on buttons, fields, lists and scroll bars: 1 px as in CDE, 2 px as in Motif 1.2 (Qt and GTK) | `schieferrc [Style] ThinBevels`, GTK overlay |
 | Controls | Animated transitions | on/off | off | Breeze transitions in the Qt style | `schieferrc [Style] AnimationsEnabled` |
@@ -154,6 +157,18 @@ the current user. Options for the desktop, the panels and the backdrop need a ru
 | Login | Schiefer lock screen | on/off | on | copy of the Plasma shell with the Schiefer lock screen; follows the palette of the user | `~/.local/share/plasma/shells/` |
 | Login | System palette | choice | Schiefer | palette of the login screen and the boot screen for all users | `/etc/schiefer/palette` |
 | Login | Login backdrop | `1`-`8` or `#rrggbb` | `1` | twill backdrop of the login screen: desktop color of the system palette or a fixed color | `/etc/schiefer/backdrop` |
+
+**Defaults** leaves the Firefox and Thunderbird options unchanged. Turned on, each profile listed in
+`profiles.ini` (`~/.mozilla/firefox`, `~/.config/mozilla/firefox`, `~/.thunderbird`) gets a copy of
+`/usr/share/schiefer/mozilla` in `chrome/schiefer/` and `schiefer-colors.css` with the Motif colors of the current
+color scheme. `userChrome.css`, `userContent.css` and `user.js` get lines marked `/* schiefer-mozilla */` at the
+top or end; the user's own lines stay. `user.js` turns on `toolkit.legacyUserProfileCustomizations.stylesheets`
+and Motif-like scroll bars. The kded module rewrites the colors on every color scheme change, and at login it
+refreshes the copies after a package update and adds profiles made since. Firefox and Thunderbird read the CSS
+only at startup. The first time a profile is turned on, its own values of these preferences are saved in
+`schiefer-prefs.js` in the profile. Turned off, the copies and marked lines go away, and `prefs.js` gets the saved
+values back; for a profile in use that happens at the next login. A profile that had the CSS before version 0.8.12
+has no saved values and gets the Firefox or Thunderbird defaults back.
 
 The two settings for all users ask for the administrator password (polkit action
 `org.kde.schiefer.system.apply`). They write the colors and the backdrop into
@@ -224,6 +239,7 @@ Releases: commit, run `tools/make-dist.sh`, attach `dist/schiefer-<version>.tar.
 - The Plasma style draws panels, dialogs, tooltips, buttons, fields, radio buttons, sliders and switches.
   Check boxes, progress bars, the calendar and other widgets in Plasma popups keep the Breeze look.
 - Firefox and Thunderbird draw their own toolbars and forms; they follow the colors but not the Motif edges.
+- Uninstalling `schiefer` leaves the Firefox and Thunderbird profiles changed. Turn both options off first.
 - The dock's system tray features rely on Plasma internals; see "Plasma internals used by the dock" in `UPSTREAM.md`.
 - The lock screen is a copy of the Plasma shell package, because Plasma 6 loads the lock screen only from the
   shell package. A login script refreshes the copy after updates. Turn the Schiefer lock screen off before
