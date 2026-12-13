@@ -20,6 +20,7 @@
 #include <QDBusConnection>
 #include <QFontMetricsF>
 #include <QGuiApplication>
+#include <QHash>
 #include <QHoverEvent>
 #include <QImage>
 #include <QMouseEvent>
@@ -177,7 +178,7 @@ bool Decoration::init()
         update();
     });
     connect(w, &KDecoration3::DecoratedWindow::captionChanged, this, [this] {
-        update();
+        update(titleFieldRect());
     });
     connect(w, &KDecoration3::DecoratedWindow::paletteChanged, this, &Decoration::reconfigure);
     connect(w, &KDecoration3::DecoratedWindow::maximizedChanged, this, &Decoration::recalculateBorders);
@@ -463,6 +464,14 @@ void Decoration::mouseReleaseEvent(QMouseEvent *event)
     event->setAccepted(e.isAccepted());
 }
 
+QRectF Decoration::titleFieldRect() const
+{
+    // between the button groups
+    const qreal left = m_leftButtons->buttons().isEmpty() ? leftInset() : m_leftButtons->geometry().right();
+    const qreal right = m_rightButtons->buttons().isEmpty() ? size().width() - rightInset() : m_rightButtons->geometry().left();
+    return QRectF(left, frameWidth(), std::max<qreal>(0, right - left), titleHeight());
+}
+
 void Decoration::paint(QPainter *painter, const QRectF &repaintRegion)
 {
     const QRectF full = rect();
@@ -537,10 +546,7 @@ void Decoration::paint(QPainter *painter, const QRectF &repaintRegion)
         painter->restore();
     }
 
-    // title field between the button groups
-    const qreal left = m_leftButtons->buttons().isEmpty() ? leftInset() : m_leftButtons->geometry().right();
-    const qreal right = m_rightButtons->buttons().isEmpty() ? full.width() - rightInset() : m_rightButtons->geometry().left();
-    const QRectF label(left, b, std::max<qreal>(0, right - left), t);
+    const QRectF label = titleFieldRect();
     if (label.width() > 0) {
         bevel(painter, label, hi, lo, buttonPx);
         painter->setFont(settings()->font());
@@ -695,10 +701,13 @@ void Button::paint(QPainter *painter, const QRectF &repaintRegion)
     // raised shape in whole device pixels, like the boxes: inside(x, y, w, h) on the device pixel
     // grid of r; filled with the face, an edge pixel is light when the outside lies above or left
     // of it and dark when below or right (in = sunken: swapped)
-    auto paintShape = [&](const QRect &dr, bool in, const std::function<bool(int, int)> &inside) {
+    auto renderShape = [&](const QSize &size, bool in, const std::function<bool(int, int)> &inside) {
         const QColor light = in ? lo : hi, dark = in ? hi : lo;
-        for (int y = 0; y < dr.height(); ++y) {
-            for (int x = 0; x < dr.width(); ++x) {
+        QImage img(size, QImage::Format_ARGB32_Premultiplied);
+        img.fill(Qt::transparent);
+        for (int y = 0; y < size.height(); ++y) {
+            auto *line = reinterpret_cast<QRgb *>(img.scanLine(y));
+            for (int x = 0; x < size.width(); ++x) {
                 if (!inside(x, y)) {
                     continue;
                 }
@@ -716,33 +725,63 @@ void Button::paint(QPainter *painter, const QRectF &repaintRegion)
                 } else if (score < 0 || (score == 0 && down)) {
                     col = dark;
                 }
-                painter->fillRect(QRect(dr.left() + x, dr.top() + y, 1, 1), col);
+                line[x] = qPremultiply(col.rgba());
             }
         }
+        return img;
+    };
+    // pixel shapes are drawn on every repaint (caption, hover): cache the finished image
+    auto cachedShape = [&](const QString &key, const QSize &size, bool in, const std::function<QImage()> &make) {
+        static QHash<QString, QImage> cache;
+        const QString k = key
+            + QStringLiteral("|%1x%2|%3|%4|%5|%6|%7")
+                  .arg(size.width())
+                  .arg(size.height())
+                  .arg(int(in))
+                  .arg(bevelPx)
+                  .arg(face.rgba())
+                  .arg(hi.rgba())
+                  .arg(lo.rgba());
+        if (const auto it = cache.constFind(k); it != cache.cend()) {
+            return *it;
+        }
+        if (cache.size() >= 256) {
+            cache.clear();
+        }
+        return *cache.insert(k, make());
     };
     // switch the painter to device pixels for r; returns r in device pixels
-    auto raisedShape = [&](const QRectF &r, bool in, const std::function<bool(int, int, int, int)> &shape) {
+    // key: shape and its parameters besides size, state and colors
+    auto raisedShape = [&](const QString &key, const QRectF &r, bool in, const std::function<bool(int, int, int, int)> &shape) {
         painter->save();
         const QRect dr = SchieferBevel::beginDevicePixels(painter, r);
         const int w = dr.width(), h = dr.height();
-        paintShape(dr, in, [&](int x, int y) {
-            return x >= 0 && y >= 0 && x < w && y < h && shape(x, y, w, h);
-        });
+        if (w > 0 && h > 0) {
+            painter->drawImage(dr.topLeft(), cachedShape(key, dr.size(), in, [&] {
+                return renderShape(dr.size(), in, [&](int x, int y) {
+                    return x >= 0 && y >= 0 && x < w && y < h && shape(x, y, w, h);
+                });
+            }));
+        }
         painter->restore();
     };
     // raised shape from a drawing (text glyphs): draw(maskPainter, box) paints white on a mask
-    auto raisedMask = [&](const QRectF &r, bool in, const std::function<void(QPainter *, const QRect &)> &draw) {
+    auto raisedMask = [&](const QString &key, const QRectF &r, bool in, const std::function<void(QPainter *, const QRect &)> &draw) {
         painter->save();
         const QRect dr = SchieferBevel::beginDevicePixels(painter, r);
-        QImage mask(dr.size(), QImage::Format_Grayscale8);
-        mask.fill(0);
-        {
-            QPainter mp(&mask);
-            draw(&mp, QRect(QPoint(0, 0), dr.size()));
+        if (!dr.isEmpty()) {
+            painter->drawImage(dr.topLeft(), cachedShape(key, dr.size(), in, [&] {
+                QImage mask(dr.size(), QImage::Format_Grayscale8);
+                mask.fill(0);
+                {
+                    QPainter mp(&mask);
+                    draw(&mp, QRect(QPoint(0, 0), dr.size()));
+                }
+                return renderShape(dr.size(), in, [&](int x, int y) {
+                    return x >= 0 && y >= 0 && x < mask.width() && y < mask.height() && qGray(mask.pixel(x, y)) > 110;
+                });
+            }));
         }
-        paintShape(dr, in, [&](int x, int y) {
-            return x >= 0 && y >= 0 && x < mask.width() && y < mask.height() && qGray(mask.pixel(x, y)) > 110;
-        });
         painter->restore();
     };
 
@@ -771,7 +810,7 @@ void Button::paint(QPainter *painter, const QRectF &repaintRegion)
         // raised X like the minimize and maximize boxes: two crossed bars
         const qreal q = snap(s * 0.6);
         const int half = std::max(1, int(std::lround(s * 0.22 * scale / 2))); // bar = 2 * half + 1
-        raisedShape(centered(q, q), isPressed(), [half](int x, int y, int w, int h) {
+        raisedShape(QStringLiteral("close%1").arg(half), centered(q, q), isPressed(), [half](int x, int y, int w, int h) {
             Q_UNUSED(h)
             return std::abs(x - y) <= half || std::abs(x - (w - 1 - y)) <= half;
         });
@@ -782,7 +821,7 @@ void Button::paint(QPainter *painter, const QRectF &repaintRegion)
         // raised triangle pointing up (keep above) or down (keep below); sunken while on
         const bool up = type() == DecorationButtonType::KeepAbove;
         const qreal sw = snap(s * 0.6), sh = snap(s * 0.36);
-        raisedShape(centered(sw, sh), isChecked() != isPressed(), [up](int x, int y, int w, int h) {
+        raisedShape(up ? QStringLiteral("above") : QStringLiteral("below"), centered(sw, sh), isChecked() != isPressed(), [up](int x, int y, int w, int h) {
             const int row = up ? y : h - 1 - y;          // 0 at the tip
             const qreal halfSpan = (row + 1) * w / (2.0 * h);
             return std::abs(x + 0.5 - w / 2.0) <= halfSpan;
@@ -792,7 +831,7 @@ void Button::paint(QPainter *painter, const QRectF &repaintRegion)
     case DecorationButtonType::OnAllDesktops: {
         // pin: raised disc, sunken while the window is on all desktops
         const qreal dia = snap(s * 0.42);
-        raisedShape(centered(dia, dia), isChecked() != isPressed(), [](int x, int y, int w, int h) {
+        raisedShape(QStringLiteral("pin"), centered(dia, dia), isChecked() != isPressed(), [](int x, int y, int w, int h) {
             const qreal cx = x + 0.5 - w / 2.0, cy = y + 0.5 - h / 2.0;
             return cx * cx + cy * cy <= (w / 2.0) * (h / 2.0);
         });
@@ -804,7 +843,7 @@ void Button::paint(QPainter *painter, const QRectF &repaintRegion)
         f.setBold(true);
         f.setPixelSize(std::max(8, int(std::lround(s * 0.7 * scale))));
         const QRectF r = centered(snap(s * 0.6), snap(s * 0.7));
-        raisedMask(r, isPressed(), [&](QPainter *mp, const QRect &area) {
+        raisedMask(QStringLiteral("help|") + f.toString(), r, isPressed(), [&](QPainter *mp, const QRect &area) {
             mp->setFont(f);
             mp->setPen(Qt::white);
             mp->drawText(area, Qt::AlignCenter, QStringLiteral("?"));
@@ -824,7 +863,7 @@ void Button::paint(QPainter *painter, const QRectF &repaintRegion)
         // raised ring
         const qreal dd = snap(s * 0.5);
         const int ring = std::max(3, int(std::lround(s * 0.16 * scale)));
-        raisedShape(centered(dd, dd), isChecked() != isPressed(), [ring](int x, int y, int w, int h) {
+        raisedShape(QStringLiteral("ring%1").arg(ring), centered(dd, dd), isChecked() != isPressed(), [ring](int x, int y, int w, int h) {
             const qreal cx = x + 0.5 - w / 2.0, cy = y + 0.5 - h / 2.0;
             const qreal r2 = cx * cx + cy * cy, ro = w / 2.0, ri = std::max(0.0, ro - ring);
             Q_UNUSED(h)

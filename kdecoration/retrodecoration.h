@@ -120,6 +120,8 @@ private:
     // Motif corner grips: wanted frame section at p (NoSection = let KDecoration3 decide)
     Qt::WindowFrameSection motifSection(const QPointF &p) const;
     void readColors();
+    // title field between the button groups (repainted alone on caption changes)
+    QRectF titleFieldRect() const;
     // from the title font and the scale; cached because hit testing needs it on every pointer move
     void updateTitleHeight();
     bool isMaximized() const;
