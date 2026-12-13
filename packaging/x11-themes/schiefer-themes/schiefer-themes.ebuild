@@ -5,7 +5,7 @@ EAPI=8
 PYTHON_COMPAT=( python3_{11..14} )
 inherit multiprocessing python-any-r1
 
-DESCRIPTION="Schiefer: color schemes, Plasma style, GTK theme, cursors, window switcher, wallpaper, Konsole colors, mc skin and kmscon palettes in Motif/CDE style"
+DESCRIPTION="Schiefer: color schemes, Plasma style, GTK theme, cursors, window switcher, wallpaper, Konsole colors, mc skin, kmscon palettes and Firefox/Thunderbird CSS in Motif/CDE style"
 SRC_URI="https://github.com/ccharon/kde-schiefer-theme/releases/download/v${PV}/schiefer-${PV}.tar.xz"
 HOMEPAGE="https://github.com/ccharon/kde-schiefer-theme"
 S="${WORKDIR}/schiefer-${PV}"
@@ -75,6 +75,10 @@ src_install() {
 	# appends one to /etc/kmscon/kmscon.conf
 	insinto /usr/share/schiefer/kmscon
 	doins konsole/kmscon/*.conf
+
+	# Firefox and Thunderbird CSS; the settings module copies it into the user's profiles
+	insinto /usr/share/schiefer/mozilla
+	doins -r mozilla/{common,firefox,thunderbird}
 }
 
 pkg_postinst() {
@@ -86,6 +90,7 @@ pkg_postinst() {
 	elog "  or only the colors: Edit Profile > Appearance > Color scheme Schiefer or Schiefer Broica"
 	elog "Midnight Commander: both profiles set MC_SKIN=schiefer. The skin needs a light terminal"
 	elog "  background, so do not set it in ~/.config/mc/ini when mc also runs on kmscon or a VT."
+	elog "Firefox and Thunderbird: System Settings > Colors & Themes > Schiefer > Colors"
 	elog "Pixel-exact image wallpaper for any resolution: schiefer-wallpaper [pattern]"
 	elog "(pattern per virtual desktop: package x11-themes/schiefer-backdrop)"
 }

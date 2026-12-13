@@ -1,9 +1,9 @@
 {
     "KPlugin": {
-        "Description": "Keeps the exact Motif colors in the GTK color files of the Schiefer theme",
-        "Description[de]": "Hält die exakten Motif-Farben in den GTK-Farbdateien des Schiefer-Designs",
-        "Name": "Schiefer GTK colors",
-        "Name[de]": "Schiefer-GTK-Farben"
+        "Description": "Keeps the exact Motif colors in the GTK color files and the Schiefer style sheets in the Firefox and Thunderbird profiles",
+        "Description[de]": "Hält die exakten Motif-Farben in den GTK-Farbdateien und die Schiefer-Stylesheets in den Firefox- und Thunderbird-Profilen aktuell",
+        "Name": "Schiefer colors",
+        "Name[de]": "Schiefer-Farben"
     },
     "X-KDE-Kded-autoload": true,
     "X-KDE-Kded-load-on-demand": false,

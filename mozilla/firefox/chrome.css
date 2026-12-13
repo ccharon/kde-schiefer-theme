@@ -1,0 +1,239 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * Schiefer for Firefox (written against Firefox ESR 153): browser window in Motif/CDE style.
+ * Imported by the profile's userChrome.css (Schiefer settings module). Shared toolkit parts: motif.css. */
+
+@import url("schiefer-colors.css");
+@import url("motif.css");
+@import url("scrollbars.css");
+
+/* ------------------------------------------------------------------ Window colors (set 5) */
+
+:root {
+  --toolbox-background-color: var(--cde-bg-5) !important;
+  --toolbox-background-color-inactive: var(--cde-bg-5) !important;
+  --toolbox-text-color: var(--cde-fg-5) !important;
+  --toolbox-text-color-inactive: var(--cde-fg-5) !important;
+  --toolbar-background-color: var(--cde-bg-5) !important;
+  --toolbar-bgcolor: var(--cde-bg-5) !important;
+  --toolbar-color: var(--cde-fg-5) !important;
+  --toolbar-text-color: var(--cde-fg-5) !important;
+  --toolbar-field-background-color: var(--cde-bg-4) !important;
+  --toolbar-field-focus-background-color: var(--cde-bg-4) !important;
+  --toolbar-field-color: var(--cde-fg-4) !important;
+  --toolbar-field-focus-color: var(--cde-fg-4) !important;
+  --toolbar-field-border-color: transparent !important;
+  --toolbar-field-focus-border-color: transparent !important;
+  --toolbarbutton-border-radius: 0px !important;
+  --toolbarbutton-icon-fill: var(--cde-fg-5) !important;
+  --toolbarbutton-background-color-hover: transparent !important;
+  --toolbarbutton-background-color-active: var(--cde-sel-5) !important;
+  --toolbarbutton-outline-color-hover: transparent !important;
+  --toolbarbutton-outline-color-active: transparent !important;
+  --tab-border-radius: 0px !important;
+  --tab-background-color-selected: var(--cde-bg-5) !important;
+  --tab-background-color-hover: var(--cde-sel-5) !important;
+  --tab-selected-textcolor: var(--cde-fg-5) !important;
+  --tab-selected-shadow: none !important;
+  --tab-selected-outline-color: transparent !important;
+  --tab-hover-outline-color: transparent !important;
+  --tabs-navbar-separator-color: var(--cde-ts-5) !important;
+  --chrome-content-separator-color: var(--cde-bs-5) !important;
+  --sidebar-background-color: var(--cde-bg-5) !important;
+  --sidebar-text-color: var(--cde-fg-5) !important;
+  --urlbar-background-border-radius: 0px !important;
+  --urlbar-inner-border-radius: 0px !important;
+  --urlbar-border-radius: 0px !important;
+  --urlbarview-background-color-selected: var(--cde-highlight-bg) !important;
+  --urlbarview-background-color-hover: var(--cde-sel-6) !important;
+  /* CDE has no link color: links use the text color of their surface (contrast as the palette) */
+  --link-color: var(--cde-fg-5) !important;
+}
+
+#navigator-toolbox {
+  background-color: var(--cde-bg-5) !important;
+  color: var(--cde-fg-5) !important;
+  border-bottom: 1px solid var(--cde-bs-5) !important;
+}
+
+/* each toolbar row is a raised Motif bar */
+#nav-bar,
+#PersonalToolbar,
+#toolbar-menubar {
+  background-color: var(--cde-bg-5) !important;
+  background-image: none !important;
+  box-shadow: var(--m-raised) !important;
+  border-top: 0 !important;
+}
+
+#toolbar-menubar {
+  background-color: var(--cde-bg-6) !important;
+  box-shadow: var(--m-raised-6) !important;
+}
+
+/* ------------------------------------------------------------------ Tabs: XmNotebook-like
+ * Unselected tabs are raised in the select color, the selected tab in the window color and
+ * joined to the toolbar below. */
+
+#TabsToolbar {
+  background-color: var(--cde-sel-5) !important;
+  box-shadow: inset 0 -1px var(--cde-ts-5) !important;
+}
+
+.tabbrowser-tab {
+  padding-inline: 0 !important;
+}
+
+.tab-background {
+  border-radius: 0 !important;
+  margin-block: 3px 0 !important;
+  background-color: var(--cde-sel-5) !important;
+  background-image: none !important;
+  box-shadow: inset 1px 1px var(--cde-ts-5), inset -1px 0 var(--cde-bs-5),
+              inset 0 -1px var(--cde-ts-5) !important;
+  outline: none !important;
+}
+
+.tabbrowser-tab:hover > .tab-stack > .tab-background:not([selected]) {
+  background-color: var(--cde-sel-5) !important;
+}
+
+.tab-background:is([selected], [multiselected]) {
+  background-color: var(--cde-bg-5) !important;
+  box-shadow: inset 1px 1px var(--cde-ts-5), inset -1px 0 var(--cde-bs-5) !important;
+}
+
+.tabbrowser-tab[visuallyselected] .tab-label {
+  font-weight: normal !important;
+}
+
+.tab-close-button {
+  border-radius: 0 !important;
+}
+
+.tab-close-button:hover {
+  background-color: transparent !important;
+  box-shadow: var(--m-raised) !important;
+}
+
+/* ------------------------------------------------------------------ Toolbar buttons
+ * Flat like Motif tool bar buttons; raised under the pointer, sunken when pressed or checked. */
+
+:is(.toolbarbutton-1, #PlacesToolbarItems > .bookmark-item, .tab-close-button, #scrollbutton-up,
+    #scrollbutton-down, .titlebar-button) {
+  border-radius: 0 !important;
+}
+
+.toolbarbutton-1 > :is(.toolbarbutton-icon, .toolbarbutton-text, .toolbarbutton-badge-stack),
+#PlacesToolbarItems > .bookmark-item,
+#PersonalToolbar .toolbarbutton-1 {
+  border-radius: 0 !important;
+  outline: none !important;
+}
+
+.toolbarbutton-1:not([disabled]):hover > :is(.toolbarbutton-icon, .toolbarbutton-text, .toolbarbutton-badge-stack),
+#PlacesToolbarItems > .bookmark-item:not([disabled]):hover {
+  background-color: transparent !important;
+  box-shadow: var(--m-raised) !important;
+}
+
+.toolbarbutton-1:not([disabled]):is(:hover:active, [open], [checked]) >
+  :is(.toolbarbutton-icon, .toolbarbutton-text, .toolbarbutton-badge-stack),
+#PlacesToolbarItems > .bookmark-item:not([disabled]):is(:hover:active, [open]) {
+  background-color: var(--cde-sel-5) !important;
+  box-shadow: var(--m-sunken) !important;
+}
+
+/* ------------------------------------------------------------------ Address and search field: sunken, set 4 */
+
+.urlbar-background,
+#searchbar {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background-color: var(--cde-bg-4) !important;
+  box-shadow: var(--m-sunken) !important;
+  outline: none !important;
+}
+
+.urlbar[focused]:not([suppress-focus-border]) > .urlbar-background,
+#searchbar:focus-within {
+  outline: 1px solid var(--m-focus) !important;
+  outline-offset: -2px !important;
+}
+
+/* the open results list: a Motif popup in set 6 below the field */
+.urlbar[breakout-extend] > .urlbar-background {
+  background-color: var(--cde-bg-6) !important;
+  box-shadow: var(--m-raised-6) !important;
+  outline: none !important;
+}
+
+.urlbar[breakout-extend] .urlbar-input-container {
+  background-color: var(--cde-bg-4) !important;
+  box-shadow: var(--m-sunken) !important;
+}
+
+/* URLs in the results list: text color of the popup (set 6); Firefox uses --link-color there */
+.urlbarView {
+  --link-color: var(--cde-fg-6) !important;
+  /* selected row: text in the palette's selection text color, not Firefox's own */
+  --urlbarview-text-color-selected: var(--cde-highlight-fg) !important;
+  --urlbarView-result-button-selected-color: var(--cde-highlight-fg) !important;
+}
+
+.urlbarView-row[selected] {
+  --link-color: var(--cde-highlight-fg) !important;
+  color: var(--cde-highlight-fg) !important;
+}
+
+.urlbarView-row:is([selected], :hover) > .urlbarView-row-inner,
+.urlbarView-row[selected] {
+  border-radius: 0 !important;
+}
+
+/* "Firefox" / site name chip at the start of the field: no own background */
+#identity-box > box,
+#identity-icon-box {
+  background-color: transparent !important;
+}
+
+#identity-box > box:hover,
+#identity-icon-box:hover {
+  box-shadow: var(--m-raised) !important;
+}
+
+/* site identity and other boxes inside the field */
+#identity-box > box,
+#identity-icon-box,
+#identity-permission-box,
+#tracking-protection-icon-container,
+.urlbar-page-action,
+#urlbar-searchmode-switcher,
+.searchmode-switcher {
+  border-radius: 0 !important;
+}
+
+/* ------------------------------------------------------------------ Find bar, sidebar, notifications */
+
+findbar {
+  background-color: var(--cde-bg-5) !important;
+  color: var(--cde-fg-5) !important;
+  border-top: 0 !important;
+  box-shadow: var(--m-raised) !important;
+}
+
+#sidebar-box,
+#sidebar-header,
+sidebar-main {
+  background-color: var(--cde-bg-5) !important;
+  color: var(--cde-fg-5) !important;
+}
+
+/* message bars (notifications above the page): raised bar in set 6 */
+notification-message {
+  --message-bar-background-color: var(--cde-bg-6) !important;
+  --message-bar-text-color: var(--cde-fg-6) !important;
+  --message-bar-border-color: transparent !important;
+  --message-bar-border-radius: 0px !important;
+  border-radius: 0 !important;
+  box-shadow: var(--m-raised-6) !important;
+}

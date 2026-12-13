@@ -56,6 +56,8 @@ struct Option {
     bool needsPlasma = false;
     // An unknown state means there is nothing to switch (for example no launcher in the panels).
     bool noTarget = false;
+    // "Defaults" leaves it unchanged.
+    bool noDefault = false;
     // Invalid QVariant: mixed or unreadable.
     std::function<QVariant()> read;
     std::function<void(Changes &, const QVariant &)> write;
@@ -105,6 +107,15 @@ void systemApply(const QString &palette, const QString &backdrop, QStringList &n
 int gtkColorsWrite(bool on, QStringList *errors = nullptr);
 bool gtkColorsEnabled();
 QStringList gtkColorsFiles();
+
+// ---------------------------------------------------------------- Firefox and Thunderbird
+
+// "firefox" or "thunderbird": the profile directories from profiles.ini
+QStringList mozillaProfiles(const QString &app);
+// Refreshes the CSS, colors and preferences in every profile of the applications turned on, and resets the
+// preferences of profiles turned off while they ran. Writes only what changed. Returns the names of
+// running applications whose files changed: they show the change after a restart.
+QStringList mozillaSync(QStringList *errors);
 
 // true: Schiefer copy present, false: none, invalid: a copy that does not belong to Schiefer.
 QVariant lockRead();

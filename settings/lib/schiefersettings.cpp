@@ -513,6 +513,503 @@ bool gtkColorsEnabled()
     return asBool(readEntry(SchieferConfig::File, {MotifColors.group}, MotifColors.key), MotifColors.fallback);
 }
 
+// ---------------------------------------------------------------- Firefox and Thunderbird
+// userChrome.css cannot read the KDE colors, so each profile gets a copy of <data>/schiefer/mozilla in
+// chrome/schiefer/ and schiefer-colors.css with the Motif colors of the current scheme. userChrome.css,
+// userContent.css and user.js get marked lines; the user's own lines stay.
+
+static const QString MOZ_MARK = QStringLiteral("/* schiefer-mozilla */");
+static const QStringList MOZ_APPS = {QStringLiteral("firefox"), QStringLiteral("thunderbird")};
+
+static const SchieferConfig::BoolEntry &mozillaEntry(const QString &app)
+{
+    return app == QLatin1String("thunderbird") ? SchieferConfig::Thunderbird : SchieferConfig::Firefox;
+}
+
+static QString mozillaName(const QString &app)
+{
+    return app == QLatin1String("thunderbird") ? QStringLiteral("Thunderbird") : QStringLiteral("Firefox");
+}
+
+QStringList mozillaProfiles(const QString &app)
+{
+    const QStringList bases = app == QLatin1String("thunderbird")
+        ? QStringList{QDir::homePath() + QStringLiteral("/.thunderbird")}
+        : QStringList{QDir::homePath() + QStringLiteral("/.mozilla/firefox"), configHome() + QStringLiteral("/mozilla/firefox")};
+    QStringList out;
+    for (const QString &base : bases) {
+        const QString ini = base + QStringLiteral("/profiles.ini");
+        if (!QFileInfo::exists(ini)) {
+            continue;
+        }
+        KConfig cfg(ini, KConfig::SimpleConfig);
+        for (const QString &name : cfg.groupList()) {
+            const KConfigGroup g = cfg.group(name);
+            const QString path = g.readEntry("Path", QString());
+            if (path.isEmpty()) {
+                continue;
+            }
+            const QString dir = realPath(g.readEntry("IsRelative", 1) ? base + QLatin1Char('/') + path : path);
+            if (QFileInfo(dir).isDir() && !out.contains(dir)) {
+                out << dir;
+            }
+        }
+    }
+    return out;
+}
+
+// "lock" points to "<address>:+<pid>" while the application runs; a lock left by a crash counts as closed.
+static bool mozillaRunning(const QString &profile)
+{
+    const QByteArray lock = QFile::encodeName(profile + QStringLiteral("/lock"));
+    char buf[256];
+    const ssize_t n = ::readlink(lock.constData(), buf, sizeof(buf) - 1);
+    if (n < 0) {
+        return false;
+    }
+    const QString target = QString::fromLocal8Bit(buf, n);
+    bool ok = false;
+    const int pid = target.mid(target.lastIndexOf(QLatin1Char('+')) + 1).toInt(&ok);
+    return !ok || QFileInfo::exists(QStringLiteral("/proc/%1").arg(pid));
+}
+
+static QString mozillaSource()
+{
+    for (const QString &d : dataDirs()) {
+        const QString p = d + QStringLiteral("/schiefer/mozilla");
+        if (QFileInfo::exists(p + QStringLiteral("/common/motif.css"))) {
+            return p;
+        }
+    }
+    throw Error{i18n("The Firefox and Thunderbird files of Schiefer are not installed.")};
+}
+
+// Atomic, and only on a change. Returns true when the file changed.
+static bool saveText(const QString &path, const QString &text)
+{
+    bool exists = false;
+    if (readText(path, &exists) == text && exists) {
+        return false;
+    }
+    QSaveFile f(path);
+    if (!f.open(QIODevice::WriteOnly) || f.write(text.toUtf8()) < 0 || !f.commit()) {
+        throw Error{i18n("cannot write %1: %2", path, f.errorString())};
+    }
+    return true;
+}
+
+static QString stripMarked(const QString &text)
+{
+    QStringList lines = text.split(QLatin1Char('\n'));
+    lines.removeIf([](const QString &l) {
+        return l.contains(MOZ_MARK);
+    });
+    return lines.join(QLatin1Char('\n'));
+}
+
+// Writes text without the marked lines, and deletes the file when nothing else is left.
+static bool removeMarked(const QString &path)
+{
+    bool exists = false;
+    const QString text = readText(path, &exists);
+    if (!exists || !text.contains(MOZ_MARK)) {
+        return false;
+    }
+    const QString rest = stripMarked(text);
+    if (rest.trimmed().isEmpty()) {
+        QFile::remove(path);
+        return true;
+    }
+    return saveText(path, rest);
+}
+
+static QColor schemeValue(const QString &v)
+{
+    const QString s = v.trimmed();
+    if (s.startsWith(QLatin1Char('#'))) {
+        return QColor(s);
+    }
+    const QStringList c = s.split(QLatin1Char(','));
+    return c.size() >= 3 ? QColor(c[0].trimmed().toInt(), c[1].trimmed().toInt(), c[2].trimmed().toInt()) : QColor();
+}
+
+// The CDE color sets 1-8 of the current scheme: [Schiefer] Color1-8, or the KDE roles for other schemes.
+static QString mozillaColors()
+{
+    KConfig globals(QStringLiteral("kdeglobals"), KConfig::FullConfig);
+    const QString name = globals.group(QStringLiteral("General")).readEntry("ColorScheme", QString());
+    QString path;
+    for (const QString &d : QStringList{dataHome()} + dataDirs()) {
+        const QString p = d + QStringLiteral("/color-schemes/") + name + QStringLiteral(".colors");
+        if (!name.isEmpty() && QFileInfo::exists(p)) {
+            path = p;
+            break;
+        }
+    }
+    KConfig scheme(path.isEmpty() ? QStringLiteral("kdeglobals") : path, path.isEmpty() ? KConfig::FullConfig : KConfig::SimpleConfig);
+    auto role = [&](const QString &group, const char *key, const QColor &fallback) {
+        for (KConfig *cfg : {&scheme, &globals}) {
+            const QColor c = schemeValue(cfg->group(group).readEntry(key, QString()));
+            if (c.isValid()) {
+                return c;
+            }
+        }
+        return fallback;
+    };
+    const QColor window = role(QStringLiteral("Colors:Window"), "BackgroundNormal", QColor(190, 194, 211));
+    QColor sets[9] = {{},
+                      role(QStringLiteral("WM"), "activeBackground", QColor(96, 114, 158)),
+                      role(QStringLiteral("WM"), "inactiveBackground", window),
+                      window,
+                      role(QStringLiteral("Colors:View"), "BackgroundNormal", QColor(226, 229, 237)),
+                      window,
+                      role(QStringLiteral("Colors:Button"), "BackgroundNormal", window),
+                      window,
+                      window};
+    for (KConfig *cfg : {&scheme, &globals}) {
+        const KConfigGroup g = cfg->group(QStringLiteral("Schiefer"));
+        if (g.exists()) {
+            for (int n = 1; n <= 8; ++n) {
+                const QColor c = schemeValue(g.readEntry(QStringLiteral("Color%1").arg(n), QString()));
+                if (c.isValid()) {
+                    sets[n] = c;
+                }
+            }
+            break;
+        }
+    }
+    QString out = QStringLiteral("/* Generated by Schiefer from the color scheme %1. Do not edit; Schiefer rewrites it on palette changes. */\n:root {\n")
+                      .arg(name.isEmpty() ? QStringLiteral("?") : name);
+    for (int n = 1; n <= 8; ++n) {
+        const auto m = SchieferColors::motifColors(sets[n]);
+        out += QStringLiteral("  --cde-bg-%1: %2;\n").arg(n).arg(sets[n].name());
+        out += QStringLiteral("  --cde-fg-%1: %2;\n").arg(n).arg(m.foreground.name());
+        out += QStringLiteral("  --cde-ts-%1: %2;\n").arg(n).arg(m.topShadow.name());
+        out += QStringLiteral("  --cde-bs-%1: %2;\n").arg(n).arg(m.bottomShadow.name());
+        out += QStringLiteral("  --cde-sel-%1: %2;\n").arg(n).arg(m.select.name());
+    }
+    out += QStringLiteral("  --cde-highlight-bg: %1;\n").arg(role(QStringLiteral("Colors:Selection"), "BackgroundNormal", sets[1]).name());
+    out += QStringLiteral("  --cde-highlight-fg: %1;\n").arg(role(QStringLiteral("Colors:Selection"), "ForegroundNormal", Qt::white).name());
+    return out + QStringLiteral("}\n");
+}
+
+static QString mozillaRead(const QString &source, const QString &file)
+{
+    bool ok = false;
+    const QString text = readText(source + QLatin1Char('/') + file, &ok);
+    if (!ok) {
+        throw Error{i18n("cannot read %1", source + QLatin1Char('/') + file)};
+    }
+    return text;
+}
+
+// the user_pref lines of common/prefs.js
+static QStringList mozillaPrefs(const QString &source)
+{
+    QStringList out;
+    for (const QString &line : mozillaRead(source, QStringLiteral("common/prefs.js")).split(QLatin1Char('\n'))) {
+        if (line.startsWith(QLatin1String("user_pref("))) {
+            out << line.trimmed();
+        }
+    }
+    return out;
+}
+
+static bool mozillaInstalled(const QString &profile)
+{
+    return QFileInfo::exists(profile + QStringLiteral("/chrome/schiefer/chrome.css"));
+}
+
+// "user_pref(\"name\"," of a line in common/prefs.js, or empty
+static QString mozillaPrefStart(const QString &pref)
+{
+    const qsizetype comma = pref.indexOf(QLatin1Char(','));
+    return comma < 0 ? QString() : pref.left(comma + 1);
+}
+
+static QString mozillaSavedPrefs(const QString &profile)
+{
+    return profile + QStringLiteral("/schiefer-prefs.js");
+}
+
+// Before the first install: the profile's own values of the preferences Schiefer sets, so turning off
+// can put them back.
+static void mozillaSavePrefs(const QString &profile, const QStringList &prefs)
+{
+    const QString saved = mozillaSavedPrefs(profile);
+    if (QFileInfo::exists(saved) || mozillaInstalled(profile)) {
+        return;
+    }
+    const QStringList lines = readText(profile + QStringLiteral("/prefs.js")).split(QLatin1Char('\n'));
+    QString own;
+    for (const QString &pref : prefs) {
+        const QString start = mozillaPrefStart(pref);
+        for (const QString &l : lines) {
+            if (!start.isEmpty() && l.startsWith(start)) {
+                own += l + QLatin1Char('\n');
+            }
+        }
+    }
+    QSaveFile f(saved);
+    if (!f.open(QIODevice::WriteOnly) || f.write(own.toUtf8()) < 0 || !f.commit()) {
+        throw Error{i18n("cannot write %1: %2", saved, f.errorString())};
+    }
+}
+
+static bool mozillaInstall(const QString &app, const QString &profile, const QString &source, const QString &colors)
+{
+    mozillaSavePrefs(profile, mozillaPrefs(source));
+    const QString chrome = profile + QStringLiteral("/chrome");
+    const QString dir = chrome + QStringLiteral("/schiefer");
+    if (!QDir().mkpath(dir)) {
+        throw Error{i18n("Cannot create %1.", dir)};
+    }
+    bool changed = false;
+    const std::pair<QString, QString> files[] = {
+        {QStringLiteral("common/motif.css"), QStringLiteral("motif.css")},
+        {QStringLiteral("common/scrollbars.css"), QStringLiteral("scrollbars.css")},
+        {app + QStringLiteral("/chrome.css"), QStringLiteral("chrome.css")},
+        {app + QStringLiteral("/content.css"), QStringLiteral("content.css")},
+    };
+    for (const auto &[from, to] : files) {
+        changed = saveText(dir + QLatin1Char('/') + to, mozillaRead(source, from)) || changed;
+    }
+    changed = saveText(dir + QStringLiteral("/schiefer-colors.css"), colors) || changed;
+    // @import must come before any rule, so the line goes on top
+    for (const auto &[file, css] : {std::pair{QStringLiteral("userChrome.css"), QStringLiteral("chrome.css")},
+                                    std::pair{QStringLiteral("userContent.css"), QStringLiteral("content.css")}}) {
+        const QString path = chrome + QLatin1Char('/') + file;
+        const QString text = readText(path);
+        if (!text.contains(MOZ_MARK)) {
+            changed = saveText(path, QStringLiteral("@import url(\"schiefer/%1\"); %2\n").arg(css, MOZ_MARK) + text) || changed;
+        }
+    }
+    const QString userJs = profile + QStringLiteral("/user.js");
+    QString prefs = stripMarked(readText(userJs));
+    if (!prefs.isEmpty() && !prefs.endsWith(QLatin1Char('\n'))) {
+        prefs += QLatin1Char('\n');
+    }
+    for (const QString &line : mozillaPrefs(source)) {
+        prefs += line + QStringLiteral(" // ") + MOZ_MARK + QLatin1Char('\n');
+    }
+    return saveText(userJs, prefs) || changed;
+}
+
+// Firefox and Thunderbird copy user.js into prefs.js and rewrite prefs.js when they exit. Puts back
+// the values saved before the first install.
+static void mozillaResetPrefs(const QString &profile, const QStringList &prefs)
+{
+    const QString path = profile + QStringLiteral("/prefs.js");
+    const QString savedPath = mozillaSavedPrefs(profile);
+    bool exists = false;
+    const QString text = readText(path, &exists);
+    if (!exists) {
+        QFile::remove(savedPath);
+        return;
+    }
+    const QStringList saved = readText(savedPath).split(QLatin1Char('\n'), Qt::SkipEmptyParts);
+    // the user's own userChrome.css or userContent.css still needs the style sheets preference
+    const bool ownCss = QFileInfo::exists(profile + QStringLiteral("/chrome/userChrome.css"))
+        || QFileInfo::exists(profile + QStringLiteral("/chrome/userContent.css"));
+    QStringList lines = text.split(QLatin1Char('\n'));
+    while (!lines.isEmpty() && lines.last().isEmpty()) {
+        lines.removeLast();
+    }
+    for (const QString &pref : prefs) {
+        const QString start = mozillaPrefStart(pref);
+        if (start.isEmpty() || (ownCss && pref.contains(QLatin1String("legacyUserProfileCustomizations")))) {
+            continue;
+        }
+        lines.removeIf([&start](const QString &l) {
+            return l.startsWith(start);
+        });
+        for (const QString &l : saved) {
+            if (l.startsWith(start)) {
+                lines << l;
+            }
+        }
+    }
+    QString out = lines.join(QLatin1Char('\n'));
+    if (!out.isEmpty() && !out.endsWith(QLatin1Char('\n'))) {
+        out += QLatin1Char('\n');
+    }
+    saveText(path, out);
+    QFile::remove(savedPath);
+}
+
+static QStringList mozillaPending()
+{
+    return readEntry(SchieferConfig::File, {SchieferConfig::MozillaGroup}, SchieferConfig::MozillaPendingReset).split(QLatin1Char('\n'), Qt::SkipEmptyParts);
+}
+
+static void mozillaSetPending(const QStringList &pending)
+{
+    writeEntry(SchieferConfig::File,
+               {SchieferConfig::MozillaGroup},
+               SchieferConfig::MozillaPendingReset,
+               pending.isEmpty() ? QVariant() : QVariant(pending.join(QLatin1Char('\n'))),
+               false);
+}
+
+// A profile that had the CSS before the option existed turns it on; that is written once, so the
+// option then has an entry like any other.
+static bool mozillaEnabled(const QString &app)
+{
+    const SchieferConfig::BoolEntry &e = mozillaEntry(app);
+    const QString v = readEntry(SchieferConfig::File, {e.group}, e.key);
+    if (!v.isEmpty()) {
+        return asBool(v, e.fallback);
+    }
+    const QStringList profiles = mozillaProfiles(app);
+    if (std::none_of(profiles.cbegin(), profiles.cend(), mozillaInstalled)) {
+        return e.fallback;
+    }
+    writeEntry(SchieferConfig::File, {e.group}, e.key, true, false);
+    return true;
+}
+
+// Takes the Schiefer files and lines out of a profile. The preferences in prefs.js follow once the
+// application is closed (pending).
+static void mozillaRemove(const QString &profile, const QString &source, QStringList &pending)
+{
+    QDir(profile + QStringLiteral("/chrome/schiefer")).removeRecursively();
+    removeMarked(profile + QStringLiteral("/chrome/userChrome.css"));
+    removeMarked(profile + QStringLiteral("/chrome/userContent.css"));
+    removeMarked(profile + QStringLiteral("/user.js"));
+    QDir().rmdir(profile + QStringLiteral("/chrome"));
+    if (mozillaRunning(profile)) {
+        if (!pending.contains(profile)) {
+            pending << profile;
+        }
+    } else if (!source.isEmpty()) {
+        mozillaResetPrefs(profile, mozillaPrefs(source));
+    }
+}
+
+static QStringList mozillaSyncProfiles(QStringList *errors)
+{
+    QStringList restart;
+    QString source;
+    try {
+        source = mozillaSource();
+    } catch (const Error &e) {
+        // reported once; the pending resets below need the files too
+        if (errors && (mozillaEnabled(MOZ_APPS[0]) || mozillaEnabled(MOZ_APPS[1]) || !mozillaPending().isEmpty())) {
+            *errors << e.message;
+        }
+        return restart;
+    }
+    QString colors;
+    QStringList pending = mozillaPending();
+    for (const QString &app : MOZ_APPS) {
+        const bool on = mozillaEnabled(app);
+        for (const QString &profile : mozillaProfiles(app)) {
+            try {
+                // a sync that read the option before it was turned off may have put the files back
+                if (!on) {
+                    if (mozillaInstalled(profile)) {
+                        mozillaRemove(profile, source, pending);
+                    }
+                    continue;
+                }
+                if (colors.isEmpty()) {
+                    colors = mozillaColors();
+                }
+                if (mozillaInstall(app, profile, source, colors) && mozillaRunning(profile) && !restart.contains(mozillaName(app))) {
+                    restart << mozillaName(app);
+                }
+            } catch (const Error &e) {
+                if (errors) {
+                    *errors << e.message;
+                }
+            }
+        }
+    }
+    const QStringList before = mozillaPending();
+    pending.removeIf([&](const QString &profile) {
+        if (mozillaInstalled(profile) || !QFileInfo(profile).isDir()) {
+            return true;
+        }
+        if (mozillaRunning(profile)) {
+            return false;
+        }
+        try {
+            mozillaResetPrefs(profile, mozillaPrefs(source));
+            return true;
+        } catch (const Error &e) {
+            if (errors) {
+                *errors << e.message;
+            }
+            return false;
+        }
+    });
+    if (pending != before) {
+        mozillaSetPending(pending);
+    }
+    return restart;
+}
+
+// kded calls this too: a failed schieferrc write must end up in errors, never escape
+QStringList mozillaSync(QStringList *errors)
+{
+    try {
+        return mozillaSyncProfiles(errors);
+    } catch (const Error &e) {
+        if (errors) {
+            *errors << e.message;
+        }
+        return {};
+    }
+}
+
+static void mozillaWrite(Changes &c, const QString &app, bool on)
+{
+    const SchieferConfig::BoolEntry &e = mozillaEntry(app);
+    const QString name = mozillaName(app);
+    // turning off works without the installed files; only the preferences then stay in prefs.js
+    QString source;
+    try {
+        source = mozillaSource();
+    } catch (const Error &) {
+        if (on) {
+            throw;
+        }
+    }
+    writeEntry(SchieferConfig::File, {e.group}, e.key, on, true);
+    const QString colors = on ? mozillaColors() : QString();
+    QStringList pending = mozillaPending();
+    bool running = false;
+    for (const QString &profile : mozillaProfiles(app)) {
+        try {
+            if (on) {
+                mozillaInstall(app, profile, source, colors);
+                pending.removeAll(profile);
+            } else {
+                mozillaRemove(profile, source, pending);
+            }
+            running = running || mozillaRunning(profile);
+        } catch (const Error &err) {
+            c.errors << err.message;
+        }
+    }
+    mozillaSetPending(pending);
+    if (running) {
+        c.notes << (on ? i18n("Restart %1 to see the change.", name)
+                       : i18n("Restart %1 to see the change. Its scroll bars keep the Schiefer settings until the next login.", name));
+    }
+}
+
+static std::pair<std::function<QVariant()>, std::function<void(Changes &, const QVariant &)>> mozilla(const QString &app)
+{
+    return {[=]() {
+                // nothing to switch before the application has made a profile
+                return mozillaProfiles(app).isEmpty() ? QVariant() : QVariant(mozillaEnabled(app));
+            },
+            [=](Changes &c, const QVariant &v) {
+                mozillaWrite(c, app, v.toBool());
+            }};
+}
+
 // ---------------------------------------------------------------- Option implementations
 
 using Read = std::function<QVariant()>;
@@ -1043,6 +1540,13 @@ const QList<Option> &options()
                     c.notes << i18n("There is no colors.css from kde-gtk-config yet. The exact GTK colors are added at the next login.");
                 }
             });
+        // "Defaults" leaves them alone: they change other applications
+        for (const QString &app : MOZ_APPS) {
+            Option o = make(app, false, mozilla(app));
+            o.noTarget = true;
+            o.noDefault = true;
+            l << o;
+        }
         l << make(QStringLiteral("desktop-menu"),
                   true,
                   mouseAction(QStringLiteral("RightButton"), QStringLiteral("org.kde.applauncher"), QStringLiteral("org.kde.contextmenu")),
@@ -1171,6 +1675,14 @@ void applyPalette(Changes &changes, const Palette &palette)
     }
     // The dock reads its colors from the scheme itself. GTK follows through kde-gtk-config, and the
     // kded module appends the exact Motif colors once colors.css is rewritten.
+    // kded may have written the new colors already, so the note goes by what runs, not by what this call wrote
+    mozillaSync(&changes.errors);
+    for (const QString &app : MOZ_APPS) {
+        const QStringList profiles = mozillaProfiles(app);
+        if (mozillaEnabled(app) && std::any_of(profiles.cbegin(), profiles.cend(), mozillaRunning)) {
+            changes.notes << i18n("Restart %1 to see the new colors.", mozillaName(app));
+        }
+    }
 }
 
 // ---------------------------------------------------------------- System palette

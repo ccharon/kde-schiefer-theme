@@ -1,0 +1,203 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * Schiefer for Mozilla: Motif drawing shared by Firefox and Thunderbird (toolkit widgets).
+ *
+ * Colors: CDE color sets from schiefer-colors.css (written by the Schiefer settings module), --cde-{bg,fg,ts,bs,sel}-N.
+ *   1 active frame, 2 inactive frame, 4 text fields and lists, 5 main window, 6 menus and dialogs.
+ * Edges: 1 px like CDE (enableThinThickness), drawn as inset box-shadow so Mozilla's sizes and spacing
+ * stay unchanged. Raised = light top left, dark bottom right; sunken = the other way round.
+ * Corners are square everywhere.
+ */
+
+@namespace html url("http://www.w3.org/1999/xhtml");
+
+:root {
+  --m-raised: inset 1px 1px var(--cde-ts-5), inset -1px -1px var(--cde-bs-5);
+  --m-sunken: inset 1px 1px var(--cde-bs-5), inset -1px -1px var(--cde-ts-5);
+  --m-raised-6: inset 1px 1px var(--cde-ts-6), inset -1px -1px var(--cde-bs-6);
+  --m-sunken-6: inset 1px 1px var(--cde-bs-6), inset -1px -1px var(--cde-ts-6);
+  /* Motif keyboard focus: a line in the foreground color */
+  --m-focus: var(--cde-fg-5);
+
+  /* Mozilla design tokens that would otherwise round corners or tint surfaces */
+  --border-radius-small: 0px;
+  --border-radius-medium: 0px;
+  --border-radius-large: 0px;
+  --border-radius-circle: 0px;
+  --focus-outline-color: var(--m-focus);
+  --focus-outline: 1px solid var(--m-focus);
+  --focus-outline-offset: -3px;
+}
+
+/* ------------------------------------------------------------------ Menus and popups
+ * CDE: menus in color set 6 with a raised edge; the item under the pointer is drawn
+ * etched in (sunken) in the same color, as with EtchedInMenu (CDE default). */
+
+menupopup,
+panel {
+  --panel-background-color: var(--cde-bg-6) !important;
+  --panel-text-color: var(--cde-fg-6) !important;
+  --panel-border-color: var(--cde-bs-6) !important;
+  --panel-border-radius: 0px !important;
+  --panel-box-shadow: none !important;
+  --panel-separator-color: var(--cde-bs-6) !important;
+  --panel-menuitem-border-radius: 0px !important;
+  --menuitem-border-radius: 0px !important;
+  --arrowpanel-border-radius: 0px !important;
+  --arrowpanel-background: var(--cde-bg-6) !important;
+  --arrowpanel-color: var(--cde-fg-6) !important;
+  --arrowpanel-border-color: var(--cde-bs-6) !important;
+}
+
+menupopup::part(content),
+panel::part(content) {
+  border: 1px solid !important;
+  border-color: var(--cde-ts-6) var(--cde-bs-6) var(--cde-bs-6) var(--cde-ts-6) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+menupopup :is(menu, menuitem) {
+  border-radius: 0 !important;
+}
+
+menupopup :is(menu, menuitem)[_moz-menuactive]:not([disabled]) {
+  color: var(--cde-fg-6) !important;
+  background-color: var(--cde-bg-6) !important;
+  box-shadow: var(--m-sunken-6) !important;
+}
+
+menupopup :is(menu, menuitem)[_moz-menuactive][disabled] {
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+
+/* Motif separators: etched line (dark above light) */
+menuseparator,
+toolbarseparator {
+  appearance: none !important;
+  border: 0 !important;
+  border-top: 1px solid var(--cde-bs-6) !important;
+  border-bottom: 1px solid var(--cde-ts-6) !important;
+  padding: 0 !important;
+  min-height: 0 !important;
+  height: 0 !important;
+}
+
+menuseparator {
+  margin: 3px 2px !important;
+}
+
+menuseparator::before,
+menuseparator::after {
+  display: none !important;
+}
+
+/* menu bar: the open menu is drawn raised (Motif), no accent underline */
+menubar > menu {
+  border-radius: 0 !important;
+  border-bottom-color: transparent !important;
+}
+
+menubar > menu:is([_moz-menuactive], [open]) {
+  color: inherit !important;
+  background-color: transparent !important;
+  box-shadow: var(--m-raised-6) !important;
+}
+
+/* ------------------------------------------------------------------ Buttons
+ * Push buttons are raised and sink when pressed. Flat buttons (tool bars, icon buttons,
+ * panel items) stay flat and are raised only under the pointer, like Motif tool bar buttons.
+ * background-image stays: Thunderbird draws many icons with it. */
+
+button:not(.close-icon, .tab-close-button, .button-menu-dropmarker, .subviewbutton, .button-flat,
+           .icon-button, .unified-toolbar-button, .spaces-toolbar-button, .toolbarbutton-1, .plain,
+           .link-button, .text-link, .titlebar-button, .scrollbutton-up, .scrollbutton-down),
+.button-menubutton-button {
+  appearance: none !important;
+  border-radius: 0 !important;
+  border-color: transparent !important;
+  color: var(--cde-fg-5) !important;
+  background-color: var(--cde-bg-5) !important;
+  box-shadow: var(--m-raised) !important;
+}
+
+button:not(.close-icon, .tab-close-button, .subviewbutton, .button-flat, .icon-button,
+           .unified-toolbar-button, .spaces-toolbar-button, .toolbarbutton-1, .plain, .link-button,
+           .text-link, .titlebar-button):is(:hover:active, [open], [checked], [aria-pressed="true"]) {
+  background-color: var(--cde-sel-5) !important;
+  box-shadow: var(--m-sunken) !important;
+}
+
+:is(.button-flat, .icon-button, .unified-toolbar-button, .spaces-toolbar-button) {
+  border-radius: 0 !important;
+  border-color: transparent !important;
+  outline: none;
+}
+
+:is(.button-flat, .icon-button, .unified-toolbar-button, .spaces-toolbar-button):not([disabled]):hover {
+  background-color: transparent !important;
+  box-shadow: var(--m-raised) !important;
+}
+
+:is(.button-flat, .icon-button, .unified-toolbar-button, .spaces-toolbar-button):not([disabled]):is(
+    :hover:active, [open], [checked], [aria-pressed="true"], .current) {
+  background-color: var(--cde-sel-5) !important;
+  box-shadow: var(--m-sunken) !important;
+}
+
+button:focus-visible {
+  outline: 1px solid var(--m-focus) !important;
+  outline-offset: -3px !important;
+}
+
+/* ------------------------------------------------------------------ Text fields and lists (set 4, sunken) */
+
+menulist {
+  appearance: none !important;
+  border-radius: 0 !important;
+  border: 0 !important;
+  color: var(--cde-fg-5) !important;
+  background-color: var(--cde-bg-5) !important;
+  box-shadow: var(--m-raised) !important;
+}
+
+html|input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]),
+search-textbox,
+.tabsFilter,
+richlistbox,
+tree {
+  appearance: none !important;
+  border-radius: 0 !important;
+  border-color: transparent !important;
+  color: var(--cde-fg-4) !important;
+  background-color: var(--cde-bg-4) !important;
+  box-shadow: var(--m-sunken) !important;
+}
+
+/* inputs inside a field that already draws the edge */
+:is(search-textbox, .urlbar-input-container, #urlbar, #searchbar, .searchbar-textbox,
+    #unifiedToolbarContent, .themeableSearchBox) html|input {
+  box-shadow: none !important;
+  background-color: transparent !important;
+}
+
+/* list selection: CDE highlights with the select color of the list */
+richlistbox > richlistitem[selected],
+tree::-moz-tree-row(selected) {
+  color: var(--cde-highlight-fg) !important;
+  background-color: var(--cde-highlight-bg) !important;
+}
+
+/* ------------------------------------------------------------------ Tabs in dialogs (XmNotebook-like) */
+
+tabbox > tabs > tab {
+  appearance: none !important;
+  border-radius: 0 !important;
+  border: 0 !important;
+  background-color: var(--cde-sel-5) !important;
+  box-shadow: inset 1px 1px var(--cde-ts-5), inset -1px 0 var(--cde-bs-5) !important;
+}
+
+tabbox > tabs > tab[selected] {
+  background-color: var(--cde-bg-5) !important;
+}

@@ -101,5 +101,8 @@ pkg_postrm() {
 		elog "/etc/schiefer holds the login screen palette and backdrop; remove it if no longer needed."
 		elog "If the Schiefer lock screen was turned on, each user still has a copy of the Plasma shell in"
 		elog "~/.local/share/plasma/shells/org.kde.plasma.desktop that overrides the system one. Remove it."
+		elog "If Firefox or Thunderbird were turned on in the Schiefer settings, their profiles keep chrome/schiefer,"
+		elog "the marked lines in userChrome.css, userContent.css and user.js, and schiefer-prefs.js. Turn both"
+		elog "off in the Schiefer settings before removing the package, or delete these by hand."
 	fi
 }

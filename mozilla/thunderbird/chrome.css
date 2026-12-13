@@ -1,0 +1,206 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * Schiefer for Thunderbird (written against Thunderbird ESR 153): main window in Motif/CDE style.
+ * Imported by the profile's userChrome.css (Schiefer settings module). userChrome.css also reaches the chrome
+ * documents inside the main window (about:3pane, about:message). Shared toolkit parts: motif.css. */
+
+@import url("schiefer-colors.css");
+@import url("motif.css");
+@import url("scrollbars.css");
+
+/* ------------------------------------------------------------------ Thunderbird design tokens
+ * Layout backgrounds: 0 = content (lists, text: set 4), 1/2 = panes and sidebars (set 5),
+ * 3/4 = blocks inside content (select color). */
+
+:root {
+  --layout-background-0: var(--cde-bg-4) !important;
+  --layout-background-1: var(--cde-bg-5) !important;
+  --layout-background-2: var(--cde-bg-5) !important;
+  --layout-background-3: var(--cde-sel-5) !important;
+  --layout-background-4: var(--cde-sel-5) !important;
+  --layout-color-0: var(--cde-fg-5) !important;
+  --layout-color-1: var(--cde-fg-5) !important;
+  --layout-border-0: var(--cde-bs-5) !important;
+  --layout-border-1: var(--cde-bs-5) !important;
+  --layout-border-2: var(--cde-bs-5) !important;
+
+  --toolbar-background-color: var(--cde-bg-5) !important;
+  --toolbar-text-color: var(--cde-fg-5) !important;
+  --toolbox-background-color: var(--cde-bg-5) !important;
+  --toolbox-background-color-inactive: var(--cde-bg-5) !important;
+  --toolbox-text-color: var(--cde-fg-5) !important;
+  --toolbox-text-color-inactive: var(--cde-fg-5) !important;
+  --sidebar-background-color: var(--cde-bg-5) !important;
+  --sidebar-text-color: var(--cde-fg-5) !important;
+  --sidebar-border-color: var(--cde-bs-5) !important;
+  --toolbar-field-background-color: var(--cde-bg-4) !important;
+  --toolbar-field-color: var(--cde-fg-4) !important;
+  --toolbar-field-border-color: transparent !important;
+  --toolbar-field-focus-border-color: transparent !important;
+  --search-bar-background: var(--cde-bg-4) !important;
+  --search-bar-focus-background: var(--cde-bg-4) !important;
+  --search-bar-color: var(--cde-fg-4) !important;
+  --search-bar-border-color: transparent !important;
+  --selected-item-color: var(--cde-highlight-bg) !important;
+  --selected-item-text-color: var(--cde-highlight-fg) !important;
+  --treeitem-background-active: var(--cde-highlight-bg) !important;
+  --treeitem-text-active: var(--cde-highlight-fg) !important;
+  --chrome-content-separator-color: var(--cde-bs-5) !important;
+  --toolbarbutton-hover-boxshadow: none !important;
+  --toolbarbutton-active-boxshadow: none !important;
+  --toolbarbutton-background-color-hover: transparent !important;
+  --toolbarbutton-background-color-active: var(--cde-sel-5) !important;
+  --toolbar-button-hover-background-color: transparent !important;
+  --toolbar-button-active-background-color: var(--cde-sel-5) !important;
+  --button-border-radius: 0px !important;
+  --button-background-color: var(--cde-bg-5) !important;
+  --button-text-color: var(--cde-fg-5) !important;
+  --button-border-color: transparent !important;
+  --input-text-border-radius: 0px !important;
+  --listbox-border-radius: 0px !important;
+  --tab-min-height: 28px;
+}
+
+/* ------------------------------------------------------------------ Window frame parts */
+
+#navigation-toolbox,
+#titlebar,
+#unifiedToolbar,
+#toolbar-menubar {
+  background-color: var(--cde-bg-5) !important;
+  color: var(--cde-fg-5) !important;
+}
+
+#unifiedToolbar {
+  box-shadow: var(--m-raised) !important;
+  border-bottom: 0 !important;
+}
+
+#toolbar-menubar {
+  background-color: var(--cde-bg-6) !important;
+  box-shadow: var(--m-raised-6) !important;
+}
+
+/* Spaces bar: the application switcher, in the color of the CDE front panel (set 8) */
+#spacesToolbar {
+  background-color: var(--cde-bg-8) !important;
+  color: var(--cde-fg-8) !important;
+  border: 0 !important;
+  box-shadow: inset 1px 1px var(--cde-ts-8), inset -1px -1px var(--cde-bs-8) !important;
+}
+
+#spacesToolbar .spaces-toolbar-button:not([disabled]):hover {
+  box-shadow: inset 1px 1px var(--cde-ts-8), inset -1px -1px var(--cde-bs-8) !important;
+}
+
+#spacesToolbar .spaces-toolbar-button:is(.current, :hover:active) {
+  background-color: var(--cde-sel-8) !important;
+  box-shadow: inset 1px 1px var(--cde-bs-8), inset -1px -1px var(--cde-ts-8) !important;
+}
+
+#status-bar {
+  background-color: var(--cde-bg-5) !important;
+  color: var(--cde-fg-5) !important;
+  border-top: 0 !important;
+  box-shadow: var(--m-raised) !important;
+}
+
+/* ------------------------------------------------------------------ Tabs (XmNotebook-like, as in Firefox) */
+
+#tabmail-tabs {
+  background-color: var(--cde-sel-5) !important;
+}
+
+#tabmail-tabs .tabmail-tab {
+  border-radius: 0 !important;
+}
+
+#tabmail-tabs .tabmail-tab .tab-background {
+  border-radius: 0 !important;
+  margin-block: 3px 0 !important;
+  background-color: var(--cde-sel-5) !important;
+  background-image: none !important;
+  outline: none !important;
+  box-shadow: inset 1px 1px var(--cde-ts-5), inset -1px 0 var(--cde-bs-5),
+              inset 0 -1px var(--cde-ts-5) !important;
+}
+
+#tabmail-tabs .tabmail-tab[selected] .tab-background {
+  background-color: var(--cde-bg-5) !important;
+  box-shadow: inset 1px 1px var(--cde-ts-5), inset -1px 0 var(--cde-bs-5) !important;
+}
+
+#tabmail-tabs .tabmail-tab[selected] .tab-line {
+  display: none !important;
+}
+
+/* ------------------------------------------------------------------ 3-pane: folder list and message list
+ * Pane headers are raised bars in set 5, the lists themselves sunken text areas in set 4. */
+
+#folderPaneHeaderBar,
+#threadPaneHeaderBar,
+#quickFilterBarContainer {
+  background-color: var(--cde-bg-5) !important;
+  color: var(--cde-fg-5) !important;
+  border-bottom: 0 !important;
+  box-shadow: var(--m-raised) !important;
+}
+
+/* the whole pane below its header is the list area */
+#folderPane,
+#threadPane {
+  background-color: var(--cde-bg-4) !important;
+  box-shadow: var(--m-sunken) !important;
+}
+
+#folderTree,
+#threadTree {
+  background-color: var(--cde-bg-4) !important;
+  color: var(--cde-fg-4) !important;
+  box-shadow: var(--m-sunken) !important;
+}
+
+#folderTree li > .container,
+#threadTree tr,
+#threadTree td {
+  border-radius: 0 !important;
+}
+
+/* column headers of the message list: raised Motif buttons */
+#threadTree thead th,
+#threadTree .tree-table-header th {
+  background-color: var(--cde-bg-5) !important;
+  color: var(--cde-fg-5) !important;
+  border: 0 !important;
+  box-shadow: var(--m-raised) !important;
+}
+
+#threadTree thead th button {
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+
+/* splitters: the Motif sash is a narrow raised bar */
+#folderPaneSplitter,
+#messagePaneSplitter,
+hr[is="pane-splitter"] {
+  background-color: var(--cde-bg-5) !important;
+  border: 0 !important;
+}
+
+/* ------------------------------------------------------------------ Message header */
+
+#messageHeader,
+.message-header-container {
+  background-color: var(--cde-bg-5) !important;
+  color: var(--cde-fg-5) !important;
+  box-shadow: var(--m-raised) !important;
+  border-bottom: 0 !important;
+}
+
+/* ------------------------------------------------------------------ Global search field */
+
+global-search-bar,
+.search-bar,
+#unifiedToolbarContent search-bar {
+  border-radius: 0 !important;
+}

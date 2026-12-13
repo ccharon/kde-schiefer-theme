@@ -32,7 +32,8 @@ ColumnLayout {
         onClicked: kcm.values[item.key] = (checkState === Qt.Checked)
 
         KCM.SettingHighlighter {
-            highlight: item.available && item.value !== undefined && item.value !== kcm.defaults[item.key]
+            highlight: item.available && item.value !== undefined && kcm.defaults[item.key] !== undefined
+                && item.value !== kcm.defaults[item.key]
         }
     }
 

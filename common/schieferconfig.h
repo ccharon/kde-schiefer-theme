@@ -41,6 +41,13 @@ inline constexpr BoolEntry MotifCorners{QLatin1StringView("Decoration"), QLatin1
 // [GTK]
 inline constexpr BoolEntry MotifColors{QLatin1StringView("GTK"), QLatin1StringView("MotifColors"), true};
 
+// [Mozilla]: Schiefer CSS in the Firefox and Thunderbird profiles
+inline constexpr QLatin1StringView MozillaGroup{"Mozilla"};
+inline constexpr BoolEntry Firefox{MozillaGroup, QLatin1StringView("Firefox"), false};
+inline constexpr BoolEntry Thunderbird{MozillaGroup, QLatin1StringView("Thunderbird"), false};
+// profiles whose prefs.js still holds the Schiefer preferences, because the application was running
+inline constexpr QLatin1StringView MozillaPendingReset{"PendingReset"};
+
 inline constexpr QLatin1StringView DockGroup{"Dock"};
 inline constexpr BoolEntry FrontPanelColor{DockGroup, QLatin1StringView("FrontPanelColor"), true};
 inline constexpr BoolEntry Ledge{DockGroup, QLatin1StringView("Ledge"), true};

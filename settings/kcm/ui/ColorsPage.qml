@@ -51,4 +51,21 @@ Kirigami.FormLayout {
         text: i18n("Exact Motif edge and select colors")
         description: i18n("Off: GTK applications use a fixed approximation from the theme.")
     }
+
+    Item { Kirigami.FormData.isSection: true }
+
+    OptionCheck {
+        Kirigami.FormData.label: i18n("Firefox:")
+        key: "firefox"
+        text: i18n("Motif look in all Firefox profiles")
+        description: i18n("Copies the Schiefer style sheets into the profiles and keeps their colors in step with the palette. Firefox shows changes after a restart.")
+        unavailableText: i18n("No Firefox profile found. Start Firefox once.")
+    }
+    OptionCheck {
+        Kirigami.FormData.label: i18n("Thunderbird:")
+        key: "thunderbird"
+        text: i18n("Motif look in all Thunderbird profiles")
+        description: i18n("Copies the Schiefer style sheets into the profiles and keeps their colors in step with the palette. Thunderbird shows changes after a restart.")
+        unavailableText: i18n("No Thunderbird profile found. Start Thunderbird once.")
+    }
 }

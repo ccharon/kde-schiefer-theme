@@ -372,3 +372,42 @@ msgstr "Bitte ab- und wieder anmelden: Die laufende Plasma-Sitzung nutzt noch di
 
 msgid "Choose the backdrop color"
 msgstr "Hintergrundfarbe wählen"
+
+msgid "Firefox:"
+msgstr "Firefox:"
+
+msgid "Thunderbird:"
+msgstr "Thunderbird:"
+
+msgid "Motif look in all Firefox profiles"
+msgstr "Motif-Aussehen in allen Firefox-Profilen"
+
+msgid "Motif look in all Thunderbird profiles"
+msgstr "Motif-Aussehen in allen Thunderbird-Profilen"
+
+msgid "Copies the Schiefer style sheets into the profiles and keeps their colors in step with the palette. Firefox shows changes after a restart."
+msgstr "Kopiert die Schiefer-Stylesheets in die Profile und hält ihre Farben passend zur Palette. Firefox zeigt Änderungen nach einem Neustart."
+
+msgid "Copies the Schiefer style sheets into the profiles and keeps their colors in step with the palette. Thunderbird shows changes after a restart."
+msgstr "Kopiert die Schiefer-Stylesheets in die Profile und hält ihre Farben passend zur Palette. Thunderbird zeigt Änderungen nach einem Neustart."
+
+msgid "No Firefox profile found. Start Firefox once."
+msgstr "Kein Firefox-Profil gefunden. Firefox einmal starten."
+
+msgid "No Thunderbird profile found. Start Thunderbird once."
+msgstr "Kein Thunderbird-Profil gefunden. Thunderbird einmal starten."
+
+msgid "The Firefox and Thunderbird files of Schiefer are not installed."
+msgstr "Die Firefox- und Thunderbird-Dateien von Schiefer sind nicht installiert."
+
+msgid "cannot read %1"
+msgstr "%1 kann nicht gelesen werden"
+
+msgid "Restart %1 to see the change."
+msgstr "%1 neu starten, um die Änderung zu sehen."
+
+msgid "Restart %1 to see the change. Its scroll bars keep the Schiefer settings until the next login."
+msgstr "%1 neu starten, um die Änderung zu sehen. Die Bildlaufleisten behalten die Schiefer-Einstellungen bis zur nächsten Anmeldung."
+
+msgid "Restart %1 to see the new colors."
+msgstr "%1 neu starten, um die neuen Farben zu sehen."

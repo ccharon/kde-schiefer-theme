@@ -1,0 +1,13 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * Scroll bar colors for chrome (userChrome) and pages (userContent). Shape and width come from the
+ * preferences in prefs.js; Firefox's own scroll bars take only two colors, no bevels.
+ * Motif: thumb in the window color (set 5), trough in its select color. Pages that ask for thin or
+ * hidden scroll bars get normal ones. */
+
+*, *::before, *::after {
+  scrollbar-color: var(--cde-bs-5) var(--cde-sel-5) !important;
+}
+
+* {
+  scrollbar-width: auto !important;
+}

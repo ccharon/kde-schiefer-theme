@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // kded module: keeps the exact Motif colors in ~/.config/gtk-{3,4}.0/colors.css. kde-gtk-config rewrites
 // those files at login and on every color scheme change, which drops the block.
+// Also keeps the Schiefer CSS in the Firefox and Thunderbird profiles in step with the scheme and the
+// installed package, and puts it into profiles made since.
 #include "schieferconfig.h"
 #include "schiefersettings.h"
 
@@ -31,10 +33,23 @@ public:
         connect(m_watcher.data(), &KConfigWatcher::configChanged, this, [this](const KConfigGroup &group) {
             if (group.name() == SchieferConfig::MotifColors.group) {
                 m_timer.start();
+            } else if (group.name() == SchieferConfig::MozillaGroup) {
+                // repairs a sync that read the option just before it changed
+                m_mozillaTimer.start();
+            }
+        });
+        m_mozillaTimer.setSingleShot(true);
+        m_mozillaTimer.setInterval(300);
+        connect(&m_mozillaTimer, &QTimer::timeout, this, &SchieferModule::updateMozilla);
+        m_globals = KConfigWatcher::create(KSharedConfig::openConfig(QStringLiteral("kdeglobals")));
+        connect(m_globals.data(), &KConfigWatcher::configChanged, this, [this](const KConfigGroup &group) {
+            if (group.name() == QLatin1String("General") || group.name() == QLatin1String("WM") || group.name().startsWith(QLatin1String("Colors:"))) {
+                m_mozillaTimer.start();
             }
         });
         watch();
         m_timer.start();
+        m_mozillaTimer.start();
     }
 
 private:
@@ -75,9 +90,20 @@ private:
         }
     }
 
+    void updateMozilla()
+    {
+        QStringList errors;
+        Schiefer::mozillaSync(&errors);
+        for (const QString &e : std::as_const(errors)) {
+            qWarning("Schiefer: %s", qPrintable(e));
+        }
+    }
+
     QFileSystemWatcher m_files;
     KConfigWatcher::Ptr m_watcher;
+    KConfigWatcher::Ptr m_globals;
     QTimer m_timer;
+    QTimer m_mozillaTimer;
 };
 
 K_PLUGIN_CLASS_WITH_JSON(SchieferModule, "schieferkded.json")

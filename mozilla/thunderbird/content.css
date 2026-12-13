@@ -1,0 +1,6 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * Schiefer for pages (userContent.css): web pages, mail bodies and internal pages.
+ * Only scroll bar colors so far; the pages themselves keep their own look. */
+
+@import url("schiefer-colors.css");
+@import url("scrollbars.css");
