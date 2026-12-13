@@ -30,6 +30,7 @@
 #include <QFileSystemWatcher>
 #include <QObject>
 #include <QQuickItem>
+#include <QQuickWindow>
 #include <QStringList>
 #include <QTimer>
 #include <QVariantMap>
@@ -76,14 +77,15 @@ public:
     // hover tint for the base color: a third of the way to the Motif light edge (light and dark)
     Q_INVOKABLE QColor hoverColor(const QColor &base) const;
     // tint the Plasma frames (widgets/panel-background, dialogs/background) in the window of item
-    // (usePanelColor) or reset them
-    Q_INVOKABLE void tintFrames(QQuickItem *item) const;
+    // (usePanelColor) or reset them; runs once per window in the next event loop pass
+    Q_INVOKABLE void tintFrames(QQuickItem *item);
 
 Q_SIGNALS:
     void changed();
 
 private:
     void reload();
+    void tintWindow(QQuickWindow *window) const;
     void scheduleReload();
 
     KConfigWatcher::Ptr m_watcher;

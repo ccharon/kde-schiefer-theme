@@ -103,7 +103,7 @@ Column {
         function onModelReset() { rankTimer.restart(); }
         function onLayoutChanged() { rankTimer.restart(); }
         function onDataChanged(topLeft, bottomRight, roles) {
-            if (section.box.relevantRoles(roles)) rankTimer.restart();
+            if (section.box.relevantRoles(roles, tasksModel, topLeft)) rankTimer.restart();
         }
     }
     Connections {

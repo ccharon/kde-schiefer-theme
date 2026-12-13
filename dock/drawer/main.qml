@@ -13,6 +13,7 @@ import org.kde.kirigami as Kirigami
 import org.kde.draganddrop as DragAndDrop
 import org.kde.kitemmodels as KItemModels
 import org.kde.taskmanager as TaskManager
+import org.kde.plasma.clock as PlasmaClock
 import QtQuick.Dialogs as Dialogs
 import QtCore
 import plasma.applet.org.kde.schiefer.drawer
@@ -41,22 +42,14 @@ PlasmoidItem {
     readonly property int faceSize: vertical ? width - 2 * pad : height - tabSize - row.raiseBelow - row.ledgeOverlap - 2 * pad
     readonly property bool drawerOpen: popup.visible
 
-    // shared time for the clocks, calendar page and tooltip. Checked every second and changed
-    // as soon as the minute differs, so the hands are right within a second, also after
-    // suspend, hibernation or a clock change (no drifting single-shot minute timer)
+    // shared time for the clocks, calendar page and tooltip. Plasma's clock ticks on the minute
+    // and also after suspend, a clock change or a time zone change
     readonly property bool showsTime: face === "clock" || face === "digital" || face === "date"
-    property date now: new Date()
-    function refreshNow() {
-        const d = new Date();
-        if (d.getMinutes() !== root.now.getMinutes() || Math.abs(d - root.now) >= 60000)
-            root.now = d;
-    }
-    Timer {
-        running: root.showsTime
-        interval: 1000
-        repeat: true
-        triggeredOnStart: true
-        onTriggered: root.refreshNow()
+    readonly property date now: clockLoader.item?.dateTime ?? new Date()
+    Loader {
+        id: clockLoader
+        active: root.showsTime
+        sourceComponent: PlasmaClock.Clock { trackSeconds: false }
     }
     // ISO 8601 week number
     function isoWeek(d) {
@@ -161,7 +154,7 @@ PlasmoidItem {
     }
     // bindings that ask about windows read this so they follow the task list
     property int taskRevision: 0
-    // roles the bindings depend on; click handlers read windowsOf() fresh
+    // roles the bindings depend on; click handlers read windowsNow()
     readonly property var taskRoles: [TaskManager.AbstractTasksModel.IsWindow, TaskManager.AbstractTasksModel.IsStartup,
         TaskManager.AbstractTasksModel.IsDemandingAttention, TaskManager.AbstractTasksModel.LauncherUrlWithoutIcon,
         TaskManager.AbstractTasksModel.AppId]
@@ -190,22 +183,21 @@ PlasmoidItem {
         return (id || tasks.data(idx, TaskManager.AbstractTasksModel.AppId) || "").replace(/\.desktop$/, "").toLowerCase();
     }
     // windows of a launcher in the order they were opened: [{ index, title, icon, active, time }],
-    // plus whether the program is just starting
-    function windowsOf(url) {
-        root.taskRevision;
-        const id = url ? helper.appId(url).toLowerCase() : "";
-        const result = { windows: [], starting: false, attention: false };
-        if (!id) return result;
+    // plus whether the program is just starting. One pass over the tasks for all launchers.
+    function scanTasks() {
+        const byId = {};
         for (let i = 0; i < tasks.count; ++i) {
             const idx = tasks.makeModelIndex(i);
-            if (root.taskAppId(idx) !== id) continue;
+            const id = root.taskAppId(idx);
+            if (!id) continue;
+            const e = byId[id] ?? (byId[id] = { windows: [], starting: false, attention: false });
             if (tasks.data(idx, TaskManager.AbstractTasksModel.IsStartup) === true) {
-                result.starting = true;
+                e.starting = true;
             } else if (tasks.data(idx, TaskManager.AbstractTasksModel.IsWindow) === true) {
                 if (tasks.data(idx, TaskManager.AbstractTasksModel.IsDemandingAttention) === true)
-                    result.attention = true;
+                    e.attention = true;
                 const t = tasks.data(idx, TaskManager.AbstractTasksModel.LastActivated);
-                result.windows.push({
+                e.windows.push({
                     index: idx,
                     title: tasks.data(idx, Qt.DisplayRole) || "",
                     icon: tasks.data(idx, Qt.DecorationRole),
@@ -214,7 +206,28 @@ PlasmoidItem {
                 });
             }
         }
-        return result;
+        return byId;
+    }
+    // for bindings: rebuilt once per taskRevision (active and time may be stale);
+    // urlIds caches launcher URL -> desktop entry id for the same lifetime
+    readonly property var taskIndex: {
+        root.taskRevision;
+        return { byId: root.scanTasks(), urlIds: {} };
+    }
+    function windowsOf(url) {
+        if (!url) return { windows: [], starting: false, attention: false };
+        const index = root.taskIndex;
+        let id = index.urlIds[url];
+        if (id === undefined) {
+            id = helper.appId(url).toLowerCase();
+            index.urlIds[url] = id;
+        }
+        return (id && index.byId[id]) || { windows: [], starting: false, attention: false };
+    }
+    // for click handlers: current active window and activation times
+    function windowsNow(url) {
+        const id = url ? helper.appId(url).toLowerCase() : "";
+        return (id && root.scanTasks()[id]) || { windows: [], starting: false, attention: false };
     }
     function runningCount(url) { return url ? root.windowsOf(url).windows.length : 0; }
     function demandsAttention(url) { return url ? root.windowsOf(url).attention : false; }
@@ -244,7 +257,7 @@ PlasmoidItem {
         clickGuard.restart();
         popup.visible = false;
         if (!newInstance || helper.singleMainWindow(url)) {
-            const running = root.windowsOf(url);
+            const running = root.windowsNow(url);
             if (running.windows.length > 0) {
                 root.activateNext(running.windows);
                 return;
@@ -479,8 +492,6 @@ PlasmoidItem {
         PlasmaCore.ToolTipArea {
             anchors.fill: parent
             active: !root.isSystem
-            // after hibernation or similar the minute tick can lag behind
-            onContainsMouseChanged: if (containsMouse && root.showsTime) root.refreshNow()
             mainText: root.isFolder ? (root.folderUrl ? folder.folderName : i18n("No folder chosen"))
                     : (root.face === "clock" || root.face === "digital") ? Qt.formatTime(root.now, Qt.locale().timeFormat(Locale.ShortFormat))
                     : root.face === "date" ? Qt.formatDate(root.now, Qt.locale().dateFormat(Locale.LongFormat))

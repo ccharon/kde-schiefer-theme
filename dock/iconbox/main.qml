@@ -174,7 +174,7 @@ PlasmoidItem {
         function onRowsMoved() { root.checkGroup(); }
         function onLayoutChanged() { root.checkGroup(); }
         function onDataChanged(topLeft, bottomRight, roles) {
-            if (root.relevantRoles(roles)) root.checkGroup();
+            if (root.relevantRoles(roles, root.groupModel, topLeft)) root.checkGroup();
         }
         function onModelReset() { root.closeGroup(); }
     }
@@ -218,13 +218,17 @@ PlasmoidItem {
         model.requestActivate(list[pick].index);
     }
 
-    // roles that change order, grouping or titles; geometry updates stream in while windows move.
+    // roles that change order or grouping; geometry and title updates stream in constantly.
     // IsActive stands for LastActivated, which the task models update without a dataChanged of its own.
-    readonly property var orderRoles: [Qt.DisplayRole, TaskManager.AbstractTasksModel.AppId, TaskManager.AbstractTasksModel.AppName,
+    readonly property var orderRoles: [TaskManager.AbstractTasksModel.AppId, TaskManager.AbstractTasksModel.AppName,
         TaskManager.AbstractTasksModel.LastActivated, TaskManager.AbstractTasksModel.IsActive, TaskManager.AbstractTasksModel.IsGroupParent,
         TaskManager.AbstractTasksModel.ChildCount, TaskManager.AbstractTasksModel.WinIdList]
-    function relevantRoles(roles) {
-        return !roles || roles.length === 0 || roles.some(r => orderRoles.includes(r));
+    // the title only counts for windows without AppName: TaskOrder clusters those by title
+    function relevantRoles(roles, model, index) {
+        if (!roles || roles.length === 0 || roles.some(r => orderRoles.includes(r)))
+            return true;
+        return roles.includes(Qt.DisplayRole) && !!model && !!index
+            && !model.data(index, TaskManager.AbstractTasksModel.AppName);
     }
 
     // wheel on a group: one window per notch (120); touchpads send many small steps.

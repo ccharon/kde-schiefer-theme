@@ -13,6 +13,7 @@
 #include <Kirigami/Platform/PlatformTheme>
 
 #include <QFile>
+#include <QPointer>
 #include <QQuickItem>
 #include <QQuickWindow>
 #include <QStandardPaths>
@@ -79,9 +80,30 @@ QColor SchieferScheme::hoverColor(const QColor &base) const
     return QColor(third(b.red(), top.red()), third(b.green(), top.green()), third(b.blue(), top.blue()), b.alpha());
 }
 
-void SchieferScheme::tintFrames(QQuickItem *item) const
+void SchieferScheme::tintFrames(QQuickItem *item)
 {
-    if (!item || !item->window() || !item->window()->contentItem()) {
+    if (!item || !item->window()) {
+        return;
+    }
+    // every dock applet in a window asks at the same moments: one walk per window and event loop pass.
+    // The flag sits on the window, so the copies of this class in the other applet plugins see it too.
+    QQuickWindow *window = item->window();
+    static const char *pending = "_schieferTintPending";
+    if (window->property(pending).toBool()) {
+        return;
+    }
+    window->setProperty(pending, true);
+    QTimer::singleShot(0, this, [this, window = QPointer<QQuickWindow>(window)] {
+        if (window) {
+            window->setProperty(pending, false);
+            tintWindow(window);
+        }
+    });
+}
+
+void SchieferScheme::tintWindow(QQuickWindow *window) const
+{
+    if (!window->contentItem()) {
         return;
     }
     const QColor color = panelColor();
@@ -108,7 +130,7 @@ void SchieferScheme::tintFrames(QQuickItem *item) const
             walk(c);
         }
     };
-    walk(item->window()->contentItem());
+    walk(window->contentItem());
 }
 
 void SchieferScheme::reload()

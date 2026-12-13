@@ -349,7 +349,7 @@ Subpanel {
                     acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
                     onClicked: mouseEvent => {
                         if (mouseEvent.button === Qt.RightButton) {
-                            entry.menuWindows = content.drawer.windowsOf(entry.modelData).windows;
+                            entry.menuWindows = content.drawer.windowsNow(entry.modelData).windows;
                             menu.visualParent = entry;
                             menu.openRelative();
                         } else {
