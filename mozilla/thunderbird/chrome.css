@@ -4,7 +4,9 @@
  * documents inside the main window (about:3pane, about:message). Shared toolkit parts: motif.css. */
 
 @import url("schiefer-colors.css");
+@import url("bevels.css");
 @import url("motif.css");
+@import url("diamond.css");
 @import url("scrollbars.css");
 
 /* ------------------------------------------------------------------ Thunderbird design tokens
@@ -85,16 +87,16 @@
   background-color: var(--cde-bg-8) !important;
   color: var(--cde-fg-8) !important;
   border: 0 !important;
-  box-shadow: inset 1px 1px var(--cde-ts-8), inset -1px -1px var(--cde-bs-8) !important;
+  box-shadow: inset var(--m-edge) var(--m-edge) var(--cde-ts-8), inset calc(-1 * var(--m-edge)) calc(-1 * var(--m-edge)) var(--cde-bs-8) !important;
 }
 
 #spacesToolbar .spaces-toolbar-button:not([disabled]):hover {
-  box-shadow: inset 1px 1px var(--cde-ts-8), inset -1px -1px var(--cde-bs-8) !important;
+  box-shadow: inset var(--m-edge) var(--m-edge) var(--cde-ts-8), inset calc(-1 * var(--m-edge)) calc(-1 * var(--m-edge)) var(--cde-bs-8) !important;
 }
 
 #spacesToolbar .spaces-toolbar-button:is(.current, :hover:active) {
   background-color: var(--cde-sel-8) !important;
-  box-shadow: inset 1px 1px var(--cde-bs-8), inset -1px -1px var(--cde-ts-8) !important;
+  box-shadow: inset var(--m-edge) var(--m-edge) var(--cde-bs-8), inset calc(-1 * var(--m-edge)) calc(-1 * var(--m-edge)) var(--cde-ts-8) !important;
 }
 
 #status-bar {
@@ -120,13 +122,13 @@
   background-color: var(--cde-sel-5) !important;
   background-image: none !important;
   outline: none !important;
-  box-shadow: inset 1px 1px var(--cde-ts-5), inset -1px 0 var(--cde-bs-5),
-              inset 0 -1px var(--cde-ts-5) !important;
+  box-shadow: inset var(--m-edge) var(--m-edge) var(--cde-ts-5), inset calc(-1 * var(--m-edge)) 0 var(--cde-bs-5),
+              inset 0 calc(-1 * var(--m-edge)) var(--cde-ts-5) !important;
 }
 
 #tabmail-tabs .tabmail-tab[selected] .tab-background {
   background-color: var(--cde-bg-5) !important;
-  box-shadow: inset 1px 1px var(--cde-ts-5), inset -1px 0 var(--cde-bs-5) !important;
+  box-shadow: inset var(--m-edge) var(--m-edge) var(--cde-ts-5), inset calc(-1 * var(--m-edge)) 0 var(--cde-bs-5) !important;
 }
 
 #tabmail-tabs .tabmail-tab[selected] .tab-line {
@@ -202,5 +204,56 @@ hr[is="pane-splitter"] {
 global-search-bar,
 .search-bar,
 #unifiedToolbarContent search-bar {
+  border-radius: 0 !important;
+}
+
+/* ------------------------------------------------------------------ Calendar */
+
+/* view switcher (Day, Week ...): a row of toggle buttons without indicator, the shown view sunken */
+.calview-toggle {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+
+button.calview-toggle-item {
+  margin: 0 1px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background-color: var(--cde-bg-5) !important;
+  box-shadow: var(--m-raised) !important;
+}
+
+button.calview-toggle-item[aria-selected="true"],
+button.calview-toggle-item:hover:active {
+  background-color: var(--cde-sel-5) !important;
+  box-shadow: var(--m-sunken) !important;
+}
+
+/* month overview: a sunken list area in set 4, square days, the chosen day in the selection color */
+calendar-minimonth {
+  --mmMainBackground: var(--cde-bg-4) !important;
+  --mmMainBorderColor: transparent !important;
+  --mmMainBorderRadius: 0px !important;
+  --mmBoxBackground: var(--cde-bg-5) !important;
+  --mmBoxBorderColor: transparent !important;
+  --mmDayColor: var(--cde-fg-4) !important;
+  --mmDayOtherColor: color-mix(in srgb, var(--cde-fg-4) 55%, var(--cde-bg-4)) !important;
+  --mmDayWeekColor: var(--cde-fg-4) !important;
+  --mmDayTodayColor: var(--cde-fg-4) !important;
+  --mmDayTodayBackground: transparent !important;
+  --mmDayTodayBorderColor: var(--cde-focus) !important;
+  --mmDaySelectedColor: var(--cde-highlight-fg) !important;
+  --mmDaySelectedBackground: var(--cde-highlight-bg) !important;
+  --mmDaySelectedBorderColor: var(--cde-highlight-bg) !important;
+  --mmDaySelectedTodayBackground: var(--cde-highlight-bg) !important;
+  --mmDaySelectedTodayBorderColor: var(--cde-focus) !important;
+  --mmDayBorderRadius: 0px !important;
+  box-shadow: var(--m-sunken) !important;
+}
+
+.minimonth-nav-section,
+.minimonth-header-btn {
   border-radius: 0 !important;
 }

@@ -28,6 +28,7 @@
 
 #include <algorithm>
 #include <optional>
+#include <tuple>
 
 #include <unistd.h>
 
@@ -688,8 +689,15 @@ static QString mozillaColors()
         out += QStringLiteral("  --cde-bs-%1: %2;\n").arg(n).arg(m.bottomShadow.name());
         out += QStringLiteral("  --cde-sel-%1: %2;\n").arg(n).arg(m.select.name());
     }
-    out += QStringLiteral("  --cde-highlight-bg: %1;\n").arg(role(QStringLiteral("Colors:Selection"), "BackgroundNormal", sets[1]).name());
+    const QColor highlight = role(QStringLiteral("Colors:Selection"), "BackgroundNormal", sets[1]);
+    out += QStringLiteral("  --cde-highlight-bg: %1;\n").arg(highlight.name());
     out += QStringLiteral("  --cde-highlight-fg: %1;\n").arg(role(QStringLiteral("Colors:Selection"), "ForegroundNormal", Qt::white).name());
+    // as the Qt style: focus ring and checked radio button
+    out += QStringLiteral("  --cde-focus: %1;\n").arg(SchieferColors::focusColor(highlight).name());
+    out += QStringLiteral("  --cde-radio: %1;\n").arg(SchieferColors::radioFill(highlight, sets[5]).name());
+    using SchieferConfig::ThinBevels;
+    const bool thin = asBool(readEntry(SchieferConfig::File, {ThinBevels.group}, ThinBevels.key), ThinBevels.fallback);
+    out += QStringLiteral("  --m-edge: %1px;\n").arg(thin ? 1 : 2);
     return out + QStringLiteral("}\n");
 }
 
@@ -767,12 +775,24 @@ static bool mozillaInstall(const QString &app, const QString &profile, const QSt
     bool changed = false;
     const std::pair<QString, QString> files[] = {
         {QStringLiteral("common/motif.css"), QStringLiteral("motif.css")},
+        {QStringLiteral("common/bevels.css"), QStringLiteral("bevels.css")},
+        {QStringLiteral("common/pages.css"), QStringLiteral("pages.css")},
         {QStringLiteral("common/scrollbars.css"), QStringLiteral("scrollbars.css")},
         {app + QStringLiteral("/chrome.css"), QStringLiteral("chrome.css")},
         {app + QStringLiteral("/content.css"), QStringLiteral("content.css")},
     };
     for (const auto &[from, to] : files) {
         changed = saveText(dir + QLatin1Char('/') + to, mozillaRead(source, from)) || changed;
+    }
+    // options: the style sheets import these files always; switched off they hold only a comment
+    using namespace SchieferConfig;
+    const std::tuple<QString, QString, bool> optional[] = {
+        {QStringLiteral("common/diamond.css"), QStringLiteral("diamond.css"), asBool(readEntry(File, {RadioDiamond.group}, RadioDiamond.key), RadioDiamond.fallback)},
+        {QStringLiteral("common/forms.css"), QStringLiteral("forms.css"), asBool(readEntry(File, {MozillaWebForms.group}, MozillaWebForms.key), MozillaWebForms.fallback)},
+    };
+    for (const auto &[from, to, on] : optional) {
+        const QString text = on ? mozillaRead(source, from) : QStringLiteral("/* off in the Schiefer settings */\n");
+        changed = saveText(dir + QLatin1Char('/') + to, text) || changed;
     }
     changed = saveText(dir + QStringLiteral("/schiefer-colors.css"), colors) || changed;
     // @import must come before any rule, so the line goes on top
@@ -1040,6 +1060,14 @@ static std::pair<Read, Write> schieferrcInt(const SchieferConfig::IntEntry &e)
             }};
 }
 
+// Notes for the applications whose running profiles got new style sheets.
+static void mozillaRestartNotes(Changes &c, const QStringList &restart)
+{
+    for (const QString &name : restart) {
+        c.notes << i18n("Restart %1 to see the change.", name);
+    }
+}
+
 // Shared by the Qt style (schieferrc entry e) and the GTK theme (option gtkName).
 static std::pair<Read, Write> qtGtk(const SchieferConfig::BoolEntry &e, const QString &gtkName)
 {
@@ -1060,6 +1088,7 @@ static std::pair<Read, Write> qtGtk(const SchieferConfig::BoolEntry &e, const QS
                 } catch (const Error &e) {
                     c.notes << i18n("GTK unchanged: %1", e.message);
                 }
+                mozillaRestartNotes(c, mozillaSync(&c.errors));
             }};
 }
 
@@ -1539,6 +1568,16 @@ const QList<Option> &options()
                 if (count == 0 && errors.isEmpty() && v.toBool()) {
                     c.notes << i18n("There is no colors.css from kde-gtk-config yet. The exact GTK colors are added at the next login.");
                 }
+            });
+        l << make(
+            QStringLiteral("mozilla-web-forms"),
+            MozillaWebForms.fallback,
+            []() {
+                return QVariant(asBool(readEntry(SchieferConfig::File, {MozillaWebForms.group}, MozillaWebForms.key), MozillaWebForms.fallback));
+            },
+            [](Changes &c, const QVariant &v) {
+                writeEntry(SchieferConfig::File, {MozillaWebForms.group}, MozillaWebForms.key, v.toBool(), true);
+                mozillaRestartNotes(c, mozillaSync(&c.errors));
             });
         // "Defaults" leaves them alone: they change other applications
         for (const QString &app : MOZ_APPS) {

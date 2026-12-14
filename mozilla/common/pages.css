@@ -1,0 +1,305 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * Schiefer for Mozilla: the applications' own pages (Firefox settings and add-ons, Thunderbird settings and
+ * address book). They are built from Mozilla's design tokens; the tokens are set on every element, because
+ * each component declares them again on its :host. A user rule with !important wins over those, and custom
+ * properties inherit into the shadow trees. Window surfaces in set 5, fields and lists in set 4.
+ */
+
+@namespace html url("http://www.w3.org/1999/xhtml");
+
+/* Only these pages: Thunderbird's main window documents (about:3pane, about:message) are drawn by
+   thunderbird/chrome.css and must stay out. */
+@-moz-document url-prefix("about:preferences"), url-prefix("about:settings"), url-prefix("about:addons"),
+               url-prefix("about:addressbook"), url-prefix("about:accountsettings"), url-prefix("about:accountsetup"),
+               url-prefix("about:import"), url-prefix("about:downloads"), url-prefix("about:logins"),
+               url-prefix("about:support"), url-prefix("about:config"), url-prefix("about:profiles"),
+               url-prefix("about:policies"), url-prefix("about:certificate"), url-prefix("about:protections"),
+               url-prefix("chrome://browser/content/preferences/"), url-prefix("chrome://messenger/content/preferences/"),
+               url-prefix("chrome://global/content/") {
+  * {
+    --border-radius-xsmall: 0px !important;
+    --border-radius-small: 0px !important;
+    --border-radius-medium: 0px !important;
+    --border-radius-large: 0px !important;
+    --border-radius-xlarge: 0px !important;
+    --border-radius-xxlarge: 0px !important;
+    --border-radius-circle: 0px !important;
+    --button-border-radius: 0px !important;
+    --checkbox-border-radius: 0px !important;
+    --toggle-border-radius: 0px !important;
+    --card-border-radius: 0px !important;
+    --input-text-border-radius: 0px !important;
+    --message-bar-border-radius: 0px !important;
+
+    --background-color-canvas: var(--cde-bg-5) !important;
+    --background-color-box: var(--cde-bg-5) !important;
+    --background-color-list-item-hover: var(--cde-sel-5) !important;
+    --text-color: var(--cde-fg-5) !important;
+    --text-color-deemphasized: color-mix(in srgb, var(--cde-fg-5) 75%, var(--cde-bg-5)) !important;
+    --border-color: var(--cde-bs-5) !important;
+    --border-color-deemphasized: var(--cde-bs-5) !important;
+    --border-color-interactive: var(--cde-bs-5) !important;
+    --border-color-interactive-hover: var(--cde-bs-5) !important;
+    --border-color-interactive-active: var(--cde-bs-5) !important;
+    --color-accent-primary: var(--cde-highlight-bg) !important;
+    --color-accent-primary-hover: var(--cde-highlight-bg) !important;
+    --color-accent-primary-active: var(--cde-highlight-bg) !important;
+    --color-accent-primary-selected: var(--cde-highlight-bg) !important;
+    --link-color: var(--cde-fg-5) !important;
+    --link-color-hover: var(--cde-fg-5) !important;
+    --link-color-active: var(--cde-fg-5) !important;
+    --focus-outline-color: var(--cde-focus) !important;
+    --focus-outline-width: 1px !important;
+    --page-nav-button-indicator-color: transparent !important;
+
+    /* push buttons, also the primary ones: raised in the window color */
+    --button-background-color: var(--cde-bg-5) !important;
+    --button-background-color-hover: var(--cde-bg-5) !important;
+    --button-background-color-active: var(--cde-sel-5) !important;
+    --button-background-color-selected: var(--cde-sel-5) !important;
+    --button-background-color-primary: var(--cde-bg-5) !important;
+    --button-background-color-primary-hover: var(--cde-bg-5) !important;
+    --button-background-color-primary-active: var(--cde-sel-5) !important;
+    --button-text-color: var(--cde-fg-5) !important;
+    --button-text-color-hover: var(--cde-fg-5) !important;
+    --button-text-color-active: var(--cde-fg-5) !important;
+    --button-text-color-primary: var(--cde-fg-5) !important;
+    --button-text-color-primary-hover: var(--cde-fg-5) !important;
+    --button-text-color-primary-active: var(--cde-fg-5) !important;
+    --button-border-color: transparent !important;
+    --button-border-color-hover: transparent !important;
+    --button-border-color-active: transparent !important;
+    --button-border-color-primary: transparent !important;
+    --button-border-color-primary-hover: transparent !important;
+    --button-border-color-primary-active: transparent !important;
+
+    /* check boxes and toggles */
+    --checkbox-background-color: var(--cde-bg-5) !important;
+    --checkbox-background-color-hover: var(--cde-bg-5) !important;
+    --checkbox-background-color-checked: var(--cde-sel-5) !important;
+    --checkbox-background-color-checked-hover: var(--cde-sel-5) !important;
+    --checkbox-border-color: var(--cde-bs-5) !important;
+    --checkbox-border-color-checked: var(--cde-bs-5) !important;
+
+    /* cards: etched-in frames on the window color */
+    --card-background-color: var(--cde-bg-5) !important;
+    --card-border-color: var(--cde-bs-5) !important;
+    --card-box-shadow: none !important;
+    --card-box-shadow-hover: none !important;
+
+    --input-text-background-color: var(--cde-bg-4) !important;
+    --input-border-color: var(--cde-bs-5) !important;
+    --input-text-border-color: var(--cde-bs-5) !important;
+    --table-background-color: var(--cde-bg-4) !important;
+
+    /* Thunderbird: page and sidebar in set 5, lists in set 4 */
+    --color-surface-base: var(--cde-bg-5) !important;
+    --color-surface-subtle: var(--cde-bg-5) !important;
+    --color-surface-border: var(--cde-bs-5) !important;
+    --sidebar-background: var(--cde-bg-5) !important;
+    --sidebar-background-color: var(--cde-bg-5) !important;
+    --layout-background-0: var(--cde-bg-4) !important;
+    --layout-background-1: var(--cde-bg-5) !important;
+    --layout-background-2: var(--cde-bg-5) !important;
+    --layout-color-0: var(--cde-fg-4) !important;
+    --layout-color-1: var(--cde-fg-5) !important;
+    --layout-border-0: var(--cde-bs-5) !important;
+    --selected-item-color: var(--cde-highlight-bg) !important;
+    --selected-item-text-color: var(--cde-highlight-fg) !important;
+    --in-content-accent-color: var(--cde-highlight-bg) !important;
+    --in-content-focus-outline-color: var(--cde-focus) !important;
+  }
+
+  :root {
+    background-color: var(--cde-bg-5) !important;
+    color: var(--cde-fg-5) !important;
+  }
+
+  /* User rules reach into the shadow trees of the components, so the controls are drawn directly, as in
+     forms.css but with !important against Mozilla's own sheets. */
+
+  /* push buttons raised, pressed sunken; ghost and icon buttons flat, raised under the pointer */
+  .button-background:not([type~="ghost"], [type~="icon"]),
+  :is(button, html|button):not(#main-button, .ghost-button, .icon-button, .close-button, .tab-button, .toggle-button, [role="tab"], [role="switch"]),
+  html|input:is([type="button"], [type="submit"], [type="reset"]) {
+    border: 0 !important;
+    border-radius: 0 !important;
+    color: var(--cde-fg-5) !important;
+    background-color: var(--cde-bg-5) !important;
+    box-shadow: var(--m-raised) !important;
+  }
+
+  .button-background[type~="primary"],
+  :is(button, html|button):is(.primary, .button-primary),
+  :is(button, html|button)[default] {
+    box-shadow: var(--m-default) !important;
+  }
+
+  #main-button:is(:hover:active, [aria-expanded="true"]) > .button-background:not([type~="ghost"], [type~="icon"]),
+  :is(button, html|button):not(#main-button, .ghost-button, .icon-button, .close-button, .tab-button, .toggle-button, [role="tab"], [role="switch"]):hover:active {
+    background-color: var(--cde-sel-5) !important;
+    box-shadow: var(--m-sunken) !important;
+  }
+
+  .button-background:is([type~="ghost"], [type~="icon"]) {
+    border-radius: 0 !important;
+  }
+
+  #main-button:enabled:hover > .button-background:is([type~="ghost"], [type~="icon"]) {
+    background-color: transparent !important;
+    box-shadow: var(--m-raised) !important;
+  }
+
+  /* page navigation (settings categories): flat, raised under the pointer, the open page sunken */
+  button[role="tab"] {
+    border-color: transparent !important;
+    border-radius: 0 !important;
+    color: var(--cde-fg-5) !important;
+    background-color: transparent !important;
+    box-shadow: none !important;
+  }
+
+  button[role="tab"]:hover {
+    box-shadow: var(--m-raised) !important;
+  }
+
+  button[role="tab"]:is([aria-selected="true"], [selected]) {
+    background-color: var(--cde-sel-5) !important;
+    box-shadow: var(--m-sunken) !important;
+  }
+
+  /* category lists of the settings (XUL): flat entries, the open one sunken */
+  #categories > .category {
+    border-radius: 0 !important;
+    color: var(--cde-fg-5) !important;
+    background-color: transparent !important;
+    box-shadow: none !important;
+  }
+
+  #categories > .category:hover {
+    box-shadow: var(--m-raised) !important;
+  }
+
+  #categories > .category:is([selected], .selected) {
+    background-color: var(--cde-sel-5) !important;
+    box-shadow: var(--m-sunken) !important;
+  }
+
+  /* text fields sunken in set 4 */
+  html|input:not([type="button"], [type="submit"], [type="reset"], [type="color"], [type="checkbox"], [type="radio"],
+                 [type="range"], [type="file"], [type="image"], [type="hidden"]),
+  html|textarea {
+    border: 0 !important;
+    border-radius: 0 !important;
+    outline-offset: 0 !important;
+    color: var(--cde-fg-4) !important;
+    background-color: var(--cde-bg-4) !important;
+    box-shadow: var(--m-sunken) !important;
+  }
+
+  /* option menus */
+  html|select:not([multiple], [size]:not([size="1"], [size="0"])) {
+    appearance: none !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    padding-inline-end: 24px !important;
+    color: var(--cde-fg-5) !important;
+    background-color: var(--cde-bg-5) !important;
+    background-repeat: no-repeat !important;
+    background-image:
+      linear-gradient(to right, var(--cde-ts-5) 1px, transparent 1px, transparent 11px, var(--cde-bs-5) 11px),
+      linear-gradient(to bottom, var(--cde-ts-5) 1px, var(--cde-bg-5) 1px, var(--cde-bg-5) 6px, var(--cde-bs-5) 6px) !important;
+    background-size: 12px 7px !important;
+    background-position: right 6px center !important;
+    box-shadow: var(--m-raised) !important;
+  }
+
+  menulist {
+    appearance: none !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    color: var(--cde-fg-5) !important;
+    background-color: var(--cde-bg-5) !important;
+    box-shadow: var(--m-raised) !important;
+  }
+
+  menulist::part(dropmarker) {
+    appearance: none !important;
+    content: normal !important;
+    width: 12px !important;
+    height: 7px !important;
+    margin-inline: 6px 4px !important;
+    background-color: var(--cde-bg-5) !important;
+    box-shadow: inset 1px 1px var(--cde-ts-5), inset -1px -1px var(--cde-bs-5) !important;
+  }
+
+  /* check boxes, radio buttons and toggle switches (as check boxes) */
+  html|input[type="checkbox"],
+  checkbox > .checkbox-check,
+  .toggle-button {
+    appearance: none !important;
+    width: 13px !important;
+    height: 13px !important;
+    min-width: 13px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background-color: var(--cde-bg-5) !important;
+    background-image: none !important;
+    box-shadow: var(--m-sunken) !important;
+  }
+
+  .toggle-button::before {
+    display: none !important;
+  }
+
+  html|input[type="checkbox"]:checked,
+  checkbox[checked] > .checkbox-check,
+  .toggle-button[aria-pressed="true"] {
+    background-color: var(--cde-sel-5) !important;
+    background-repeat: no-repeat !important;
+    background-image:
+      linear-gradient(to top right, transparent 38%, var(--cde-fg-5) 38%, var(--cde-fg-5) 64%, transparent 64%),
+      linear-gradient(to bottom right, transparent 41%, var(--cde-fg-5) 41%, var(--cde-fg-5) 61%, transparent 61%) !important;
+    background-size: 4px 5px, 6px 8px !important;
+    background-position: 3px 5px, 6px 2px !important;
+  }
+
+  html|input[type="radio"],
+  radio > .radio-check {
+    appearance: none !important;
+    width: 13px !important;
+    height: 13px !important;
+    border: var(--m-radio-border-width, 1px) solid !important;
+    border-color: var(--cde-bs-5) var(--cde-ts-5) var(--cde-ts-5) var(--cde-bs-5) !important;
+    border-radius: var(--m-radio-radius, 50%) !important;
+    background-color: var(--cde-bg-5) !important;
+    background-image: var(--m-radio-edges, none) !important;
+    mask-image: var(--m-radio-mask, none) !important;
+    mask-composite: intersect !important;
+  }
+
+  html|input[type="radio"]:checked,
+  radio[selected] > .radio-check {
+    background-color: var(--cde-radio) !important;
+  }
+
+  /* cards: XmFrame, etched in */
+  moz-card {
+    --card-border: none !important;
+    border: 0 !important;
+    box-shadow: inset 1px 1px var(--cde-bs-5), inset -1px -1px var(--cde-ts-5),
+                inset 2px 2px var(--cde-ts-5), inset -2px -2px var(--cde-bs-5) !important;
+  }
+
+  :is(button, html|button, html|input, html|select, html|textarea, html|a):focus-visible {
+    outline: 1px solid var(--cde-focus) !important;
+    outline-offset: 0 !important;
+  }
+}
+
+/* Thunderbird settings: the sticky page header uses the list color; here it is page background */
+@-moz-document url-prefix("about:preferences") {
+  * {
+    --layout-background-0: var(--cde-bg-5) !important;
+  }
+}

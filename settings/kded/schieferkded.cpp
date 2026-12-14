@@ -33,8 +33,8 @@ public:
         connect(m_watcher.data(), &KConfigWatcher::configChanged, this, [this](const KConfigGroup &group) {
             if (group.name() == SchieferConfig::MotifColors.group) {
                 m_timer.start();
-            } else if (group.name() == SchieferConfig::MozillaGroup) {
-                // repairs a sync that read the option just before it changed
+            } else if (group.name() == SchieferConfig::MozillaGroup || group.name() == SchieferConfig::RadioDiamond.group) {
+                // repairs a sync that read an option just before it changed; [Style] holds diamond and thin edges
                 m_mozillaTimer.start();
             }
         });

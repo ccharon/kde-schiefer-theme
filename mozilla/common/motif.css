@@ -3,29 +3,40 @@
  *
  * Colors: CDE color sets from schiefer-colors.css (written by the Schiefer settings module), --cde-{bg,fg,ts,bs,sel}-N.
  *   1 active frame, 2 inactive frame, 4 text fields and lists, 5 main window, 6 menus and dialogs.
- * Edges: 1 px like CDE (enableThinThickness), drawn as inset box-shadow so Mozilla's sizes and spacing
- * stay unchanged. Raised = light top left, dark bottom right; sunken = the other way round.
+ * Edges: the --m-raised/--m-sunken box shadows of bevels.css, so Mozilla's sizes and spacing stay unchanged.
  * Corners are square everywhere.
+ * Indicators (check marks, arrows, option menu bars) are stacked gradients: they take their colors from the
+ * variables, which an SVG image could not.
  */
 
 @namespace html url("http://www.w3.org/1999/xhtml");
 
 :root {
-  --m-raised: inset 1px 1px var(--cde-ts-5), inset -1px -1px var(--cde-bs-5);
-  --m-sunken: inset 1px 1px var(--cde-bs-5), inset -1px -1px var(--cde-ts-5);
-  --m-raised-6: inset 1px 1px var(--cde-ts-6), inset -1px -1px var(--cde-bs-6);
-  --m-sunken-6: inset 1px 1px var(--cde-bs-6), inset -1px -1px var(--cde-ts-6);
-  /* Motif keyboard focus: a line in the foreground color */
-  --m-focus: var(--cde-fg-5);
-
   /* Mozilla design tokens that would otherwise round corners or tint surfaces */
+  --border-radius-xsmall: 0px;
   --border-radius-small: 0px;
   --border-radius-medium: 0px;
   --border-radius-large: 0px;
+  --border-radius-xlarge: 0px;
+  --border-radius-xxlarge: 0px;
   --border-radius-circle: 0px;
+  --button-border-radius: 0px;
+  --checkbox-border-radius: 0px;
+  --toggle-border-radius: 0px;
+  --chip-border-radius: 0px;
+  --badge-border-radius: 0px;
+  --select-border-radius: 0px;
+  --card-border-radius: 0px;
+  --input-text-border-radius: 0px;
+  --message-bar-border-radius: 0px;
+  --panel-item-button-border-radius: 0px;
+  --chrome-block-radius: 0px;
   --focus-outline-color: var(--m-focus);
   --focus-outline: 1px solid var(--m-focus);
   --focus-outline-offset: -3px;
+  --color-accent-primary: var(--cde-highlight-bg);
+  --color-accent-primary-hover: var(--cde-highlight-bg);
+  --color-accent-primary-active: var(--cde-highlight-bg);
 }
 
 /* ------------------------------------------------------------------ Menus and popups
@@ -109,7 +120,7 @@ menubar > menu:is([_moz-menuactive], [open]) {
  * panel items) stay flat and are raised only under the pointer, like Motif tool bar buttons.
  * background-image stays: Thunderbird draws many icons with it. */
 
-button:not(.close-icon, .tab-close-button, .button-menu-dropmarker, .subviewbutton, .button-flat,
+button:not(#main-button, .close-icon, .tab-close-button, .button-menu-dropmarker, .subviewbutton, .button-flat,
            .icon-button, .unified-toolbar-button, .spaces-toolbar-button, .toolbarbutton-1, .plain,
            .link-button, .text-link, .titlebar-button, .scrollbutton-up, .scrollbutton-down),
 .button-menubutton-button {
@@ -121,7 +132,7 @@ button:not(.close-icon, .tab-close-button, .button-menu-dropmarker, .subviewbutt
   box-shadow: var(--m-raised) !important;
 }
 
-button:not(.close-icon, .tab-close-button, .subviewbutton, .button-flat, .icon-button,
+button:not(#main-button, .close-icon, .tab-close-button, .subviewbutton, .button-flat, .icon-button,
            .unified-toolbar-button, .spaces-toolbar-button, .toolbarbutton-1, .plain, .link-button,
            .text-link, .titlebar-button):is(:hover:active, [open], [checked], [aria-pressed="true"]) {
   background-color: var(--cde-sel-5) !important;
@@ -200,4 +211,219 @@ tabbox > tabs > tab {
 
 tabbox > tabs > tab[selected] {
   background-color: var(--cde-bg-5) !important;
+}
+
+/* ------------------------------------------------------------------ Indicators
+ * Cascade arrow of a submenu: a bevelled triangle (XmeDrawArrow); base light, upper edge light,
+ * lower edge dark. Each half is a diagonal gradient, the base a 1 px gradient, as in the GTK theme. */
+
+menupopup > menu::after {
+  width: 9px !important;
+  height: 11px !important;
+  align-self: center;
+  fill-opacity: 0 !important;
+  background-color: transparent !important;
+  background-repeat: no-repeat !important;
+  background-image:
+    linear-gradient(to right, var(--cde-ts-6) 1px, transparent 1px),
+    linear-gradient(to bottom left, transparent 50%, var(--cde-ts-6) 50%, var(--cde-ts-6) 62%, var(--cde-bg-6) 62%),
+    linear-gradient(to top left, transparent 50%, var(--cde-bs-6) 50%, var(--cde-bs-6) 62%, var(--cde-bg-6) 62%) !important;
+  background-size: 100% 100%, 100% 50%, 100% 50% !important;
+  background-position: left top, left top, left bottom !important;
+}
+
+menupopup > menu:-moz-locale-dir(rtl)::after {
+  transform: scaleX(-1);
+}
+
+/* Check boxes (XmToggleButton, N of many): a sunken square, filled with the select color and with a
+ * check mark when set (enableToggleVisual, fillOnSelect). Two diagonal bands form the check mark. */
+
+checkbox > .checkbox-check,
+menuitem[type="checkbox"] > .menu-icon,
+html|input[type="checkbox"] {
+  appearance: none !important;
+  width: 13px !important;
+  height: 13px !important;
+  min-width: 13px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  outline-offset: 1px;
+  background-color: var(--m-toggle-bg, var(--cde-bg-5)) !important;
+  background-image: none !important;
+  box-shadow: var(--m-sunken) !important;
+}
+
+menuitem[type="checkbox"] > .menu-icon {
+  --m-toggle-bg: var(--cde-bg-6);
+  visibility: inherit !important;
+  box-shadow: var(--m-sunken-6) !important;
+}
+
+checkbox[checked] > .checkbox-check,
+menuitem[type="checkbox"][checked="true"] > .menu-icon,
+html|input[type="checkbox"]:is(:checked, :indeterminate) {
+  background-color: var(--cde-sel-5) !important;
+  background-repeat: no-repeat !important;
+  background-image:
+    linear-gradient(to top right, transparent 38%, var(--cde-fg-5) 38%, var(--cde-fg-5) 64%, transparent 64%),
+    linear-gradient(to bottom right, transparent 41%, var(--cde-fg-5) 41%, var(--cde-fg-5) 61%, transparent 61%) !important;
+  background-size: 4px 5px, 6px 8px !important;
+  background-position: 3px 5px, 6px 2px !important;
+}
+
+menuitem[type="checkbox"][checked="true"] > .menu-icon {
+  background-color: var(--cde-sel-6) !important;
+}
+
+html|input[type="checkbox"]:indeterminate {
+  background-image: linear-gradient(var(--cde-fg-5), var(--cde-fg-5)) !important;
+  background-size: 7px 2px !important;
+  background-position: center !important;
+}
+
+/* Radio buttons (one of many): round and sunken; set, the whole circle takes the radio color
+ * (enableToggleColor, as the Qt style). diamond.css sets the --m-radio-* variables for the Motif 1.2 diamond. */
+
+radio > .radio-check,
+menuitem[type="radio"] > .menu-icon,
+html|input[type="radio"] {
+  appearance: none !important;
+  width: 13px !important;
+  height: 13px !important;
+  min-width: 13px !important;
+  border: var(--m-radio-border-width, 1px) solid !important;
+  border-color: var(--cde-bs-5) var(--cde-ts-5) var(--cde-ts-5) var(--cde-bs-5) !important;
+  border-radius: var(--m-radio-radius, 50%) !important;
+  background-color: var(--cde-bg-5) !important;
+  background-image: var(--m-radio-edges, none) !important;
+  mask-image: var(--m-radio-mask, none) !important;
+  mask-composite: intersect !important;
+  box-shadow: none !important;
+}
+
+menuitem[type="radio"] > .menu-icon {
+  visibility: inherit !important;
+  border-color: var(--cde-bs-6) var(--cde-ts-6) var(--cde-ts-6) var(--cde-bs-6) !important;
+  background-color: var(--cde-bg-6) !important;
+}
+
+radio[selected] > .radio-check,
+menuitem[type="radio"][checked="true"] > .menu-icon,
+html|input[type="radio"]:checked {
+  background-color: var(--cde-radio) !important;
+}
+
+:is(checkbox[disabled] > .checkbox-check, radio[disabled] > .radio-check, html|input:is([type="checkbox"], [type="radio"]):disabled) {
+  opacity: 0.5;
+}
+
+/* Option menu (XmOptionMenu): raised button with a small raised bar instead of a drop-down arrow */
+menulist::part(dropmarker) {
+  appearance: none !important;
+  content: normal !important;
+  width: 12px !important;
+  height: 7px !important;
+  min-width: 12px !important;
+  margin-inline: 6px 4px !important;
+  list-style-image: none !important;
+  fill-opacity: 0 !important;
+  -moz-context-properties: none !important;
+  background-color: var(--cde-bg-5) !important;
+  box-shadow: inset 1px 1px var(--cde-ts-5), inset -1px -1px var(--cde-bs-5) !important;
+}
+
+/* ------------------------------------------------------------------ New controls without a CDE model
+ * Toggle switches become check boxes; segmented controls become a row of toggle buttons without an
+ * indicator (raised, the chosen one sunken in the select color); cards become etched-in frames. */
+
+.toggle-button,
+html|button[role="switch"] {
+  appearance: none !important;
+  width: 13px !important;
+  height: 13px !important;
+  min-width: 13px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background-color: var(--cde-bg-5) !important;
+  box-shadow: var(--m-sunken) !important;
+}
+
+.toggle-button::before,
+html|button[role="switch"]::before {
+  display: none !important;
+}
+
+.toggle-button[aria-pressed="true"],
+html|button[role="switch"][aria-pressed="true"] {
+  background-color: var(--cde-sel-5) !important;
+  background-repeat: no-repeat !important;
+  background-image:
+    linear-gradient(to top right, transparent 38%, var(--cde-fg-5) 38%, var(--cde-fg-5) 64%, transparent 64%),
+    linear-gradient(to bottom right, transparent 41%, var(--cde-fg-5) 41%, var(--cde-fg-5) 61%, transparent 61%) !important;
+  background-size: 4px 5px, 6px 8px !important;
+  background-position: 3px 5px, 6px 2px !important;
+}
+
+/* XmFrame, shadowType etched in */
+.card,
+moz-card {
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: inset 1px 1px var(--cde-bs-5), inset -1px -1px var(--cde-ts-5),
+              inset 2px 2px var(--cde-ts-5), inset -2px -2px var(--cde-bs-5) !important;
+}
+
+/* round pictures (avatars, account icons): square */
+.recipient-avatar,
+.avatar,
+.contact-avatar,
+.sender-avatar {
+  border-radius: 0 !important;
+}
+
+/* moz-button: its face is the span .button-background inside the shadow tree, which user rules reach */
+.button-background:not([type~="ghost"], [type~="icon"]) {
+  border-color: transparent !important;
+  border-radius: 0 !important;
+  color: var(--cde-fg-5) !important;
+  background-color: var(--cde-bg-5) !important;
+  box-shadow: var(--m-raised) !important;
+}
+
+#main-button:is(:hover:active, [aria-expanded="true"]) > .button-background:not([type~="ghost"], [type~="icon"]) {
+  background-color: var(--cde-sel-5) !important;
+  box-shadow: var(--m-sunken) !important;
+}
+
+.button-background:is([type~="ghost"], [type~="icon"]) {
+  border-radius: 0 !important;
+}
+
+#main-button:enabled:hover > .button-background:is([type~="ghost"], [type~="icon"]) {
+  background-color: transparent !important;
+  box-shadow: var(--m-raised) !important;
+}
+
+/* default button: Motif draws a sunken ring around it */
+html|button:is([default], .primary, .button-primary, [type="submit"]):not(.ghost-button, .button-flat, .icon-button),
+button:is([default="true"], .button-primary),
+.button-background[type~="primary"] {
+  background-color: var(--cde-bg-5) !important;
+  color: var(--cde-fg-5) !important;
+  border-color: transparent !important;
+  box-shadow: var(--m-default) !important;
+}
+
+/* ------------------------------------------------------------------ Notification bars */
+
+/* message bars (Firefox above the page, Thunderbird above the lists): raised bar in set 6, also for
+   warnings (Motif message boxes keep the dialog color and tell the kind by their symbol) */
+notification-message {
+  --message-bar-background-color: var(--cde-bg-6) !important;
+  --message-bar-text-color: var(--cde-fg-6) !important;
+  --message-bar-border-color: transparent !important;
+  --message-bar-border-radius: 0px !important;
+  border-radius: 0 !important;
+  box-shadow: var(--m-raised-6) !important;
 }

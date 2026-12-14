@@ -1,0 +1,19 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * Schiefer for Mozilla: radio buttons as a sunken diamond (Motif 1.2). Installed when the option is on, otherwise
+ * replaced by a comment. Only variables, read by the radio rules of motif.css and forms.css: a mask cuts the four
+ * corners off the square, diagonal gradients draw the edges (upper edges dark, lower edges light). */
+
+:root {
+  --m-radio-radius: 0;
+  --m-radio-border-width: 0px;
+  --m-radio-mask:
+    linear-gradient(to bottom right, transparent 25%, #000 25%),
+    linear-gradient(to bottom left, transparent 25%, #000 25%),
+    linear-gradient(to top right, transparent 25%, #000 25%),
+    linear-gradient(to top left, transparent 25%, #000 25%);
+  --m-radio-edges:
+    linear-gradient(to bottom right, transparent 25%, var(--cde-bs-5) 25%, var(--cde-bs-5) 32%, transparent 32%),
+    linear-gradient(to bottom left, transparent 25%, var(--cde-bs-5) 25%, var(--cde-bs-5) 32%, transparent 32%),
+    linear-gradient(to top right, transparent 25%, var(--cde-ts-5) 25%, var(--cde-ts-5) 32%, transparent 32%),
+    linear-gradient(to top left, transparent 25%, var(--cde-ts-5) 25%, var(--cde-ts-5) 32%, transparent 32%);
+}

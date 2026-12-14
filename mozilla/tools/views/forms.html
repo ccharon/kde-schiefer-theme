@@ -1,0 +1,15 @@
+<!-- SPDX-License-Identifier: GPL-2.0-or-later. Test page for tools/views/firefox-forms.js: unstyled form controls. -->
+<!DOCTYPE html><html><head><title>Form test</title></head><body style="font:14px sans-serif">
+<h3>Form controls</h3>
+<p><button>Push button</button> <button disabled>Disabled</button> <input type="submit" value="Submit"></p>
+<p><input type="text" value="Text field"> <input type="text" placeholder="Placeholder"> <input type="search" value="search"></p>
+<p><select><option>Option menu</option><option>Two</option></select> <select multiple size="3"><option selected>One</option><option>Two</option><option>Three</option></select></p>
+<p><label><input type="checkbox" checked> Checked</label> <label><input type="checkbox"> Unchecked</label>
+<label><input type="radio" name="r" checked> Radio on</label> <label><input type="radio" name="r"> Radio off</label></p>
+<p><input type="range" value="40"> <progress value="60" max="100"></progress> <meter value="0.4"></meter> <input type="number" value="3"> <input type="date"> <input type="color" value="#7fa39a"></p>
+<p><textarea rows="3" cols="40">Text area</textarea> <a href="#x">A link</a></p>
+<div style="width:300px;height:80px;overflow:auto;border:1px solid #888"><div style="width:600px;height:300px">scroll</div></div>
+<h3>Styled by the page (field and button look the same with and without forms.css; the list keeps the Motif bar)</h3>
+<p><span class="own"><input value="Text field"> <button>Button</button> <select><option>Option</option></select></span></p>
+<style>.own :is(input, button, select) { border: 1px solid #888; border-radius: 6px; background-color: #fff; color: #000; padding: 6px 10px }</style>
+</body></html>

@@ -1,0 +1,197 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * Schiefer for Mozilla: Motif form controls on web pages and in mails (userContent.css). Installed when the
+ * option "Motif form controls" is on, otherwise replaced by a comment.
+ *
+ * No !important: user rules lose to the page's own, so a page that styles its controls keeps its look and
+ * only the controls the page leaves to the browser change. The edges are borders and the faces the
+ * background shorthand, because a page that sets its own border or background replaces those whole;
+ * an inset box-shadow would stay inside the page's border. Colors from schiefer-colors.css, set 5 for
+ * buttons, set 4 for fields and lists; indicators as in common/motif.css.
+ */
+
+/* ------------------------------------------------------------------ Push buttons */
+
+button,
+input:is([type="button"], [type="submit"], [type="reset"], [type="color"]),
+::file-selector-button {
+  appearance: none;
+  border: var(--m-edge) solid;
+  border-color: var(--cde-ts-5) var(--cde-bs-5) var(--cde-bs-5) var(--cde-ts-5);
+  border-radius: 0;
+  color: var(--cde-fg-5);
+  background: var(--cde-bg-5);
+}
+
+:is(button, input:is([type="button"], [type="submit"], [type="reset"], [type="color"])):enabled:hover:active,
+::file-selector-button:hover:active {
+  border-color: var(--cde-bs-5) var(--cde-ts-5) var(--cde-ts-5) var(--cde-bs-5);
+  background: var(--cde-sel-5);
+}
+
+/* disabled text etched, as in the Qt style */
+:is(button, input:is([type="button"], [type="submit"], [type="reset"])):disabled {
+  color: var(--cde-bs-5);
+  text-shadow: 1px 1px var(--cde-ts-5);
+}
+
+input[type="color"]::-moz-color-swatch {
+  border: 0;
+  box-shadow: var(--m-sunken);
+}
+
+/* ------------------------------------------------------------------ Text fields and lists (set 4, sunken) */
+
+input:not([type="button"], [type="submit"], [type="reset"], [type="color"], [type="checkbox"], [type="radio"],
+           [type="range"], [type="file"], [type="image"], [type="hidden"]),
+textarea,
+select:is([multiple], [size]:not([size="1"], [size="0"])) {
+  appearance: none;
+  border: var(--m-edge) solid;
+  border-color: var(--cde-bs-5) var(--cde-ts-5) var(--cde-ts-5) var(--cde-bs-5);
+  border-radius: 0;
+  padding: 2px 3px;
+  color: var(--cde-fg-4);
+  background: var(--cde-bg-4);
+}
+
+:is(input, textarea, select):disabled {
+  color: var(--cde-bs-5);
+}
+
+select:is([multiple], [size]:not([size="1"], [size="0"])) option:checked {
+  color: var(--cde-highlight-fg);
+  background: var(--cde-highlight-bg);
+}
+
+/* ------------------------------------------------------------------ Option menu (drop-down list) */
+
+/* Firefox draws ::picker-icon only for appearance: base-select, so the bar is a background. A page that
+   sets only the padding of a drop-down list puts its text over the bar. */
+select:not([multiple], [size]:not([size="1"], [size="0"])) {
+  appearance: none;
+  border: var(--m-edge) solid;
+  border-color: var(--cde-ts-5) var(--cde-bs-5) var(--cde-bs-5) var(--cde-ts-5);
+  border-radius: 0;
+  padding: 2px 24px 2px 6px;
+  color: var(--cde-fg-5);
+  background:
+    linear-gradient(to right, var(--cde-ts-5) 1px, transparent 1px, transparent 11px, var(--cde-bs-5) 11px)
+      right 6px center / 12px 7px no-repeat,
+    linear-gradient(to bottom, var(--cde-ts-5) 1px, var(--cde-bg-5) 1px, var(--cde-bg-5) 6px, var(--cde-bs-5) 6px)
+      right 6px center / 12px 7px no-repeat,
+    var(--cde-bg-5);
+}
+
+/* ------------------------------------------------------------------ Check boxes and radio buttons */
+
+input[type="checkbox"] {
+  appearance: none;
+  width: 13px;
+  height: 13px;
+  border: 0;
+  border-radius: 0;
+  background-color: var(--cde-bg-5);
+  box-shadow: var(--m-sunken);
+}
+
+input[type="checkbox"]:checked {
+  background-color: var(--cde-sel-5);
+  background-repeat: no-repeat;
+  background-image:
+    linear-gradient(to top right, transparent 38%, var(--cde-fg-5) 38%, var(--cde-fg-5) 64%, transparent 64%),
+    linear-gradient(to bottom right, transparent 41%, var(--cde-fg-5) 41%, var(--cde-fg-5) 61%, transparent 61%);
+  background-size: 4px 5px, 6px 8px;
+  background-position: 3px 5px, 6px 2px;
+}
+
+input[type="checkbox"]:indeterminate {
+  background-color: var(--cde-sel-5);
+  background-repeat: no-repeat;
+  background-image: linear-gradient(var(--cde-fg-5), var(--cde-fg-5));
+  background-size: 7px 2px;
+  background-position: center;
+}
+
+input[type="radio"] {
+  appearance: none;
+  width: 13px;
+  height: 13px;
+  border: var(--m-radio-border-width, 1px) solid;
+  border-color: var(--cde-bs-5) var(--cde-ts-5) var(--cde-ts-5) var(--cde-bs-5);
+  border-radius: var(--m-radio-radius, 50%);
+  background-color: var(--cde-bg-5);
+  background-image: var(--m-radio-edges, none);
+  mask-image: var(--m-radio-mask, none);
+  mask-composite: intersect;
+}
+
+input[type="radio"]:checked {
+  background-color: var(--cde-radio);
+}
+
+input:is([type="checkbox"], [type="radio"]):disabled {
+  opacity: 0.5;
+}
+
+/* ------------------------------------------------------------------ Scale, progress and meter
+ * XmScale: a sunken trough in the select color, a raised slider with a groove in the middle.
+ * Progress and meter bars have no Motif model; they fill the trough with a raised bar. */
+
+input[type="range"] {
+  appearance: none;
+  background: transparent;
+}
+
+input[type="range"]::-moz-range-track {
+  height: 8px;
+  border: 0;
+  border-radius: 0;
+  background-color: var(--cde-sel-5);
+  box-shadow: var(--m-sunken);
+}
+
+input[type="range"]::-moz-range-progress {
+  background: transparent;
+}
+
+input[type="range"]::-moz-range-thumb {
+  width: 28px;
+  height: 14px;
+  border: 0;
+  border-radius: 0;
+  background-color: var(--cde-bg-5);
+  background-repeat: no-repeat;
+  background-image: linear-gradient(to right, var(--cde-bs-5) 1px, var(--cde-ts-5) 1px);
+  background-size: 2px calc(100% - 4px);
+  background-position: center;
+  box-shadow: var(--m-raised);
+}
+
+progress,
+meter {
+  appearance: none;
+  height: 12px;
+  border: 0;
+  border-radius: 0;
+  background: var(--cde-sel-5);
+  box-shadow: var(--m-sunken);
+}
+
+progress::-moz-progress-bar,
+meter:-moz-meter-optimum::-moz-meter-bar {
+  border-radius: 0;
+  background: var(--cde-bg-5);
+  box-shadow: var(--m-raised);
+}
+
+meter::-moz-meter-bar {
+  border-radius: 0;
+}
+
+/* ------------------------------------------------------------------ Keyboard focus, as the Qt style */
+
+:is(button, input, select, textarea):focus-visible,
+::file-selector-button:focus-visible {
+  outline: 1px solid var(--cde-focus);
+  outline-offset: 0;
+}

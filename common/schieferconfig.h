@@ -45,6 +45,8 @@ inline constexpr BoolEntry MotifColors{QLatin1StringView("GTK"), QLatin1StringVi
 inline constexpr QLatin1StringView MozillaGroup{"Mozilla"};
 inline constexpr BoolEntry Firefox{MozillaGroup, QLatin1StringView("Firefox"), false};
 inline constexpr BoolEntry Thunderbird{MozillaGroup, QLatin1StringView("Thunderbird"), false};
+// Motif look for the form controls of web pages that do not style them
+inline constexpr BoolEntry MozillaWebForms{MozillaGroup, QLatin1StringView("WebForms"), true};
 // profiles whose prefs.js still holds the Schiefer preferences, because the application was running
 inline constexpr QLatin1StringView MozillaPendingReset{"PendingReset"};
 

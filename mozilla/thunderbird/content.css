@@ -1,6 +1,10 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * Schiefer for pages (userContent.css): web pages, mail bodies and internal pages.
- * Only scroll bar colors so far; the pages themselves keep their own look. */
+ * Schiefer for pages (userContent.css): mail bodies, web pages and Thunderbird's own pages (settings, address book).
+ * Imported by the profile's userContent.css (Schiefer settings module). */
 
 @import url("schiefer-colors.css");
+@import url("bevels.css");
+@import url("forms.css");
+@import url("diamond.css");
 @import url("scrollbars.css");
+@import url("pages.css");

@@ -68,4 +68,10 @@ Kirigami.FormLayout {
         description: i18n("Copies the Schiefer style sheets into the profiles and keeps their colors in step with the palette. Thunderbird shows changes after a restart.")
         unavailableText: i18n("No Thunderbird profile found. Start Thunderbird once.")
     }
+    OptionCheck {
+        Kirigami.FormData.label: i18n("Web pages:")
+        key: "mozillaWebForms"
+        text: i18n("Motif form controls")
+        description: i18n("Buttons, fields, check boxes and lists of web pages and mails in Motif style, in the profiles above. Pages that style their controls themselves keep their look.")
+    }
 }

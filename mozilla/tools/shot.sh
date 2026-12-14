@@ -1,6 +1,7 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Screenshot of Firefox or Thunderbird with the Schiefer CSS, in Xvfb with a throwaway profile.
+# Without Xvfb and xdotool: tools/shot-wayland.sh (Wayland, views set up through Marionette).
 #
 #   tools/shot.sh firefox|thunderbird OUT.png [URL] [PALETTE]
 #
@@ -84,7 +85,8 @@ if [ -z "${PLAIN:-}" ]; then
     # the same files and lines as the settings module writes
     chrome=$tmp/profile/chrome
     mkdir -p "$chrome/schiefer"
-    cp "$HERE/common/motif.css" "$HERE/common/scrollbars.css" "$HERE/$app/chrome.css" "$HERE/$app/content.css" "$chrome/schiefer/"
+    cp "$HERE/common/"{motif,bevels,pages,scrollbars,forms}.css "$HERE/$app/chrome.css" "$HERE/$app/content.css" "$chrome/schiefer/"
+    echo "/* off */" > "$chrome/schiefer/diamond.css"
     XDG_CONFIG_HOME="$tmp/config" python3 "$HERE/tools/make_colors.py" "$chrome/schiefer/schiefer-colors.css"
     echo '@import url("schiefer/chrome.css");' > "$chrome/userChrome.css"
     echo '@import url("schiefer/content.css");' > "$chrome/userContent.css"

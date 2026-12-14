@@ -1,0 +1,16 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * Schiefer for Mozilla: Motif edges as box shadows, for chrome and pages. --m-edge is 1 px like CDE's
+ * enableThinThickness or 2 px for Motif 1.2 (set by the settings module in schiefer-colors.css).
+ * Raised = light top left, dark bottom right; sunken = the other way round. Inset shadows take no space.
+ */
+
+:root {
+  --m-raised: inset var(--m-edge) var(--m-edge) var(--cde-ts-5), inset calc(-1 * var(--m-edge)) calc(-1 * var(--m-edge)) var(--cde-bs-5);
+  --m-sunken: inset var(--m-edge) var(--m-edge) var(--cde-bs-5), inset calc(-1 * var(--m-edge)) calc(-1 * var(--m-edge)) var(--cde-ts-5);
+  --m-raised-6: inset var(--m-edge) var(--m-edge) var(--cde-ts-6), inset calc(-1 * var(--m-edge)) calc(-1 * var(--m-edge)) var(--cde-bs-6);
+  --m-sunken-6: inset var(--m-edge) var(--m-edge) var(--cde-bs-6), inset calc(-1 * var(--m-edge)) calc(-1 * var(--m-edge)) var(--cde-ts-6);
+  /* Motif default button (enableDefaultButton): a sunken ring around the raised button */
+  --m-default: var(--m-raised), 0 0 0 1px var(--cde-bg-5), 0 0 0 2px var(--cde-ts-5), -1px -1px 0 2px var(--cde-bs-5);
+  /* keyboard focus as in the Schiefer Qt style */
+  --m-focus: var(--cde-focus);
+}

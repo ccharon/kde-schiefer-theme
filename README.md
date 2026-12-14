@@ -135,8 +135,9 @@ the current user. Options for the desktop, the panels and the backdrop need a ru
 | Colors | Exact Motif colors | on/off | on | exact Motif edge and select colors in GTK, appended to `~/.config/gtk-{3,4}.0/colors.css` by the kded module `kded_schiefer` whenever kde-gtk-config rewrites the file | `schieferrc [GTK] MotifColors` |
 | Colors | Firefox | on/off | off | Schiefer CSS in every Firefox profile (see below) | `schieferrc [Mozilla] Firefox` |
 | Colors | Thunderbird | on/off | off | Schiefer CSS in every Thunderbird profile (see below) | `schieferrc [Mozilla] Thunderbird` |
-| Controls | Radio buttons | round/diamond | round | sunken diamond as in Motif 1.2 or round as in CDE (Qt and GTK) | `schieferrc [Style] RadioDiamond`, GTK overlay |
-| Controls | Edges | 1 px/2 px | 1 px | edges on buttons, fields, lists and scroll bars: 1 px as in CDE, 2 px as in Motif 1.2 (Qt and GTK) | `schieferrc [Style] ThinBevels`, GTK overlay |
+| Colors | Web pages | on/off | on | Motif form controls on web pages and in mails, in the profiles that have the Schiefer CSS; pages that style their controls keep their look | `schieferrc [Mozilla] WebForms` |
+| Controls | Radio buttons | round/diamond | round | sunken diamond as in Motif 1.2 or round as in CDE (Qt, GTK, Firefox and Thunderbird) | `schieferrc [Style] RadioDiamond`, GTK overlay |
+| Controls | Edges | 1 px/2 px | 1 px | edges on buttons, fields, lists and scroll bars: 1 px as in CDE, 2 px as in Motif 1.2 (Qt, GTK, Firefox and Thunderbird) | `schieferrc [Style] ThinBevels`, GTK overlay |
 | Controls | Animated transitions | on/off | off | Breeze transitions in the Qt style | `schieferrc [Style] AnimationsEnabled` |
 | Controls | Motif header bar | on/off | on | header bar for GTK applications with client-side decorations | GTK overlay |
 | Windows | Double-click closes | on/off | on | double click on the window menu button closes the window; a single click opens the menu after the double-click interval | `schieferrc [Decoration] DoubleClickClose` |
@@ -161,9 +162,11 @@ the current user. Options for the desktop, the panels and the backdrop need a ru
 **Defaults** leaves the Firefox and Thunderbird options unchanged. Turned on, each profile listed in
 `profiles.ini` (`~/.mozilla/firefox`, `~/.config/mozilla/firefox`, `~/.thunderbird`) gets a copy of
 `/usr/share/schiefer/mozilla` in `chrome/schiefer/` and `schiefer-colors.css` with the Motif colors of the current
-color scheme. `userChrome.css`, `userContent.css` and `user.js` get lines marked `/* schiefer-mozilla */` at the
+color scheme and the edge width. The options "Web pages" and "Radio buttons" decide whether `forms.css` and
+`diamond.css` hold their rules or only a comment. `userChrome.css`, `userContent.css` and `user.js` get lines marked `/* schiefer-mozilla */` at the
 top or end; the user's own lines stay. `user.js` turns on `toolkit.legacyUserProfileCustomizations.stylesheets`
-and Motif-like scroll bars. The kded module rewrites the colors on every color scheme change, and at login it
+and Motif-like scroll bars. The kded module rewrites the colors on every color scheme change and the files on every change of these
+options, and at login it
 refreshes the copies after a package update and adds profiles made since. Firefox and Thunderbird read the CSS
 only at startup. The first time a profile is turned on, its own values of these preferences are saved in
 `schiefer-prefs.js` in the profile. Turned off, the copies and marked lines go away, and `prefs.js` gets the saved

@@ -411,3 +411,12 @@ msgstr "%1 neu starten, um die Änderung zu sehen. Die Bildlaufleisten behalten 
 
 msgid "Restart %1 to see the new colors."
 msgstr "%1 neu starten, um die neuen Farben zu sehen."
+
+msgid "Web pages:"
+msgstr "Webseiten:"
+
+msgid "Motif form controls"
+msgstr "Formularelemente im Motif-Stil"
+
+msgid "Buttons, fields, check boxes and lists of web pages and mails in Motif style, in the profiles above. Pages that style their controls themselves keep their look."
+msgstr "Knöpfe, Felder, Ankreuzfelder und Listen von Webseiten und Mails im Motif-Stil, in den Profilen oben. Seiten, die ihre Bedienelemente selbst gestalten, behalten ihr Aussehen."
