@@ -20,7 +20,11 @@ System Settings shows the Schiefer module, where the six palettes are chosen.
 <img src="docs/screenshots/front-panel.png" width="100%" alt="Front panel"><br>
 <b>Front panel</b> (<code>schiefer-dock</code>). Launchers with drawers behind the arrows, the console
 with lock, busy lamp, EXIT and the workspace switch, end pieces with handles. Drawers turn their arrow yellow
-when an entry wants attention.
+when an entry wants attention. A drawer can be a performance meter as in Solaris CDE: one bar per sensor in
+the panel, the chart of Plasma's System Monitor in the drawer. Files dropped onto a drawer icon or a drawer entry
+go to it as in Dolphin: an application opens them, a folder copies or moves them, the trash takes them. A drawer
+can have its own command for dropped files instead (CDE `DROP_ACTION`); dropped applications are installed.
+The trash drawer shows whether the trash is full and empties it from the open drawer.
 </td>
 </tr>
 <tr>

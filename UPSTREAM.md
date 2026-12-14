@@ -68,6 +68,12 @@ the bridge uses Qt meta objects to reach the following internals (paths relative
 | `internalAction("configure")` | libplasma `plasma/private/applet_p.cpp` | standard action of every applet |
 | the system tray sets `status` itself when expanding; the bridge resets it to `HiddenStatus` | `qml/SystemTrayState.qml` | |
 
+The performance meter drawer (face "meter") uses the public libksysguard API the way Plasma's System Monitor
+widget does (`plasma-workspace/applets/systemmonitor/systemmonitor/systemmonitor.cpp`): a
+`KSysGuard::SensorFaceController` on the applet's config group `Meter`, created with the engine of
+`PlasmaQuick::SharedQmlEngine`, and a second controller for the appearance page (KDE bug 424458). The config
+pages `ConfigMeter*.qml` follow `package/contents/ui/config/` there. Compare both after a Plasma update.
+
 If an access fails, the bridge reports it once per instance in the logging category `schiefer.dock`, for example
 `schiefer.dock: system tray bridge: QMetaObject::invokeMethod("activate") on the system tray failed ...`.
 `QT_LOGGING_RULES="schiefer.dock.debug=true"` also logs every popup reparenting.

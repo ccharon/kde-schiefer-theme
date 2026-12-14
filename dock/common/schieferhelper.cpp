@@ -9,6 +9,8 @@
 #include <KDesktopFile>
 #include <KFileItem>
 #include <KIO/ApplicationLauncherJob>
+#include <KIO/DropJob>
+#include <KJobWindows>
 #include <KIO/JobUiDelegateFactory>
 #include <KIO/OpenUrlJob>
 #include <KLocalizedString>
@@ -20,7 +22,11 @@
 #include <QDBusMessage>
 #include <QDBusPendingCall>
 #include <QDBusVariant>
+#include <QCursor>
+#include <QDropEvent>
 #include <QFileInfo>
+#include <QMimeData>
+#include <QQuickWindow>
 #include <QMimeDatabase>
 
 SchieferHelper::SchieferHelper(QObject *parent)
@@ -135,6 +141,53 @@ void SchieferHelper::openFile(const QUrl &url)
     auto *job = new KIO::OpenUrlJob(url);
     job->setUiDelegate(KIO::createDefaultJobUiDelegate(KJobUiDelegate::AutoHandlingEnabled, nullptr));
     job->setRunExecutables(false);
+    job->start();
+}
+
+bool SchieferHelper::isLauncher(const QUrl &rawUrl) const
+{
+    if (rawUrl.scheme() == QLatin1String("applications"))
+        return true;
+    const QUrl url = resolve(rawUrl);
+    return url.isLocalFile() && KDesktopFile::isDesktopFile(url.toLocalFile());
+}
+
+bool SchieferHelper::takesDrops(const QUrl &rawTarget) const
+{
+    if (rawTarget.isEmpty())
+        return false;
+    if (isLauncher(rawTarget) || rawTarget.scheme() == QLatin1String("trash"))
+        return true;
+    const QUrl target = resolve(rawTarget);
+    return target.isLocalFile() && QFileInfo(target.toLocalFile()).isDir();
+}
+
+void SchieferHelper::dropOnto(const QUrl &target, const QList<QUrl> &urls, int modifiers, QQuickItem *context)
+{
+    // KIO::drop would run an executable target with the files as arguments, without asking
+    if (urls.isEmpty() || !takesDrops(target))
+        return;
+    auto *mimeData = new QMimeData;
+    mimeData->setUrls(urls);
+    const QDropEvent event(QCursor::pos(), Qt::CopyAction | Qt::MoveAction | Qt::LinkAction, mimeData,
+                           Qt::LeftButton, Qt::KeyboardModifiers(modifiers));
+    KIO::DropJob *job = KIO::drop(&event, resolve(target));
+    // the job reads the mime data after this call returns
+    mimeData->setParent(job);
+    // parent of the copy/move menu and of the trash confirmation
+    if (context && context->window())
+        KJobWindows::setWindow(job, context->window());
+    job->setUiDelegate(KIO::createDefaultJobUiDelegate(KJobUiDelegate::AutoHandlingEnabled, nullptr));
+}
+
+void SchieferHelper::runDropCommand(const QString &command, const QList<QUrl> &urls)
+{
+    if (command.trimmed().isEmpty() || urls.isEmpty())
+        return;
+    KService::Ptr service(new KService(i18n("Drop action"), command, QString()));
+    auto *job = new KIO::ApplicationLauncherJob(service);
+    job->setUrls(urls);
+    job->setUiDelegate(new KNotificationJobUiDelegate(KJobUiDelegate::AutoHandlingEnabled));
     job->start();
 }
 

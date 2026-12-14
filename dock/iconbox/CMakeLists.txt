@@ -4,7 +4,7 @@ plasma_add_applet(org.kde.schiefer.iconbox
     RESOURCES main.xml
     GENERATE_APPLET_CLASS
 )
-target_link_libraries(org.kde.schiefer.iconbox PRIVATE Qt6::Quick KF6::KirigamiPlatform Qt6::DBus KF6::KIOWidgets KF6::KIOGui KF6::Service KF6::ConfigCore KF6::Notifications)
+target_link_libraries(org.kde.schiefer.iconbox PRIVATE Qt6::Quick KF6::KirigamiPlatform Qt6::DBus KF6::KIOWidgets KF6::KIOGui KF6::Service KF6::ConfigCore KF6::Notifications KF6::GuiAddons)
 # C++ strings (i18n) in the same translation domain as the applet's QML strings
 target_link_libraries(org.kde.schiefer.iconbox PRIVATE KF6::I18n)
 target_compile_definitions(org.kde.schiefer.iconbox PRIVATE TRANSLATION_DOMAIN="plasma_applet_org.kde.schiefer.iconbox")

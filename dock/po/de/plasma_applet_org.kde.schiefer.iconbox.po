@@ -127,3 +127,6 @@ msgstr "Nur die aktuelle Arbeitsfläche"
 
 msgid "Configure Icon Box…"
 msgstr "Icon-Box einrichten …"
+
+msgid "Drop action"
+msgstr "Ablegeaktion"

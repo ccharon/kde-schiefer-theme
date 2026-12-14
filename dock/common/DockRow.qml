@@ -37,6 +37,10 @@ PanelGeometry {
     // how far the tab row reaches beyond the applet on the left and right
     readonly property int tabLeft: active ? reach(gapBefore, tabsBefore, me.x - edgeL - frameGap, true) : 0
     readonly property int tabRight: active ? reach(gapAfter, tabsAfter, winSize.width - edgeR - frameGap - me.x - me.width, false) : 0
+    // share of the gaps that the applet's DropShield covers: half of each gap, whatever the
+    // neighbor draws, and up to the panel frame at the ends
+    readonly property int shieldLeft: active ? (gapBefore < 0 ? Math.max(0, me.x - edgeL) : Math.ceil(gapBefore / 2)) : 0
+    readonly property int shieldRight: active ? (gapAfter < 0 ? Math.max(0, winSize.width - edgeR - me.x - me.width) : Math.floor(gapAfter / 2)) : 0
     // no neighbor on this side: the applet ends the front panel
     readonly property bool outerLeft: active && gapBefore < 0
     readonly property bool outerRight: active && gapAfter < 0

@@ -103,3 +103,6 @@ msgstr "Bereitschaft, Ruhezustand, Neu starten, Herunterfahren oder Abmelden"
 msgctxt "@label name of the trash in the dock"
 msgid "Trash"
 msgstr "Papierkorb"
+
+msgid "Drop action"
+msgstr "Ablegeaktion"

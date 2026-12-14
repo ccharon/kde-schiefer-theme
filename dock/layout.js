@@ -86,6 +86,11 @@ function drawer(face, main, list, title) {
     if (title) w.writeConfig("title", title.text);
     var old = takeDrawer(face, title);
     if (old) apply(w, old);
+    // a kept launcher drawer for trash:/ becomes the trash view
+    if (face == "trash" && String(w.readConfig("mainUrl", "")) == "trash:/") {
+        w.writeConfig("face", "trash");
+        w.writeConfig("mainUrl", "");
+    }
     // the main launcher is never listed again in its own drawer, a kept one included
     var mainUrl = String(w.readConfig("mainUrl", ""));
     var urls = w.readConfig("drawerUrls", []);
@@ -98,22 +103,23 @@ function drawer(face, main, list, title) {
 endcap("left");
 drawer("clock", pick("org.kde.kclock"), only("org.kde.kclock"), T("Uhr", "Clock"));
 drawer("date", pick("org.kde.merkuro.calendar", "org.kde.korganizer"), only("org.kde.merkuro.calendar", "org.kde.korganizer", "org.kde.kcalc"), T("Kalender", "Calendar"));
-drawer("launcher", pick("org.kde.dolphin"), only("org.kde.krusader", "org.kde.kfind", "org.kde.ark", "org.kde.filelight"), T("Dateien", "Files"));
 // folder drawer: contents of the desktop folder
 var desk = drawer("folder", "", [], null);
 if (!desk.readConfig("folderUrl")) desk.writeConfig("folderUrl", "file://" + encodeURI(userDataPath("desktop")));
-drawer("launcher", pick("org.kde.kate", "org.kde.kwrite"), only("org.kde.kwrite", "org.kde.okular", "org.kde.kcharselect", "org.kde.kdiff3"), T("Texte", "Text"));
+drawer("launcher", pick("org.kde.konsole"), only("org.kde.spectacle", "org.kde.plasma-systemmonitor"), T("Werkzeuge", "Tools"));
+drawer("launcher", pick("org.kde.dolphin"), only("org.kde.krusader", "org.kde.kfind", "org.kde.ark", "org.kde.filelight"), T("Dateien", "Files"));
+drawer("launcher", pick("systemsettings", "kdesystemsettings"), only("org.kde.kinfocenter", "org.kde.plasma-systemmonitor", "org.kde.discover", "org.kde.kmenuedit"), T("Einstellungen", "Settings"));
 
 restore(panel.addWidget("org.kde.schiefer.console"));
 
-// five drawers on each side as in CDE: printer in its CDE place, help if there is no print manager
-var printer = pick("org.kde.plasma.printqueue", "system-config-printer", "Gentoo-system-config-printer");
-if (printer) drawer("launcher", printer, only("kcm_printer_manager", "system-config-printer", "Gentoo-system-config-printer"), T("Drucker", "Printer"));
-else if (exists("org.kde.khelpcenter")) drawer("launcher", app("org.kde.khelpcenter"), [], T("Hilfe", "Help"));
-drawer("launcher", pick("org.kde.konsole"), only("org.kde.spectacle", "org.kde.plasma-systemmonitor"), T("Werkzeuge", "Tools"));
+// six drawers on each side
+drawer("launcher", pick("openttd", "org.openttd.OpenTTD", "org.kde.kpat", "org.kde.ksudoku"), only("org.scummvm.scummvm", "openxcom", "org.wesnoth.Wesnoth", "supertuxkart", "org.kde.kpat", "org.kde.ksudoku", "org.kde.kmines"), T("Spiele", "Games"));
 drawer("launcher", pick("firefox", "firefox-esr", "org.mozilla.firefox", "chromium-browser-chromium"), only("thunderbird", "thunderbird-esr", "org.mozilla.Thunderbird", "org.kde.kget"), T("Netz", "Web"));
-drawer("launcher", pick("systemsettings", "kdesystemsettings"), only("org.kde.kinfocenter", "org.kde.plasma-systemmonitor", "org.kde.discover", "org.kde.kmenuedit"), T("Einstellungen", "Settings"));
-drawer("launcher", "trash:/", [], T("Papierkorb", "Trash"));
+drawer("launcher", pick("org.kde.kate", "org.kde.kwrite"), only("org.kde.kwrite", "org.kde.okular", "org.kde.kcharselect", "org.kde.kdiff3"), T("Texte", "Text"));
+drawer("launcher", pick("org.kde.gwenview", "org.kde.haruna", "org.kde.elisa"), only("org.kde.haruna", "org.kde.elisa", "org.fooyin.fooyin", "gimp", "org.kde.krita"), T("Medien", "Media"));
+// performance meter: the drawer holds the full System Monitor
+drawer("meter", "", only("org.kde.plasma-systemmonitor"), T("Leistungsmonitor", "Performance Meter"));
+drawer("trash", "", [], T("Papierkorb", "Trash"));
 endcap("right");
 
 // control panel at the top left: hidden system tray (hosts the tile entries), tiles, icon box

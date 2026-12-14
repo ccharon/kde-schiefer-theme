@@ -4,13 +4,19 @@
       xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0 http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
   <kcfgfile name=""/>
   <group name="General">
-    <!-- launcher | clock | digital | date | system | folder -->
+    <!-- launcher | clock | digital | date | system | folder | meter | trash; the meter keeps its
+         sensors and chart in the group Meter, written by the libksysguard face controller -->
     <entry name="face" type="String"><default>launcher</default></entry>
     <entry name="mainUrl" type="String"><default></default></entry>
     <entry name="drawerUrls" type="StringList"><default></default></entry>
     <entry name="title" type="String"><default></default></entry>
     <!-- face=folder only: folder whose content the drawer shows -->
     <entry name="folderUrl" type="String"><default></default></entry>
+    <!-- command for files dropped onto the icon field, %f %F %u %U as in the Exec key of a
+         desktop entry; empty: the main application or folder takes them -->
+    <entry name="dropCommand" type="String"><default></default></entry>
+    <!-- face=meter only: sensor colors taken from the color scheme once -->
+    <entry name="meterColorsSet" type="Bool"><default>false</default></entry>
     <!-- face=system only: hide the Plasma system tray in the same panel -->
     <entry name="hideTray" type="Bool"><default>true</default></entry>
   </group>

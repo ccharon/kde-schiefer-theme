@@ -96,6 +96,8 @@ PlasmoidItem {
     Layout.minimumHeight: vertical ? thickness : -1
     Layout.maximumHeight: vertical ? thickness : -1
 
+    DropShield { row: row }
+
     // button in the tab row (top, or left on a vertical panel)
     Item {
         id: knob

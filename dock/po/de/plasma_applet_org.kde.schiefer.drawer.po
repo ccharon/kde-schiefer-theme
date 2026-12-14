@@ -25,6 +25,9 @@ msgstr "Kalenderblatt"
 msgid "System tray (status icons)"
 msgstr "Systemabschnitt (Statussymbole)"
 
+msgid "Performance meter"
+msgstr "Leistungsmonitor"
+
 msgid "Folder (contents in the drawer)"
 msgstr "Ordner (Inhalt in der Schublade)"
 
@@ -46,8 +49,8 @@ msgstr "Titel der Schublade:"
 msgid "Name of the main application"
 msgstr "Name des Hauptprogramms"
 
-msgid "Drag applications from the launcher onto the tab or into the open drawer. Right click on an entry makes it the main icon. For the clock and the calendar page a click starts the main application if one is set (for example Merkuro); otherwise it opens the drawer. The system tray mode needs a Plasma system tray in the same panel; it shows its active icons and lists all entries in the drawer."
-msgstr "Programme aus dem Startmenü auf die Lasche oder in die geöffnete Schublade ziehen. Rechtsklick auf einen Eintrag macht ihn zum Hauptsymbol. Bei Uhr und Kalenderblatt startet ein Klick das Hauptprogramm, falls eines gesetzt ist (z. B. Merkuro), sonst öffnet er die Schublade. Der Systemabschnitt braucht einen Plasma-Systemabschnitt im selben Panel; er zeigt dessen aktive Symbole und listet in der Schublade alle Einträge."
+msgid "Drag applications from the launcher onto the tab or into the open drawer. Right click on an entry makes it the main icon. For the clock and the calendar page a click starts the main application if one is set (for example Merkuro); otherwise it opens the drawer. The system tray mode needs a Plasma system tray in the same panel; it shows its active icons and lists all entries in the drawer. The performance meter shows one bar per sensor and a chart in the drawer; sensors and chart are set on the meter pages after applying."
+msgstr "Programme aus dem Startmenü auf die Lasche oder in die geöffnete Schublade ziehen. Rechtsklick auf einen Eintrag macht ihn zum Hauptsymbol. Bei Uhr und Kalenderblatt startet ein Klick das Hauptprogramm, falls eines gesetzt ist (z. B. Merkuro), sonst öffnet er die Schublade. Der Systemabschnitt braucht einen Plasma-Systemabschnitt im selben Panel; er zeigt dessen aktive Symbole und listet in der Schublade alle Einträge. Der Leistungsmonitor zeigt je Sensor einen Balken und in der Schublade ein Diagramm; Sensoren und Diagramm stellt man nach dem Übernehmen auf den Monitor-Seiten ein."
 
 msgid "Configure System Tray…"
 msgstr "Systemabschnitt einrichten …"
@@ -137,3 +140,48 @@ msgstr "Hauptprogramm entfernen"
 
 msgid "Click opens %1"
 msgstr "Klick öffnet %1"
+
+msgid "Performance Meter"
+msgstr "Leistungsmonitor"
+
+msgctxt "sensor name: value"
+msgid "%1: %2"
+msgstr "%1: %2"
+
+msgctxt "@title"
+msgid "Meter Appearance"
+msgstr "Monitor-Darstellung"
+
+msgctxt "@title"
+msgid "Chart Details"
+msgstr "Diagramm-Details"
+
+msgctxt "@title"
+msgid "Sensors"
+msgstr "Sensoren"
+
+msgid "Command for dropped files:"
+msgstr "Befehl für abgelegte Dateien:"
+
+msgid "for example: lp %F"
+msgstr "z. B. lp %F"
+
+msgid "%f or %u: one file or URL per call, %F or %U: all at once; without a code like %f. Empty: files dropped onto the icon go to the main application or folder."
+msgstr "%f oder %u: eine Datei oder URL je Aufruf, %F oder %U: alle auf einmal; ohne Code wie %f. Leer: Auf das Symbol gezogene Dateien gehen an das Hauptprogramm oder den Ordner."
+
+msgid "Drop action"
+msgstr "Ablegeaktion"
+
+msgid "Trash"
+msgstr "Papierkorb"
+
+msgid "Empty"
+msgstr "Leer"
+
+msgid "%1 item"
+msgid_plural "%1 items"
+msgstr[0] "%1 Eintrag"
+msgstr[1] "%1 Einträge"
+
+msgid "Empty Trash"
+msgstr "Papierkorb leeren"

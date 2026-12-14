@@ -14,25 +14,28 @@ SLOT="0"
 KEYWORDS="amd64 arm64"
 RESTRICT="test"
 
-# libplasma:6= triggers a rebuild when the Plasma ABI changes (the applets link against libplasma)
+# libplasma:6= and libksysguard:6= trigger a rebuild when their ABI changes (the applets link against them)
 DEPEND="
 	dev-qt/qtbase:6=[dbus,gui,widgets]
 	dev-qt/qtdeclarative:6
 	kde-frameworks/kconfig:6
 	kde-frameworks/kcoreaddons:6
+	kde-frameworks/kguiaddons:6
 	kde-frameworks/ki18n:6
 	kde-frameworks/kio:6
 	kde-frameworks/kirigami:6
 	kde-frameworks/knotifications:6
 	kde-frameworks/kservice:6
+	kde-plasma/libksysguard:6=
 	kde-plasma/libplasma:6=
 "
 # runtime: QML modules (Kirigami, KItemModels, KCMUtils, DragAndDrop, TaskManager)
-# and the Plasma system tray for the status tiles
+# the Plasma system tray for the status tiles, ksystemstats for the performance meter
 RDEPEND="${DEPEND}
 	kde-frameworks/kcmutils:6
 	kde-frameworks/kdeclarative:6
 	kde-frameworks/kitemmodels:6
+	kde-plasma/ksystemstats:6
 	kde-plasma/plasma-workspace:6
 "
 BDEPEND="

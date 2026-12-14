@@ -89,6 +89,9 @@ PlasmoidItem {
     }
     Ledge { row: row }
 
+    // below everything else, so the workspace buttons still take dragged windows
+    DropShield { row: row }
+
     // raised box of the CDE workspace switch, one CDE pixel per edge, across the panel spacing
     // up to the neighbors; vertical panels keep the etched lines in the layout
     Item {

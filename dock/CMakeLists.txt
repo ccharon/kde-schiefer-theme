@@ -13,10 +13,12 @@ include(KDECMakeSettings)
 include(KDECompilerSettings NO_POLICY_SCOPE)
 
 find_package(Qt6 ${QT_MIN_VERSION} REQUIRED COMPONENTS Core Gui Qml Quick DBus Widgets)
-find_package(KF6 ${KF_MIN_VERSION} REQUIRED COMPONENTS CoreAddons KIO Notifications Service I18n Config)
+find_package(KF6 ${KF_MIN_VERSION} REQUIRED COMPONENTS CoreAddons GuiAddons KIO Notifications Service I18n Config)
 find_package(KF6KirigamiPlatform ${KF_MIN_VERSION} REQUIRED)
 find_package(Plasma REQUIRED)
 find_package(PlasmaQuick REQUIRED)
+# face controller and sensor faces of the performance meter drawer
+find_package(KSysGuard REQUIRED)
 
 # QML and C++ shared by the applets; ecm_target_qml_sources serves each QML file under its bare name
 set(DOCK_COMMON ${CMAKE_CURRENT_SOURCE_DIR}/common)

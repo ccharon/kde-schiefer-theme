@@ -21,6 +21,7 @@ import org.kde.kirigami as Kirigami
 import org.kde.draganddrop as DragAndDrop
 import QtQuick.Controls as QQC2
 import QtQuick.Window
+import org.kde.plasma.plasmoid
 
 Subpanel {
     id: content
@@ -31,7 +32,7 @@ Subpanel {
     readonly property int rowHeight: Kirigami.Units.iconSizes.medium + 2 * Kirigami.Units.smallSpacing + 4
     // launcher and system entries can light a lamp, folder entries cannot
     readonly property int lampIndent: drawer.isFolder ? 0 : 15
-    readonly property int listWidth: lampIndent + Math.max(Kirigami.Units.gridUnit * (drawer.isSystem ? 15 : 11), maxLabel + Kirigami.Units.iconSizes.medium + 4 * Kirigami.Units.largeSpacing)
+    readonly property int listWidth: lampIndent + Math.max(chartHolder.wantedWidth, Kirigami.Units.gridUnit * (drawer.isMeter ? 18 : drawer.isSystem ? 15 : 11), maxLabel + Kirigami.Units.iconSizes.medium + 4 * Kirigami.Units.largeSpacing)
     property int maxLabel: 0
 
     // frame, dtwm title bar and form: common/Subpanel.qml
@@ -50,6 +51,76 @@ Subpanel {
         id: column
         anchors.fill: parent
         spacing: 5
+
+        // performance meter: the chart of the face controller (libksysguard sensor face)
+        Item {
+            id: chartHolder
+            visible: content.drawer.isMeter
+            // set outside a binding: reading fullRepresentation builds the face, which
+            // notifies the property again
+            property Item chart: null
+            function attach() {
+                chart = content.drawer.isMeter ? Plasmoid.faceController.fullRepresentation : null;
+            }
+            Component.onCompleted: attach()
+            Connections {
+                target: content.drawer
+                function onIsMeterChanged() { chartHolder.attach(); }
+            }
+            Connections {
+                target: content.drawer.isMeter ? Plasmoid.faceController : null
+                function onFaceIdChanged() { Qt.callLater(chartHolder.attach); }
+            }
+            Layout.fillWidth: true
+            // the size the face asks for, as Plasma's System Monitor widget reads it
+            readonly property real wantedWidth: chart ? Math.max(chart.Layout.minimumWidth,
+                chart.Layout.preferredWidth > 0 ? chart.Layout.preferredWidth : chart.implicitWidth) : 0
+            implicitHeight: chart ? Math.max(chart.Layout.minimumHeight, Kirigami.Units.gridUnit * 6,
+                chart.Layout.preferredHeight > 0 ? chart.Layout.preferredHeight : chart.implicitHeight) : 0
+            children: chart ? [chart] : []
+            Binding { target: chartHolder.chart; property: "width"; value: chartHolder.width; when: chartHolder.chart !== null }
+            Binding { target: chartHolder.chart; property: "height"; value: chartHolder.height; when: chartHolder.chart !== null }
+        }
+
+        // trash drawer: empty the trash (asks first, as Dolphin does)
+        Item {
+            Layout.fillWidth: true
+            Layout.leftMargin: content.lampIndent
+            visible: content.drawer.isTrash
+            enabled: content.drawer.trashState.count > 0
+            opacity: enabled ? 1 : 0.5
+            implicitHeight: content.rowHeight
+            EntryFrame {
+                anchors.fill: parent
+                hovered: emptyMouse.containsMouse
+                pressed: emptyMouse.pressed && emptyMouse.containsMouse
+            }
+            RowLayout {
+                anchors.fill: parent
+                anchors.margins: Kirigami.Units.smallSpacing + 2
+                spacing: Kirigami.Units.largeSpacing
+                Kirigami.Icon {
+                    Layout.preferredWidth: Kirigami.Units.iconSizes.medium
+                    Layout.preferredHeight: Kirigami.Units.iconSizes.medium
+                    source: "trash-empty"
+                }
+                EntryLabel {
+                    Layout.fillWidth: true
+                    text: i18n("Empty Trash")
+                    elide: Text.ElideRight
+                    Component.onCompleted: content.maxLabel = Math.max(content.maxLabel, implicitWidth)
+                }
+            }
+            MouseArea {
+                id: emptyMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                onClicked: {
+                    content.drawer.closeDrawer();
+                    content.drawer.trashState.emptyTrash();
+                }
+            }
+        }
 
         // system drawer: system tray entries
         Repeater {
@@ -314,7 +385,7 @@ Subpanel {
                 EntryFrame {
                     anchors.fill: parent
                     hovered: mouse.containsMouse
-                    pressed: mouse.pressed && mouse.containsMouse
+                    pressed: (mouse.pressed && mouse.containsMouse) || entryDrop.dragInside
                 }
                 Lamp {
                     x: -content.lampIndent - 3
@@ -358,10 +429,24 @@ Subpanel {
                         }
                     }
                 }
+                // launchers are inserted here, other files go to the entry (open with it, copy into it)
                 DragAndDrop.DropArea {
+                    id: entryDrop
+                    property bool dragInside: false
                     anchors.fill: parent
-                    onDragEnter: event => { if (!event.mimeData.hasUrls) event.ignore(); }
-                    onDrop: event => event.mimeData.urls.forEach(u => content.drawer.addToDrawer(u.toString(), entry.index))
+                    onDragEnter: event => {
+                        if (!event.mimeData.hasUrls) { event.ignore(); return; }
+                        const split = content.drawer.splitUrls(event.mimeData.urls);
+                        if (split.launchers.length > 0 || (split.files.length > 0 && content.helper.takesDrops(entry.modelData))) dragInside = true;
+                        else event.ignore();
+                    }
+                    onDragLeave: dragInside = false
+                    onDrop: event => {
+                        dragInside = false;
+                        const split = content.drawer.splitUrls(event.mimeData.urls);
+                        split.launchers.forEach(u => content.drawer.addToDrawer(u, entry.index));
+                        content.drawer.dropOnEntry(entry.modelData, split.files, event.modifiers);
+                    }
                 }
                 // open windows of the program at the top of the menu, before "New Window".
                 // PlasmaExtras.Menu only takes MenuItems as children, so this sits beside it.

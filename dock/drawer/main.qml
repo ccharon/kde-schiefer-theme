@@ -30,9 +30,12 @@ PlasmoidItem {
     readonly property string drawerTitle: Plasmoid.configuration.title
         || (showsTime ? "" : (mainData.name ?? ""))
         || (isFolder ? folder.folderName : "")
-        || (face === "clock" || face === "digital" ? i18n("Clock") : face === "date" ? i18n("Calendar") : face === "system" ? i18n("System") : i18n("Drawer"))
+        || (face === "clock" || face === "digital" ? i18n("Clock") : face === "date" ? i18n("Calendar") : face === "system" ? i18n("System") : isMeter ? i18n("Performance Meter") : isTrash ? i18n("Trash") : i18n("Drawer"))
     readonly property bool isSystem: face === "system"
     readonly property bool isFolder: face === "folder"
+    readonly property bool isMeter: face === "meter"
+    readonly property bool isTrash: face === "trash"
+    readonly property string trashIcon: trashState.count > 0 ? "user-trash-full" : "user-trash"
     readonly property string folderUrl: Plasmoid.configuration.folderUrl
 
     readonly property bool vertical: Plasmoid.formFactor === PlasmaCore.Types.Vertical
@@ -75,7 +78,9 @@ PlasmoidItem {
         vertical: root.vertical
     }
     Ledge { row: row }
-    Plasmoid.icon: isSystem ? "preferences-system" : isFolder ? folder.folderIcon : (mainData.icon ?? "go-up")
+    // below the tab and the icon field, which take the drops
+    DropShield { row: row }
+    Plasmoid.icon: isSystem ? "preferences-system" : isMeter ? "utilities-system-monitor" : isTrash ? trashIcon : isFolder ? folder.folderIcon : (mainData.icon ?? "go-up")
     toolTipMainText: ""
 
     Layout.minimumWidth: vertical ? -1 : Math.max(faceSize, Kirigami.Units.iconSizes.medium) + 4 * pad
@@ -136,6 +141,35 @@ PlasmoidItem {
         addToDrawer(u, 0);
     }
     function closeDrawer() { popup.visible = false; }
+
+    // ---------- Drop action (CDE DROP_ACTION) ----------
+    // Launchers are installed. Other files dropped onto the icon field go to the drop command,
+    // else to the main target; on a drawer entry they go to that entry. A target takes them as in
+    // Dolphin: an application opens them, a folder copies or moves them, the trash takes them.
+    readonly property string dropCommand: isSystem ? "" : Plasmoid.configuration.dropCommand.trim()
+    // where files dropped onto the icon field go; empty: files are not accepted there
+    readonly property string dropTarget: isFolder ? (folderUrl ? folder.url.toString() : "") : isTrash ? "trash:/" : isSystem ? "" : mainUrl
+    // an empty launcher field takes the first URL of any kind as main icon (for example trash:/
+    // from Dolphin's places); the other faces take only applications as main icon
+    readonly property bool takesAnyMain: face === "launcher" && !mainUrl
+    readonly property bool fieldTakesFiles: dropCommand.length > 0 || (dropTarget.length > 0 && helper.takesDrops(dropTarget))
+    function dropOnField(files, modifiers) {
+        if (files.length === 0) return;
+        if (dropCommand) helper.runDropCommand(dropCommand, files);
+        else if (dropTarget) helper.dropOnto(dropTarget, files, modifiers, root);
+        launchFeedback.restart();
+    }
+    function dropOnEntry(url, files, modifiers) {
+        if (files.length === 0) return;
+        popup.visible = false;
+        helper.dropOnto(url, files, modifiers, root);
+    }
+    // Folder and trash drawers have no launchers: there .desktop files are files like any other
+    function splitUrls(urls) {
+        const all = urls.map(u => u.toString());
+        if (isFolder || isTrash) return { launchers: [], files: all };
+        return { launchers: all.filter(u => helper.isLauncher(u)), files: all.filter(u => !helper.isLauncher(u)) };
+    }
 
     // ---------- Running applications ----------
     // A click on a launcher brings the program forward if it already runs; middle click
@@ -288,6 +322,13 @@ PlasmoidItem {
         onAccepted: Plasmoid.configuration.folderUrl = selectedFolder.toString()
     }
 
+    // ---------- Trash (face "trash" only) ----------
+    TrashState {
+        id: trashState
+        active: root.isTrash
+    }
+    readonly property alias trashState: trashState
+
     // ---------- System tray (face "system" only) ----------
     TrayBridge {
         id: tray
@@ -380,14 +421,14 @@ PlasmoidItem {
             anchors.rightMargin: root.vertical ? 1 : 0
             // raised as in CDE 1.6 (Solaris), sunken while pressed. 1 px edges: between two
             // tabs one dark and one light line
-            sunken: tabMouse.pressed
+            sunken: tabMouse.pressed || tabDrop.dragInside
             depth: 1
             crisp: true
-            fill: tabMouse.pressed ? Qt.tint(base, Qt.rgba(0, 0, 0, 0.12)) : base
+            fill: sunken ? Qt.tint(base, Qt.rgba(0, 0, 0, 0.12)) : base
         }
         // light instead of a shadow at the bottom: the upper edge of the icon row below
         Rectangle {
-            visible: !root.vertical && !tabMouse.pressed
+            visible: !root.vertical && !tabBevel.sunken
             y: parent.height - tabBevel.px
             width: parent.width
             height: tabBevel.px
@@ -398,7 +439,7 @@ PlasmoidItem {
             // small and fine (1 px edges), half as high as wide, with room inside the bar
             width: (root.tabSize - 2) | 1
             height: (width + 1) / 2
-            visible: root.drawerUrls.length > 0 || root.drawerOpen || root.isSystem || root.isFolder
+            visible: root.drawerUrls.length > 0 || root.drawerOpen || root.isSystem || root.isFolder || root.isMeter || root.isTrash
             up: !root.drawerOpen
             sunken: true
             // edges stay in the panel color
@@ -409,10 +450,24 @@ PlasmoidItem {
             anchors.fill: parent
             onClicked: popup.visible = !popup.visible
         }
+        // Opening the drawer here would take the drag away from the tab (the popup window gets it)
         DragAndDrop.DropArea {
+            id: tabDrop
+            property bool dragInside: false
             anchors.fill: parent
-            onDragEnter: event => { if (!event.mimeData.hasUrls || root.isFolder) event.ignore(); else popup.visible = true; }
-            onDrop: event => event.mimeData.urls.forEach(u => root.addToDrawer(u.toString(), -1))
+            // an accepted drag stays here; the panel would otherwise open a gap for a new widget
+            preventStealing: true
+            onDragEnter: event => {
+                if (!event.mimeData.hasUrls) event.ignore();
+                else if (root.isFolder) event.accept(Qt.IgnoreAction);
+                else dragInside = true;
+            }
+            onDragLeave: dragInside = false
+            onDrop: event => {
+                dragInside = false;
+                if (root.isTrash) root.dropOnField(event.mimeData.urls.map(u => u.toString()), event.modifiers);
+                else if (!root.isFolder) event.mimeData.urls.forEach(u => root.addToDrawer(u.toString(), -1));
+            }
         }
     }
 
@@ -422,10 +477,11 @@ PlasmoidItem {
         anchors { left: parent.left; right: parent.right; top: tab.bottom; bottom: parent.bottom }
         anchors.bottomMargin: row.ledgeOverlap
 
+        // sunk while pressed and while a drop is offered (XmDRAG_UNDER_SHADOW_IN)
         Bevel {
             anchors.fill: parent
             anchors.margins: 1
-            visible: faceMouse.pressed && faceMouse.containsMouse
+            visible: (faceMouse.pressed && faceMouse.containsMouse) || faceDrop.dragInside
             sunken: true
             filled: false
         }
@@ -435,14 +491,14 @@ PlasmoidItem {
             anchors.centerIn: parent
             width: Math.min(parent.width, parent.height) - 2 * root.pad
             height: width
-            sourceComponent: root.face === "clock" ? analogFace : root.face === "digital" ? clockFace : root.face === "date" ? dateFace : root.isSystem ? systemFace : iconFace
+            sourceComponent: root.face === "clock" ? analogFace : root.face === "digital" ? clockFace : root.face === "date" ? dateFace : root.isSystem ? systemFace : root.isMeter ? meterFace : iconFace
         }
         Component {
             id: iconFace
             Kirigami.Icon {
-                source: root.isFolder ? folder.folderIcon : (root.mainData.icon ?? "list-add")
+                source: root.isFolder ? folder.folderIcon : root.isTrash ? root.trashIcon : (root.mainData.icon ?? "list-add")
                 active: faceMouse.containsMouse
-                opacity: (root.isFolder ? root.folderUrl : root.mainUrl) ? 1 : 0.4
+                opacity: (root.isFolder ? root.folderUrl : root.isTrash || root.mainUrl) ? 1 : 0.4
                 // small hop on launch, like the blinking lamp in the original
                 transform: Translate { id: hop; y: 0 }
                 SequentialAnimation {
@@ -463,6 +519,10 @@ PlasmoidItem {
         Component { id: analogFace; AnalogClockFace { now: root.now } }
         Component { id: clockFace; ClockFace { now: root.now } }
         Component { id: dateFace; DateFace { today: root.now } }
+        Component {
+            id: meterFace
+            MeterFace { controller: Plasmoid.faceController }
+        }
         Component {
             id: systemFace
             SystemFace {
@@ -485,6 +545,7 @@ PlasmoidItem {
                     // folder.url: already resolved ("~/...", relative paths)
                     if (root.folderUrl) root.launch(folder.url, true); else folderDialog.open();
                 } else if (root.mainUrl) root.launch(root.mainUrl, newInstance);
+                else if (root.isTrash) root.openEntry("trash:/");
                 else if (root.face === "launcher") helper.chooseLauncher("main");
                 else popup.visible = !popup.visible;
             }
@@ -495,10 +556,13 @@ PlasmoidItem {
             mainText: root.isFolder ? (root.folderUrl ? folder.folderName : i18n("No folder chosen"))
                     : (root.face === "clock" || root.face === "digital") ? Qt.formatTime(root.now, Qt.locale().timeFormat(Locale.ShortFormat))
                     : root.face === "date" ? Qt.formatDate(root.now, Qt.locale().dateFormat(Locale.LongFormat))
+                    : root.isMeter || root.isTrash ? root.drawerTitle
                     : (root.mainData.name ?? i18n("No application"))
             subText: root.showsTime
                    ? [root.face === "date" ? "" : Qt.formatDate(root.now, Qt.locale().dateFormat(Locale.LongFormat)), i18n("Week %1", root.isoWeek(root.now)),
                       root.mainUrl && root.mainData.name ? i18n("Click opens %1", root.mainData.name) : ""].filter(t => t).join("\n")
+                   : root.isTrash ? (trashState.count > 0 ? i18np("%1 item", "%1 items", trashState.count) : i18n("Empty"))
+                   : root.isMeter ? (faceLoader.item?.lines ?? []).concat(root.mainUrl && root.mainData.name ? [i18n("Click opens %1", root.mainData.name)] : []).join("\n")
                    : root.isFolder ? (root.folderUrl ? i18np("%1 entry. Click to open the folder.", "%1 entries. Click to open the folder.", folder.count) : i18n("Click to choose a folder"))
                    : root.mainUrl ? [root.mainData.genericName ?? "",
                                      root.runningCount(root.mainUrl) > 0 ? i18n("Running. Click brings it forward, middle click opens a new window.") : ""].filter(t => t).join("\n")
@@ -506,12 +570,31 @@ PlasmoidItem {
             location: Plasmoid.location
         }
         DragAndDrop.DropArea {
+            id: faceDrop
+            property bool dragInside: false
             anchors.fill: parent
-            onDragEnter: event => { if (!event.mimeData.hasUrls || root.isFolder) event.ignore(); }
+            preventStealing: true
+            onDragEnter: event => {
+                const split = event.mimeData.hasUrls ? root.splitUrls(event.mimeData.urls) : { launchers: [], files: [] };
+                const setsMain = root.takesAnyMain && event.mimeData.hasUrls;
+                if (setsMain || split.launchers.length > 0 || (split.files.length > 0 && root.fieldTakesFiles)) dragInside = true;
+                else event.ignore();
+            }
+            onDragLeave: dragInside = false
             onDrop: event => {
-                const urls = event.mimeData.urls.map(u => u.toString());
-                if (!root.mainUrl) Plasmoid.configuration.mainUrl = urls.shift();
-                urls.forEach(u => root.addToDrawer(u, -1));
+                dragInside = false;
+                const split = root.splitUrls(event.mimeData.urls);
+                if (root.takesAnyMain) {
+                    const main = event.mimeData.urls[0].toString();
+                    Plasmoid.configuration.mainUrl = main;
+                    split.launchers.filter(u => u !== main).forEach(u => root.addToDrawer(u, -1));
+                    return;
+                }
+                const launchers = split.launchers;
+                // clock, calendar page, meter: a dropped application becomes the program behind the click
+                if (!root.mainUrl && launchers.length > 0 && !root.isSystem) Plasmoid.configuration.mainUrl = launchers.shift();
+                launchers.forEach(u => root.addToDrawer(u, -1));
+                root.dropOnField(split.files, event.modifiers);
             }
         }
     }
