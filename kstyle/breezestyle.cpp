@@ -841,7 +841,7 @@ int Style::pixelMetric(PixelMetric metric, const QStyleOption *option, const QWi
 
     // scrollbars
     case PM_ScrollBarExtent:
-        return Metrics::ScrollBar_Extend;
+        return scrollBarExtent(); // Schiefer
     case PM_ScrollBarSliderMin:
         return Metrics::ScrollBar_MinSliderHeight;
 
@@ -1192,8 +1192,7 @@ QStyle::SubControl Style::hitTestComplexControl(ComplexControl control, const QS
         // This is one of the up/down buttons. First, decide which one it is.
         if (precedes(point, grooveRect, option)) {
             if (_subLineButtons == DoubleButton) {
-                auto buttonRect = scrollBarInternalSubControlRect(option, SC_ScrollBarSubLine);
-                return scrollBarHitTest(buttonRect, point, option);
+                return motifDoubleArrowHit(option, SC_ScrollBarSubLine, point); // Schiefer
 
             } else {
                 return SC_ScrollBarSubLine;
@@ -1201,8 +1200,7 @@ QStyle::SubControl Style::hitTestComplexControl(ComplexControl control, const QS
         }
 
         if (_addLineButtons == DoubleButton) {
-            auto buttonRect = scrollBarInternalSubControlRect(option, SC_ScrollBarAddLine);
-            return scrollBarHitTest(buttonRect, point, option);
+            return motifDoubleArrowHit(option, SC_ScrollBarAddLine, point); // Schiefer
 
         } else {
             return SC_ScrollBarAddLine;
@@ -6333,35 +6331,10 @@ bool Style::drawScrollBarAddLineControl(const QStyleOption *option, QPainter *pa
         return true;
     }
 
-    const State &state(option->state);
-    const bool horizontal(state & State_Horizontal);
-    const bool reverseLayout(option->direction == Qt::RightToLeft);
-
     // adjust rect, based on number of buttons to be drawn
     auto rect(scrollBarInternalSubControlRect(sliderOption, SC_ScrollBarAddLine));
 
-    // Schiefer: Motif arrow buttons. CDE: the arrow is a bevelled triangle lying in the trough, no
-    // button around it; armed it sinks in and takes the select color
-    const int bw = _helper->bevelWidth();
-    const QColor button = option->palette.color(QPalette::Button);
-    auto motifArrow = [&](const QRect &area, SubControl control, ArrowOrientation orientation) {
-        const bool pressed = (state & State_Sunken) && (sliderOption->activeSubControls & control);
-        _helper->renderMotifArrow(painter, area.adjusted(bw, bw, -bw, -bw), pressed ? _helper->bevelSelect(button) : button, button, orientation, pressed);
-    };
-    const ArrowOrientation back = horizontal ? (reverseLayout ? ArrowRight : ArrowLeft) : ArrowUp;
-    const ArrowOrientation forward = horizontal ? (reverseLayout ? ArrowLeft : ArrowRight) : ArrowDown;
-    if (_addLineButtons == SingleButton) {
-        motifArrow(rect, SC_ScrollBarAddLine, forward);
-        return true;
-    }
-
-    // double buttons: back and forward arrow side by side, in reading direction
-    const QSize half = horizontal ? QSize(rect.width() / 2, rect.height()) : QSize(rect.width(), rect.height() / 2);
-    const QRect first(rect.topLeft(), half);
-    const QRect second(horizontal ? first.topRight() + QPoint(1, 0) : first.bottomLeft() + QPoint(0, 1), half);
-    const bool rtl = horizontal && reverseLayout;
-    motifArrow(rtl ? second : first, SC_ScrollBarSubLine, back);
-    motifArrow(rtl ? first : second, SC_ScrollBarAddLine, forward);
+    drawMotifScrollBarArrows(sliderOption, painter, rect, _addLineButtons, SC_ScrollBarAddLine); // Schiefer
     return true;
 }
 
@@ -6380,36 +6353,75 @@ bool Style::drawScrollBarSubLineControl(const QStyleOption *option, QPainter *pa
         return true;
     }
 
-    const State &state(option->state);
-    const bool horizontal(state & State_Horizontal);
-    const bool reverseLayout(option->direction == Qt::RightToLeft);
-
     // adjust rect, based on number of buttons to be drawn
     auto rect(scrollBarInternalSubControlRect(sliderOption, SC_ScrollBarSubLine));
 
-    // Schiefer: Motif arrow buttons. CDE: the arrow is a bevelled triangle lying in the trough, no
-    // button around it; armed it sinks in and takes the select color
-    const int bw = _helper->bevelWidth();
-    const QColor button = option->palette.color(QPalette::Button);
-    auto motifArrow = [&](const QRect &area, SubControl control, ArrowOrientation orientation) {
-        const bool pressed = (state & State_Sunken) && (sliderOption->activeSubControls & control);
-        _helper->renderMotifArrow(painter, area.adjusted(bw, bw, -bw, -bw), pressed ? _helper->bevelSelect(button) : button, button, orientation, pressed);
-    };
-    const ArrowOrientation back = horizontal ? (reverseLayout ? ArrowRight : ArrowLeft) : ArrowUp;
-    const ArrowOrientation forward = horizontal ? (reverseLayout ? ArrowLeft : ArrowRight) : ArrowDown;
-    if (_subLineButtons == SingleButton) {
-        motifArrow(rect, SC_ScrollBarSubLine, back);
-        return true;
-    }
-
-    // double buttons: back and forward arrow side by side, in reading direction
-    const QSize half = horizontal ? QSize(rect.width() / 2, rect.height()) : QSize(rect.width(), rect.height() / 2);
-    const QRect first(rect.topLeft(), half);
-    const QRect second(horizontal ? first.topRight() + QPoint(1, 0) : first.bottomLeft() + QPoint(0, 1), half);
-    const bool rtl = horizontal && reverseLayout;
-    motifArrow(rtl ? second : first, SC_ScrollBarSubLine, back);
-    motifArrow(rtl ? first : second, SC_ScrollBarAddLine, forward);
+    drawMotifScrollBarArrows(sliderOption, painter, rect, _subLineButtons, SC_ScrollBarSubLine); // Schiefer
     return true;
+}
+
+//___________________________________________________________________________________
+// Schiefer: CDE arrows are bevelled squares of the trough's inner width lying in the trough, without a
+// button around them, at the outer end of their area; the rest of the area towards the slider is trough.
+// Armed, only the edges swap, the fill stays (Motif fills arrows with the background in both states).
+int Style::motifArrowSize(const QStyleOptionComplex *option, const QRect &area, ScrollBarButtonType buttons) const
+{
+    const bool horizontal(option->state & State_Horizontal);
+    const int bw = _helper->bevelWidth();
+    const int length = horizontal ? area.width() : area.height();
+    const int cross = horizontal ? area.height() : area.width();
+    return qMin(cross - 2 * bw, (length - bw - 1) / (buttons == DoubleButton ? 2 : 1));
+}
+
+QStyle::SubControl Style::motifDoubleArrowHit(const QStyleOptionComplex *option, SubControl control, const QPoint &point) const
+{
+    const QRect area = scrollBarInternalSubControlRect(option, control);
+    const bool horizontal(option->state & State_Horizontal);
+    const bool rtl(horizontal && option->direction == Qt::RightToLeft);
+    const bool atEnd = (control == SC_ScrollBarAddLine) != rtl;
+    const int bw = _helper->bevelWidth();
+    const int size = qMax(1, motifArrowSize(option, area, DoubleButton));
+    // the left or upper square ends where drawMotifScrollBarArrows puts the other one
+    const int boundary = atEnd ? (horizontal ? area.right() : area.bottom()) - bw - size + 1 : (horizontal ? area.left() : area.top()) + bw + size;
+    const bool leftOrTop = (horizontal ? point.x() : point.y()) < boundary;
+    return leftOrTop != rtl ? SC_ScrollBarSubLine : SC_ScrollBarAddLine;
+}
+
+void Style::drawMotifScrollBarArrows(const QStyleOptionSlider *option, QPainter *painter, const QRect &area, ScrollBarButtonType buttons, SubControl control) const
+{
+    const bool horizontal(option->state & State_Horizontal);
+    const bool rtl(horizontal && option->direction == Qt::RightToLeft);
+    const int bw = _helper->bevelWidth();
+    const int arrows = buttons == DoubleButton ? 2 : 1;
+    const int cross = horizontal ? area.height() : area.width();
+    const int size = motifArrowSize(option, area, buttons);
+    if (size < 3) {
+        return;
+    }
+    // AddLine lies at the far end, mirrored in right-to-left layout
+    const bool atEnd = (control == SC_ScrollBarAddLine) != rtl;
+    // slot 0 is the outermost square
+    auto square = [&](int slot) {
+        const int along = atEnd ? (horizontal ? area.right() : area.bottom()) - bw - (slot + 1) * size + 1 : (horizontal ? area.left() : area.top()) + bw + slot * size;
+        const int across = (horizontal ? area.top() : area.left()) + (cross - size) / 2;
+        return horizontal ? QRect(along, across, size, size) : QRect(across, along, size, size);
+    };
+    const QColor button = option->palette.color(QPalette::Button);
+    auto arrow = [&](const QRect &r, SubControl sc, ArrowOrientation orientation) {
+        const bool pressed = (option->state & State_Sunken) && (option->activeSubControls & sc);
+        _helper->renderMotifArrow(painter, r, button, button, orientation, pressed);
+    };
+    const ArrowOrientation back = horizontal ? (rtl ? ArrowRight : ArrowLeft) : ArrowUp;
+    const ArrowOrientation forward = horizontal ? (rtl ? ArrowLeft : ArrowRight) : ArrowDown;
+    if (arrows == 1) {
+        arrow(square(0), control, control == SC_ScrollBarSubLine ? back : forward);
+        return;
+    }
+    // double buttons: back and forward side by side in reading direction
+    const QRect leftOrTop = square(atEnd ? 1 : 0);
+    const QRect rightOrBottom = square(atEnd ? 0 : 1);
+    arrow(rtl ? rightOrBottom : leftOrTop, SC_ScrollBarSubLine, back);
+    arrow(rtl ? leftOrTop : rightOrBottom, SC_ScrollBarAddLine, forward);
 }
 
 //___________________________________________________________________________________
@@ -7893,6 +7905,12 @@ bool Style::drawScrollBarComplexControl(const QStyleOptionComplex *option, QPain
 
     // call base class primitive
     ParentStyleClass::drawComplexControl(CC_ScrollBar, option, painter, widget);
+
+    // Schiefer: Motif stipples the whole inside of an insensitive scroll bar in the foreground color
+    if (!(option->state & State_Enabled)) {
+        const int bw = _helper->bevelWidth();
+        _helper->renderStipple(painter, option->rect.adjusted(bw, bw, -bw, -bw), option->palette.color(QPalette::Active, QPalette::WindowText));
+    }
 
     return true;
 }

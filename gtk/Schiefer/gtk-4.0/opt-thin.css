@@ -3,3 +3,11 @@
  * line becomes transparent, so the surface shows through. Sizes and spacing stay the same. */
 @define-color retro_inner_light transparent;
 @define-color retro_inner_dark transparent;
+
+/* Motif scroll bar with 1 px edges: the slider touches the edge (13 px wide) */
+scrollbar,
+scrollbar.vertical,
+scrollbar.horizontal,
+scrollbar:backdrop {
+    padding: 0;
+}

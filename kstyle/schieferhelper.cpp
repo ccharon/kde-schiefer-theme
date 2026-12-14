@@ -14,6 +14,7 @@
 
 #include <KColorUtils>
 
+#include <QImage>
 #include <QPainter>
 #include <QtMath>
 
@@ -94,6 +95,105 @@ void Helper::renderBevelPanel(QPainter *painter, const QRectF &rectF, const QCol
     renderBevel(painter, rect, base, sunken, width);
 }
 
+namespace
+{
+// Port of Motif's XmeDrawArrow (lib/Xm/DrArrow.c): the rectangles of an arrow in the box (x, y, width,
+// height), which includes a 1 px margin. Edges are 2 px stair steps; shadow 1 redraws a smaller flat arrow
+// inside, which leaves the edge pixel only on every other row as in CDE.
+void motifArrowRects(QPainter *painter, int x, int y, int width, int height, int shadow, ArrowOrientation dir, const QColor &top, const QColor &bottom, const QColor &center)
+{
+    int size, xOffset = 0, yOffset = 0;
+    if (width > height) {
+        size = height - 2;
+        xOffset = (width - height) / 2;
+    } else {
+        size = width - 2;
+        yOffset = (height - width) / 2;
+    }
+    if (size < 1) {
+        return;
+    }
+    const bool upLeft = dir == ArrowUp || dir == ArrowLeft;
+    if (dir == ArrowRight || dir == ArrowLeft) {
+        std::swap(xOffset, yOffset);
+    }
+    QList<QRect> t, b, c;
+    int wwidth = size, yy = size - 1 + yOffset, start = 1 + xOffset;
+    while (wwidth > 0) {
+        if (wwidth == 1) {
+            t << QRect(start, yy + 1, 1, 1);
+        } else if (wwidth == 2) {
+            if (size == 2 || upLeft) {
+                t << QRect(start, yy, 2, 1) << QRect(start, yy + 1, 1, 1);
+                b << QRect(start + 1, yy + 1, 1, 1);
+            }
+        } else if (start == 1 + xOffset) {
+            if (upLeft) {
+                t << QRect(start, yy, 2, 1) << QRect(start, yy + 1, 1, 1);
+                b << QRect(start + 1, yy + 1, 1, 1);
+            } else {
+                t << QRect(start, yy, 2, 1);
+                b << QRect(start, yy + 1, 2, 1);
+            }
+            b << QRect(start + 2, yy, wwidth - 2, 2);
+        } else {
+            t << QRect(start, yy, 2, 2);
+            b << (wwidth == 3 ? QRect(start + wwidth - 1, yy, 1, 2) : QRect(start + wwidth - 2, yy, 2, 2));
+            if (wwidth > 4) {
+                c << QRect(start + 2, yy, wwidth - 4, 2);
+            }
+        }
+        ++start;
+        wwidth -= 2;
+        yy -= 2;
+    }
+    if (!upLeft) {
+        std::swap(t, b);
+    }
+    // the lists describe an up arrow; mirror or transpose for the other directions
+    const int w = width - 2, h = height - 2;
+    auto place = [&](QRect r) {
+        switch (dir) {
+        case ArrowLeft:
+            r = QRect(r.y(), r.x(), r.height(), r.width());
+            break;
+        case ArrowRight:
+            r = QRect(r.y(), r.x(), r.height(), r.width());
+            r.moveTo(w - r.x() - r.width() + 2, h - r.y() - r.height() + 2);
+            break;
+        case ArrowDown:
+            r.moveTo(w - r.x() - r.width() + 2, h - r.y() - r.height() + 2);
+            break;
+        default:
+            break;
+        }
+        return r.translated(x, y);
+    };
+    if (shadow) {
+        for (const QRect &r : std::as_const(t)) {
+            painter->fillRect(place(r), top);
+        }
+        for (const QRect &r : std::as_const(b)) {
+            painter->fillRect(place(r), bottom);
+        }
+    } else {
+        for (const QRect &r : std::as_const(t)) {
+            painter->fillRect(place(r), center);
+        }
+        for (const QRect &r : std::as_const(b)) {
+            painter->fillRect(place(r), center);
+        }
+    }
+    if (shadow == 1) {
+        motifArrowRects(painter, x + 1, y + 1, width - 2, height - 2, 0, dir, top, bottom, center);
+    } else {
+        for (const QRect &r : std::as_const(c)) {
+            painter->fillRect(place(r), center);
+        }
+    }
+}
+}
+
 void Helper::renderMotifArrow(QPainter *painter, const QRectF &rectF, const QColor &fill, const QColor &base, ArrowOrientation orientation, bool sunken) const
 {
     QColor hi = bevelLight(base), lo = bevelDark(base);
@@ -103,53 +203,38 @@ void Helper::renderMotifArrow(QPainter *painter, const QRectF &rectF, const QCol
     painter->save();
     painter->setRenderHint(QPainter::Antialiasing, false);
     QRect r = rectF.toAlignedRect();
-    if (bevelDeviceScale(painter)) {
-        r = beginDevicePixels(painter, r); // Schiefer: whole device pixels with fractional scaling
+    int shadow = bevelWidth();
+    // Schiefer: with fractional scaling the arrow is drawn at device size, its edges as wide as the bevels
+    if (const qreal scale = bevelDeviceScale(painter)) {
+        r = beginDevicePixels(painter, r);
+        shadow = qMax(1, qRound(shadow * scale));
     }
-    const bool vertical = orientation == ArrowUp || orientation == ArrowDown;
-    // arrow-local: "length" runs from the tip to the base, "span" across it
-    const int length = vertical ? r.height() : r.width();
-    const int span = vertical ? r.width() : r.height();
-    if (length < 3 || span < 3) {
-        painter->restore();
-        return;
+    // XmeDrawArrow knows edges of 1 and 2 px only
+    motifArrowRects(painter, r.x() - 1, r.y() - 1, r.width() + 2, r.height() + 2, qMin(shadow, 2), orientation, hi, lo, fill);
+    painter->restore();
+}
+
+void Helper::renderStipple(QPainter *painter, const QRectF &rectF, const QColor &color) const
+{
+    painter->save();
+    // squares of one logical pixel, rounded to whole device pixels so the pattern stays even; under
+    // rotation or shear it stays in logical pixels
+    int cell = 1;
+    QRect r = rectF.toAlignedRect();
+    const QTransform t = painter->deviceTransform();
+    if (t.type() <= QTransform::TxScale) {
+        cell = qMax(1, qRound(t.m11()));
+        r = beginDevicePixels(painter, r);
     }
-    // device rect for a run [a, b] across, at step i from the tip
-    auto run = [&](int i, int a, int b) -> QRect {
-        switch (orientation) {
-        case ArrowUp:
-            return QRect(r.left() + a, r.top() + i, b - a + 1, 1);
-        case ArrowDown:
-            return QRect(r.left() + a, r.bottom() - i, b - a + 1, 1);
-        case ArrowLeft:
-            return QRect(r.left() + i, r.top() + a, 1, b - a + 1);
-        default:
-            return QRect(r.right() - i, r.top() + a, 1, b - a + 1);
-        }
-    };
-    // the edge on the "a" side faces up (left/right arrows) or left (up/down arrows): light;
-    // the "b" side faces down or right: dark. The base faces down (up arrow), right (left
-    // arrow): dark; up (down arrow), left (right arrow): light.
-    const bool baseLight = orientation == ArrowDown || orientation == ArrowRight;
-    int prevA = (span - 1) / 2, prevB = span / 2;
-    for (int i = 0; i < length; ++i) {
-        const qreal half = (i + 1) * span / (2.0 * length);
-        const int a = qBound(0, qRound(span / 2.0 - half), span - 1);
-        const int b = qBound(a, qRound(span / 2.0 + half) - 1, span - 1);
-        if (i == length - 1) {
-            painter->fillRect(run(i, a, b), baseLight ? hi : lo);
-            painter->fillRect(run(i, a, a), hi);
-            painter->fillRect(run(i, b, b), lo);
-            break;
-        }
-        painter->fillRect(run(i, a, b), fill);
-        // edge pixels, including the steps where the edge moves by more than one pixel
-        // light: from a up to the previous row's edge; dark: from the previous row's edge to b
-        painter->fillRect(run(i, a, qBound(a, prevA - 1, b)), hi);
-        painter->fillRect(run(i, qBound(a, prevB + 1, b), b), lo);
-        prevA = a;
-        prevB = b;
+    QImage tile(2 * cell, 2 * cell, QImage::Format_ARGB32_Premultiplied);
+    tile.fill(Qt::transparent);
+    {
+        QPainter p(&tile);
+        p.fillRect(0, 0, cell, cell, color);
+        p.fillRect(cell, cell, cell, cell, color);
     }
+    painter->setBrushOrigin(r.topLeft());
+    painter->fillRect(r, QBrush(tile));
     painter->restore();
 }
 

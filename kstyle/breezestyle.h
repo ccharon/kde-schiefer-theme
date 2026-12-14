@@ -362,20 +362,37 @@ private:
         DoubleButton,
     };
 
+    //* Schiefer: Motif scroll bar width, the arrow plus the trough edge on both sides
+    int scrollBarExtent() const
+    {
+        return Metrics::ScrollBar_ArrowSize + 2 * _helper->bevelWidth();
+    }
+
     //* returns height for scrollbar buttons depending on button types
+    // Schiefer: Motif geometry. Trough edge, arrow, then 1 px of trough before the slider area;
+    // without arrows the slider area starts at the edge
     int scrollBarButtonHeight(const ScrollBarButtonType &type) const
     {
         switch (type) {
         case NoButton:
-            return Metrics::ScrollBar_NoButtonHeight;
+            return _helper->bevelWidth();
         case SingleButton:
-            return Metrics::ScrollBar_SingleButtonHeight;
+            return Metrics::ScrollBar_ArrowSize + _helper->bevelWidth() + 1;
         case DoubleButton:
-            return Metrics::ScrollBar_DoubleButtonHeight;
+            return 2 * Metrics::ScrollBar_ArrowSize + _helper->bevelWidth() + 1;
         default:
             return 0;
         }
     }
+
+    //* Schiefer: Motif arrows of one scroll bar button area (back and forward for double buttons)
+    void drawMotifScrollBarArrows(const QStyleOptionSlider *option, QPainter *painter, const QRect &area, ScrollBarButtonType buttons, SubControl control) const;
+
+    //* Schiefer: side of the arrow squares in a button area
+    int motifArrowSize(const QStyleOptionComplex *option, const QRect &area, ScrollBarButtonType buttons) const;
+
+    //* Schiefer: which of the two arrows of a double button area contains point
+    SubControl motifDoubleArrowHit(const QStyleOptionComplex *option, SubControl control, const QPoint &point) const;
 
     //@}
 

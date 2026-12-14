@@ -711,13 +711,20 @@ static QString mozillaRead(const QString &source, const QString &file)
     return text;
 }
 
-// the user_pref lines of common/prefs.js
+// the user_pref lines of common/prefs.js; the scroll bar width follows the edges as in Motif (11 px
+// arrow plus the edge on both sides)
 static QStringList mozillaPrefs(const QString &source)
 {
+    using SchieferConfig::ThinBevels;
+    const bool thin = asBool(readEntry(SchieferConfig::File, {ThinBevels.group}, ThinBevels.key), ThinBevels.fallback);
+    const QString width = QString::number(11 + 2 * (thin ? 1 : 2));
+    static const QRegularExpression sizeRe(QStringLiteral(R"re(^(user_pref\("widget\.non-native-theme\.(?:gtk\.scrollbar\.thumb-cross-size|scrollbar\.size\.override)",\s*)\d+(\);)$)re"));
     QStringList out;
     for (const QString &line : mozillaRead(source, QStringLiteral("common/prefs.js")).split(QLatin1Char('\n'))) {
         if (line.startsWith(QLatin1String("user_pref("))) {
-            out << line.trimmed();
+            QString pref = line.trimmed();
+            pref.replace(sizeRe, QStringLiteral("\\1") + width + QStringLiteral("\\2"));
+            out << pref;
         }
     }
     return out;

@@ -3,3 +3,14 @@
  * line becomes transparent, so the surface shows through. Sizes and spacing stay the same. */
 @define-color retro_inner_light transparent;
 @define-color retro_inner_dark transparent;
+
+/* Motif scroll bar with 1 px edges: arrows and slider touch the edge (13 px wide); the arrows get the
+ * smaller flat inner arrow of XmeDrawArrow */
+@define-color retro_arrow_thin @theme_button_background_normal_breeze;
+
+scrollbar,
+scrollbar.vertical,
+scrollbar.horizontal,
+scrollbar:backdrop {
+    padding: 0;
+}

@@ -6,12 +6,12 @@
 user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);
 
 // Scroll bars as in Motif: always shown when there is something to scroll, not as overlay that
-// appears only while scrolling; square thumb, arrow buttons at both ends, 21 px wide like the Schiefer Qt
-// style. Colors: common/scrollbars.css.
+// appears only while scrolling; square thumb, arrow buttons at both ends, as wide as in the Schiefer Qt
+// style: 13 px here, the settings module writes 15 px with 2 px edges. Colors: common/scrollbars.css.
 user_pref("widget.gtk.overlay-scrollbars.enabled", false);
 user_pref("widget.non-native-theme.scrollbar.style", 2);
 user_pref("widget.non-native-theme.gtk.scrollbar.allow-buttons", true);
 user_pref("widget.non-native-theme.gtk.scrollbar.round-thumb", false);
 user_pref("widget.non-native-theme.gtk.scrollbar.thumb-size", "1.0");
-user_pref("widget.non-native-theme.gtk.scrollbar.thumb-cross-size", 21);
-user_pref("widget.non-native-theme.scrollbar.size.override", 21);
+user_pref("widget.non-native-theme.gtk.scrollbar.thumb-cross-size", 13);
+user_pref("widget.non-native-theme.scrollbar.size.override", 13);

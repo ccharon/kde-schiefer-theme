@@ -97,12 +97,10 @@ struct Metrics {
     static constexpr int MenuBarItem_MarginHeight = 6;
 
     // scrollbars
-    static constexpr int ScrollBar_Extend = 21;
+    // Schiefer: Motif arrow size; the bar is this plus the trough edge on both sides (Style::scrollBarExtent)
+    static constexpr int ScrollBar_ArrowSize = 11;
     static constexpr int ScrollBar_SliderWidth = 8;
     static constexpr int ScrollBar_MinSliderHeight = 20;
-    static constexpr int ScrollBar_NoButtonHeight = 3;
-    static constexpr int ScrollBar_SingleButtonHeight = ScrollBar_Extend;
-    static constexpr int ScrollBar_DoubleButtonHeight = 2 * ScrollBar_Extend;
 
     // toolbars
     static constexpr int ToolBar_FrameWidth = 0;

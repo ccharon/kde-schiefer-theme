@@ -439,7 +439,12 @@ levelbar block.full {
 
 /* ------------------------------------------------------------------ Scroll bars */
 
+/* Motif XmScrollBar: sunken trough in the select color, 11 px slider inside the edge (13 px wide with
+ * 1 px edges, 15 px with 2 px), no hover. GTK4 has no arrows. The class selectors outrank Breeze's
+ * scrollbar.horizontal padding. */
 scrollbar,
+scrollbar.vertical,
+scrollbar.horizontal,
 scrollbar:backdrop {
     border: 1px solid;
     border-color: @retro_dark @retro_light @retro_light @retro_dark;
@@ -459,21 +464,21 @@ scrollbar.horizontal.top {
 }
 
 scrollbar trough,
-scrollbar:hover trough {
+scrollbar:hover trough,
+scrollbar.horizontal trough {
     margin: 0;
+    min-width: 0;
+    min-height: 0;
     background: transparent;
     border: none;
 }
 
-:not(webkitwebview) scrollbar slider,
-:not(webkitwebview) scrollbar.horizontal slider,
+/* the :not() selectors outrank Breeze's hover and focus rules for the slider */
 scrollbar slider,
-scrollbar slider:hover,
-scrollbar slider:active,
-scrollbar:hover slider,
-scrollbar slider:backdrop {
-    min-width: 12px;
-    min-height: 12px;
+scrollbar:not(.retro):not(.retro) trough slider:not(.retro):not(.retro),
+:not(webkitwebview) scrollbar:not(.retro):not(.retro) trough slider:not(.retro):not(.retro) {
+    min-width: 9px;
+    min-height: 9px;
     margin: 0;
     border-radius: 0;
     border: 1px solid;
@@ -481,14 +486,27 @@ scrollbar slider:backdrop {
     box-shadow: inset 1px 1px @retro_inner_light, inset -1px -1px @retro_inner_dark;
     background: @theme_button_background_normal_breeze;
     background-image: none;
+    transition: none;
 }
 
-scrollbar.vertical slider {
-    min-height: 30px;
+scrollbar.vertical slider,
+:not(webkitwebview) scrollbar.vertical:not(.retro):not(.retro) trough slider:not(.retro):not(.retro) {
+    min-height: 18px;
 }
 
-scrollbar.horizontal slider {
-    min-width: 30px;
+scrollbar.horizontal slider,
+:not(webkitwebview) scrollbar.horizontal:not(.retro):not(.retro) trough slider:not(.retro):not(.retro) {
+    min-width: 18px;
+}
+
+/* Motif stipples the inside of an insensitive scroll bar in the foreground color; the edges of the
+ * slider stay unstippled, CSS draws borders above the background */
+scrollbar:disabled,
+scrollbar:disabled:not(.retro):not(.retro) trough slider:not(.retro):not(.retro) {
+    background-image: -gtk-recolor(url("assets/stipple-symbolic.svg"));
+    background-size: 2px 2px;
+    background-repeat: repeat;
+    color: @theme_fg_color_breeze;
 }
 
 /* narrow overlay scroll bars (touchpad) stay plain */
@@ -498,7 +516,8 @@ scrollbar.overlay-indicator:not(.dragging):not(.hovering) {
     background: transparent;
 }
 
-scrollbar.overlay-indicator:not(.dragging):not(.hovering) slider {
+scrollbar.overlay-indicator:not(.dragging):not(.hovering) slider,
+scrollbar.overlay-indicator:not(.dragging):not(.hovering):not(.retro):not(.retro) trough slider:not(.retro):not(.retro) {
     min-width: 4px;
     min-height: 4px;
     border: 1px solid @retro_dark;

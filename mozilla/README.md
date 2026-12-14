@@ -52,7 +52,7 @@ colors and padding keeps the Motif bar, which may then overlap the text.
 ![Thunderbird](docs/thunderbird.png)
 
 Scroll bars (both applications, also on web pages and in mail bodies): always visible when there is
-something to scroll, 21 px wide like the Schiefer Qt style, square thumb, arrow buttons at both ends
+something to scroll, as wide as in the Schiefer Qt style (13 px, 15 px with 2 px edges), square thumb, arrow buttons at both ends
 (the arrows come from the GTK theme, so they need the Schiefer GTK theme). Pages that ask for thin or
 hidden scroll bars get normal ones. Firefox draws them itself and takes only two colors, so there are
 no bevels: the thumb is the dark edge color of the window, the trough its select color, which keeps

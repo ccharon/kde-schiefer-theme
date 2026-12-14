@@ -416,18 +416,19 @@ def build(dest):
     s.frame("east-active-tab", 2, raised(THIN, open_side="left"), (8, 6, 4, 6))
     files["widgets/tabbar"] = s
 
-    # Scroll bar: sunken groove, raised slider
+    # Scroll bar as Motif's: sunken groove in the select color, raised slider, no hover,
+    # 11 px slider inside the 1 px edge
     s = Sheet()
     trough = etched_in()
     s.frame("background-vertical", 2, trough, None)
     s.frame("background-horizontal", 2, trough, None)
     s.frame("slider", 2, raised(THIN), None)
-    s.frame("mouseover-slider", 2, raised(THIN, fill_layers=[HOVER_TINT]), None)
+    s.frame("mouseover-slider", 2, raised(THIN), None)
     # the slider touches the trough edge, as in Motif
     for pre in ("slider", "mouseover-slider"):
         for side in ("left", "top", "right", "bottom"):
             s.parts.append(transparent(300, 0, THIN, THIN, f"{pre}-hint-{side}-inset"))
-    s.parts.append(transparent(320, 0, 14, 14, "hint-scrollbar-size"))
+    s.parts.append(transparent(320, 0, 11 + 2 * THIN, 11 + 2 * THIN, "hint-scrollbar-size"))
     files["widgets/scrollbar"] = s
 
     # Slider: sunken groove, fill, raised handle with a center groove

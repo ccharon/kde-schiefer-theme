@@ -198,6 +198,8 @@ public:
     //* Motif arrow (XmArrowButton, scroll bar arrows): triangle in fill with 1 px edges, light
     //* facing up/left, dark facing down/right; sunken swaps them (armed arrow)
     void renderMotifArrow(QPainter *, const QRectF &, const QColor &fill, const QColor &base, ArrowOrientation, bool sunken) const;
+    //* Motif insensitive stipple: every other pixel in color, checkered
+    void renderStipple(QPainter *, const QRectF &, const QColor &color) const;
     //* etched line (group box frame): dark and light, doubled
     void renderEtchedFrame(QPainter *, const QRectF &, const QColor &base) const;
     //* Motif option menu indicator, dial and slider handle with a center groove
