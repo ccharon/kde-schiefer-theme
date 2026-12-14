@@ -11,6 +11,7 @@
  */
 import QtQuick
 import QtQuick.Window
+import org.kde.kirigami as Kirigami
 
 PanelGeometry {
     id: row
@@ -29,6 +30,9 @@ PanelGeometry {
     property bool ledgeAfter: false
 
     readonly property bool active: !vertical
+
+    // height of the tab row without Scheme.tabRaise
+    readonly property int tabSize: Math.max(10, Math.round(Kirigami.Units.gridUnit * 0.7))
 
     function reach(gap, joined, toEdge, first) {
         if (gap < 0) return Math.max(0, toEdge);

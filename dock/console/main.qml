@@ -31,6 +31,9 @@ PlasmoidItem {
     readonly property real boxBottom: row.active ? (row.ledge ? row.ledgeY + u : row.winSize.height - row.me.y) : height
     readonly property real gapLeft: row.active ? Math.max(0, row.gapBefore) : 0
     readonly property real gapRight: row.active ? Math.max(0, row.gapAfter) : 0
+    // CDE: next to a widget with a tab row, the tab row goes on as an empty piece up to the switch (7 and 8 CDE pixels)
+    readonly property real adaptLeft: row.active && row.tabsBefore ? Math.round(7 * k) : 0
+    readonly property real adaptRight: row.active && row.tabsAfter ? Math.round(8 * k) : 0
     // inside the box: below the front panel's and the box's light line, above the box's dark line
     readonly property real innerTop: boxTop + 2 * u
     readonly property real innerHeight: boxBottom - u - innerTop
@@ -39,8 +42,8 @@ PlasmoidItem {
     readonly property int sp: Math.max(2, Math.round(7 * k))      // gap between buttons
     readonly property int padTop: Math.round(6 * k)
     readonly property int rowHeight: Math.floor((innerHeight - padTop - Math.round(7 * k) - (rows - 1) * sp) / rows)
-    readonly property real padLeft: u + Math.round(8 * k)
-    readonly property real padRight: Math.round(5 * k) + u
+    readonly property real padLeft: adaptLeft + u + Math.round(8 * k)
+    readonly property real padRight: Math.round(5 * k) + u + adaptRight
     // lamp and EXIT stack in the first two rows; with one row they share it
     readonly property int cellHeight: rows > 1 ? rowHeight : Math.floor((rowHeight - sp) / 2)
     // lock, lamp and EXIT share one pixel size: the largest that fits EXIT in a cell plus gap and the lock in the full height
@@ -92,16 +95,47 @@ PlasmoidItem {
     // below everything else, so the workspace buttons still take dragged windows
     DropShield { row: row }
 
+    // empty tab piece between a tab row and the switch: light top and bottom like the tabs, the
+    // edge toward the neighbor as on a tab, no edge toward the switch (the box edge follows)
+    component TabAdapter: Item {
+        id: adapter
+        required property bool atLeft
+        readonly property var motif: Scheme.motifColors(Kirigami.Theme.backgroundColor)
+        readonly property real u: root.u
+        visible: width > 0
+        y: root.boxTop
+        height: row.tabSize + Scheme.tabRaise
+        Rectangle { width: parent.width; height: adapter.u; color: adapter.motif.top }
+        Rectangle { y: parent.height - adapter.u; width: parent.width; height: adapter.u; color: adapter.motif.top }
+        Rectangle {
+            x: adapter.atLeft ? 0 : parent.width - adapter.u
+            y: adapter.atLeft ? 0 : adapter.u
+            width: adapter.u
+            height: parent.height - (adapter.atLeft ? 0 : 2 * adapter.u)
+            color: adapter.atLeft ? adapter.motif.top : adapter.motif.bottom
+        }
+    }
+    TabAdapter {
+        atLeft: true
+        x: -root.gapLeft
+        width: root.adaptLeft
+    }
+    TabAdapter {
+        atLeft: false
+        x: root.width + root.gapRight - root.adaptRight
+        width: root.adaptRight
+    }
+
     // raised box of the CDE workspace switch, one CDE pixel per edge, across the panel spacing
-    // up to the neighbors; vertical panels keep the etched lines in the layout
+    // up to the adapters or the neighbors; vertical panels keep the etched lines in the layout
     Item {
         id: boxEdges
         visible: row.active
         readonly property var motif: Scheme.motifColors(Kirigami.Theme.backgroundColor)
         readonly property real u: root.u
-        x: -root.gapLeft
+        x: root.adaptLeft - root.gapLeft
         y: root.boxTop
-        width: root.width + root.gapLeft + root.gapRight
+        width: root.width + root.gapLeft + root.gapRight - root.adaptLeft - root.adaptRight
         height: root.boxBottom - root.boxTop
         Rectangle { width: parent.width; height: 2 * boxEdges.u; color: boxEdges.motif.top }
         Rectangle { width: boxEdges.u; height: parent.height; color: boxEdges.motif.top }

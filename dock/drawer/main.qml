@@ -39,7 +39,7 @@ PlasmoidItem {
     readonly property string folderUrl: Plasmoid.configuration.folderUrl
 
     readonly property bool vertical: Plasmoid.formFactor === PlasmaCore.Types.Vertical
-    readonly property int tabSize: Math.max(10, Math.round(Kirigami.Units.gridUnit * 0.7))
+    readonly property int tabSize: row.tabSize
     readonly property int pad: Kirigami.Units.smallSpacing
     // side length of the icon field, derived from the panel thickness
     readonly property int faceSize: vertical ? width - 2 * pad : height - tabSize - row.raiseBelow - row.ledgeOverlap - 2 * pad
