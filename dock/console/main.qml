@@ -345,6 +345,8 @@ PlasmoidItem {
             // the mouse wheel switches desktops, one per notch
             WheelNotch { id: notch }
             WheelHandler {
+                // by default only events reported as a mouse; on Wayland a wheel can count as a touchpad
+                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
                 onWheel: event => {
                     const steps = notch.steps(event.angleDelta, null);
                     if (steps === 0) return;
