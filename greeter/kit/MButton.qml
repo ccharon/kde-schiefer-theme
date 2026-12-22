@@ -19,6 +19,9 @@ Item {
 
     readonly property int ring: 4
     activeFocusOnTab: true
+    Accessible.role: Accessible.Button
+    Accessible.name: plainText
+    Accessible.onPressAction: clicked()
     opacity: enabled ? 1 : 0.5
     implicitWidth: Math.max(label.implicitWidth + 2 * pal.u, 5 * pal.u) + 2 * ring
     implicitHeight: label.implicitHeight + Math.round(pal.u * 0.7) + 4 + 2 * ring

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Keyboard handling of the lock screen with a mock authenticator; run with greeter/test-lock-keys.sh.
+// Keyboard handling of the lock screen with a mock authenticator; run with greeter/test-keys.sh.
 import QtQuick
 import QtTest
 
@@ -78,6 +78,21 @@ Item {
             compare(f.text, "", "the field is cleared after the grace time");
             verify(f.enabled);
             verify(f.activeFocus);
+        }
+        function test_5_tab_leaves_and_returns() {
+            const f = findField();
+            keyClick(Qt.Key_A);
+            keyClick(Qt.Key_Tab);
+            verify(!f.activeFocus);
+            keyClick(Qt.Key_Backtab);
+            verify(f.activeFocus, "Shift+Tab returns to the input");
+            keyClick(Qt.Key_B);
+            compare(f.text, "ab");
+            // how many buttons are visible depends on the machine
+            let steps = 0;
+            do { keyClick(Qt.Key_Tab); ++steps; } while (!f.activeFocus && steps < 10);
+            verify(f.activeFocus, "Tab cycles back to the input");
+            verify(steps > 1);
         }
     }
 }

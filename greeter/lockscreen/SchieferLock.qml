@@ -243,7 +243,6 @@ Item {
                     text: PasswordSync.password
                     onAccepted: ui.unlock()
                     onAltPressed: e => ui.mnemonic(e)
-                    KeyNavigation.tab: okButton
                 }
                 Binding { target: PasswordSync; property: "password"; value: field.text }
 

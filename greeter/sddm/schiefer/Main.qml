@@ -265,7 +265,6 @@ Item {
                         onAccepted: root.proceed()
                         input.Keys.onEscapePressed: root.startOver()
                         onAltPressed: e => root.mnemonic(e)
-                        KeyNavigation.tab: okButton
                     }
                 }
                 // message line: errors, Caps Lock, login in progress
@@ -300,11 +299,11 @@ Item {
                     Layout.fillWidth: true
                     spacing: 0
                     Item { Layout.fillWidth: true }
-                    MButton { id: okButton; pal: pal; text: T.t("&OK", "&OK"); isDefault: true; enabled: root.stage !== "busy"; onClicked: root.proceed(); Layout.preferredWidth: 7 * pal.u; KeyNavigation.tab: againButton }
+                    MButton { id: okButton; pal: pal; text: T.t("&OK", "&OK"); isDefault: true; enabled: root.stage !== "busy"; onClicked: root.proceed(); Layout.preferredWidth: 7 * pal.u }
                     Item { Layout.fillWidth: true }
-                    MButton { id: againButton; pal: pal; text: T.t("&Neu beginnen", "&Start Over"); enabled: root.stage !== "busy"; onClicked: root.startOver(); Layout.preferredWidth: 7 * pal.u; KeyNavigation.tab: optButton }
+                    MButton { id: againButton; pal: pal; text: T.t("&Neu beginnen", "&Start Over"); enabled: root.stage !== "busy"; onClicked: root.startOver(); Layout.preferredWidth: 7 * pal.u }
                     Item { Layout.fillWidth: true }
-                    MButton { id: optButton; pal: pal; text: T.t("O&ptionen …", "O&ptions …"); enabled: root.stage !== "busy"; onClicked: root.openOptions(); Layout.preferredWidth: 7 * pal.u; KeyNavigation.tab: field.input }
+                    MButton { id: optButton; pal: pal; text: T.t("O&ptionen …", "O&ptions …"); enabled: root.stage !== "busy"; onClicked: root.openOptions(); Layout.preferredWidth: 7 * pal.u }
                     Item { Layout.fillWidth: true }
                 }
             }

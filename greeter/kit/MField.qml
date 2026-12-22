@@ -41,6 +41,7 @@ Bevel {
         anchors.leftMargin: 6; anchors.rightMargin: 6
         verticalAlignment: TextInput.AlignVCenter
         clip: true
+        activeFocusOnTab: true
         font: f.pal.font
         color: f.pal.fieldText
         selectionColor: f.pal.active
