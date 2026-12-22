@@ -18,19 +18,8 @@ cp "${XDG_CONFIG_HOME:-$HOME/.config}/kdeglobals" "$CFG/kdeglobals" 2>/dev/null
 if [ -n "${SCHIEFERRC:-}" ]; then
     cp "$SCHIEFERRC" "$CFG/schieferrc" || { echo "cannot read SCHIEFERRC=$SCHIEFERRC" >&2; exit 1; }
 fi
-python3 -I - "${COLORS:-$HERE/../colors/Schiefer.colors}" "$CFG/kdeglobals" <<'PY' || { echo "cannot merge the color scheme" >&2; exit 1; }
-import configparser, sys
-s=configparser.ConfigParser(interpolation=None,strict=False); s.optionxform=str
-with open(sys.argv[1], encoding="utf-8") as f: s.read_file(f)
-d=configparser.ConfigParser(interpolation=None,strict=False); d.optionxform=str; d.read(sys.argv[2])
-for sec in s.sections():
-    if sec=="General": continue
-    if not d.has_section(sec): d.add_section(sec)
-    for k,v in s.items(sec): d.set(sec,k,v)
-if not d.has_section("KDE"): d.add_section("KDE")
-d.set("KDE","widgetStyle","Schiefer")
-with open(sys.argv[2],"w") as f: d.write(f,space_around_delimiters=False)
-PY
+python3 -I "$HERE/../tools/merge-scheme.py" "${COLORS:-$HERE/../colors/Schiefer.colors}" "$CFG/kdeglobals" \
+    || { echo "cannot merge the color scheme" >&2; exit 1; }
 rm -f "$OUT"
 XDG_CONFIG_HOME="$CFG" QT_PLUGIN_PATH="$BUILD/plugins${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}" \
 QT_QPA_PLATFORM=offscreen QT_QPA_PLATFORMTHEME=kde \

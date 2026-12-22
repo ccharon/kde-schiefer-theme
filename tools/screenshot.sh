@@ -51,24 +51,7 @@ trap cleanup EXIT
 trap 'exit 130' INT TERM
 CFG=$(mktemp -d)
 cp ~/.config/kdeglobals "$CFG/kdeglobals" 2>/dev/null
-python3 -I - "${BR_COLORS:-$ROOT/colors/Schiefer.colors}" "$CFG/kdeglobals" <<'PY'
-import configparser, sys
-s=configparser.ConfigParser(interpolation=None,strict=False); s.optionxform=str; s.read(sys.argv[1])
-d=configparser.ConfigParser(interpolation=None,strict=False); d.optionxform=str; d.read(sys.argv[2])
-for sec in list(d.sections()):
-    if sec.startswith("Colors:") and not s.has_section(sec): d.remove_section(sec)
-for sec in s.sections():
-    if sec=="General": continue
-    if not d.has_section(sec): d.add_section(sec)
-    for k,v in s.items(sec): d.set(sec,k,v)
-# scheme name matching the file (readers of the [Schiefer] group, such as the dock, open color-schemes/<name>.colors)
-import os.path
-if not d.has_section("General"): d.add_section("General")
-d.set("General","ColorScheme",os.path.splitext(os.path.basename(sys.argv[1]))[0])
-if not d.has_section("KDE"): d.add_section("KDE")
-d.set("KDE","widgetStyle","Schiefer")
-with open(sys.argv[2],"w") as f: d.write(f,space_around_delimiters=False)
-PY
+python3 -I "$ROOT/tools/merge-scheme.py" "${BR_COLORS:-$ROOT/colors/Schiefer.colors}" "$CFG/kdeglobals"
 printf '[org.kde.kdecoration2]\nlibrary=schiefer\ntheme=\nButtonsOnLeft=M\nButtonsOnRight=IAX\n' > "$CFG/kwinrc"
 # BR_DESKTOPS=4: number of virtual desktops (two rows)
 [ -n "${BR_DESKTOPS:-}" ] && printf '[Desktops]\nNumber=%s\nRows=2\n' "$BR_DESKTOPS" >> "$CFG/kwinrc"

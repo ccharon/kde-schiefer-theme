@@ -8,7 +8,6 @@ black with a white border or white with a black outline. No pixel scaling: every
 rasterized separately with anti-aliasing.
 
 Generates (Python standard library only; PIL only for --preview):
-  svg/<name>.svg                   SVG sources (viewBox 24x24)
   Schiefer/index.theme             Inherits=breeze_cursors
   Schiefer/cursors/<name>          XCursor files (own rasterizer and writer, no xcursorgen)
   Schiefer/cursors_scalable/<n>/   SVG cursors + metadata.json (Plasma >= 6.2)

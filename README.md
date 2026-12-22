@@ -136,7 +136,7 @@ the current user. Options for the desktop, the panels and the backdrop need a ru
 | Page | Option | Type | Default | Effect | Stored in |
 |---|---|---|---|---|---|
 | Colors | Palette | choice | Schiefer | color scheme and desktop colors of the pattern backdrop | `kdeglobals [General] ColorScheme`, backdrop plugin |
-| Colors | Exact Motif colors | on/off | on | exact Motif edge and select colors in GTK, appended to `~/.config/gtk-{3,4}.0/colors.css` by the kded module `kded_schiefer` whenever kde-gtk-config rewrites the file | `schieferrc [GTK] MotifColors` |
+| Colors | Exact Motif edge and select colors | on/off | on | exact Motif edge and select colors in GTK, appended to `~/.config/gtk-{3,4}.0/colors.css` by the kded module `kded_schiefer` whenever kde-gtk-config rewrites the file | `schieferrc [GTK] MotifColors` |
 | Colors | Firefox | on/off | off | Schiefer CSS in every Firefox profile (see below) | `schieferrc [Mozilla] Firefox` |
 | Colors | Thunderbird | on/off | off | Schiefer CSS in every Thunderbird profile (see below) | `schieferrc [Mozilla] Thunderbird` |
 | Colors | Web pages | on/off | on | Motif form controls on web pages and in mails, in the profiles that have the Schiefer CSS; pages that style their controls keep their look | `schieferrc [Mozilla] WebForms` |
@@ -200,8 +200,9 @@ The SDDM theme reads `/usr/share/sddm/themes/schiefer/theme.conf`, overridden by
 
 ```bash
 python3 palettes/make_palette.py           # colors/*.colors from palettes/*.toml (--report: figures only)
-python3 common/make_tables.py              # constants, ramp, patterns and "Schiefer" defaults into C++, JS, QML, kcfg
+python3 common/make_tables.py              # constants, ramp, patterns, "Schiefer" defaults and VERSION into C++, JS, QML, kcfg, metadata
 tools/check-generated.sh                   # every generator with --check: exit 1 if committed output is out of date
+tools/run-tests.sh                         # all tests that need no session, built in a temporary directory
 python3 common/test_colors.py              # Python, C++ and JS color code agree; tables up to date (needs node)
 tools/screenshot.sh out.png dolphin kwrite # isolated KWin session with all parts from the source tree
 kstyle/render.sh out.png                   # Qt gallery offscreen
@@ -211,12 +212,14 @@ SCHIEFER_TEST_STAGE=empty SCHIEFER_TEST_HOST=workstation LC_ALL=C.UTF-8 \
 BR_WIDTH=960 BR_HEIGHT=600 SCHIEFER_TEST_HOST=workstation SCHIEFER_TEST_USER="Jane Doe" LC_ALL=C.UTF-8 \
   greeter/test-lnf.sh splash out.png       # then scaled to 640x400 as lookandfeel/.../previews/splash.png
 greeter/test-lock.sh out.png dialog        # lock screen in an isolated session
-greeter/test-lock-keys.sh                  # lock screen keyboard handling (qmltestrunner)
+greeter/test-keys.sh                       # keyboard handling of lock screen and login (qmltestrunner)
 python3 plymouth/make_plymouth.py          # boot screen images and script template
 python3 konsole/make_konsole.py            # Konsole schemes and profiles; fails if a color pair is hard to read
 PLY_PREFIX=... plymouth/test-plymouth.sh out.png [boot|password|shutdown]   # see plymouth/README.md
 tools/make-dist.sh                         # release tarball and ebuilds in dist/ (needs a committed tree; SCHIEFER_DIRTY=1 warns only)
 QT_PLUGIN_PATH=settings/build/bin kcmshell6 kcm_schiefer   # settings module from the build directory
+cmake -S settings/test -B settings/test/build -G Ninja && cmake --build settings/test/build \
+  && ctest --test-dir settings/test/build  # settings library and module, offscreen
 ```
 
 The images in `docs/screenshots/` come from `tools/screenshot.sh`, `plymouth/test-plymouth.sh` and
@@ -225,9 +228,8 @@ enlarged 2× without smoothing.
 `tools/screenshot.sh` documents its environment variables (`BR_WIDTH`, `BR_SCALE`, `BR_DATA_DIRS`,
 `BR_SHELL_CMD`, ...) in its header. Build directories are `<part>/build` (`cmake -S <part> -B <part>/build -G Ninja`).
 
-Versions: raise `VERSION` and the same version in `greeter/sddm/schiefer/metadata.desktop`,
-`lookandfeel/schiefer.desktop/metadata.json`, `wallpaper/plugin/package/metadata.json` and the `metadata.json` of the
-five applets in `dock/` in the first commit after a release. Local builds then never carry the name of a
+Versions: raise `VERSION` and run `common/make_tables.py`, which copies it into the metadata files, in the
+first commit after a release. Local builds then never carry the name of a
 published tarball. `tools/make-dist.sh` refuses a version whose tag is on another commit.
 
 Releases: commit, run `tools/make-dist.sh`, attach `dist/schiefer-<version>.tar.xz` to a GitHub release
@@ -238,14 +240,14 @@ Releases: commit, run `tools/make-dist.sh`, attach `dist/schiefer-<version>.tar.
 - Plasma 6 cannot tile image wallpapers; the backdrop plugin does it with a shader. The image wallpaper and
   `schiefer-wallpaper` remain as a fallback.
 - CSS cannot compute the Motif formula, so the GTK theme itself uses fixed fractions
-  (`gtk/tools/retro_colors.py` reports the deviation per palette). "Exact Motif edge and select colors" (`gtk-motif-colors`) replaces them with the
+  (`gtk/tools/retro_colors.py` reports the deviation per palette). "Exact Motif edge and select colors" replaces them with the
   exact colors. kde-gtk-config rewrites `colors.css` on every color scheme change, so after a change in
   System Settings the kded module appends the exact colors again. GTK3 applications pick them up right away,
   GTK4 applications at their next start.
   CSS cannot draw the notches of the KWin frame.
-- The Plasma style draws panels, dialogs, tooltips, buttons, fields, radio buttons, sliders and switches.
-  Check boxes, progress bars, the calendar and other widgets in Plasma popups keep the Breeze look.
-- Firefox and Thunderbird draw their own toolbars and forms; they follow the colors but not the Motif edges.
+- The Plasma style draws panels, dialogs, tooltips, buttons, fields, check boxes, radio buttons, sliders,
+  switches, scroll bars, tabs and list items. Progress bars, the calendar and other widgets in Plasma popups
+  keep the Breeze look.
 - Uninstalling `schiefer` leaves the Firefox and Thunderbird profiles changed. Turn both options off first.
 - The dock's system tray features rely on Plasma internals; see "Plasma internals used by the dock" in `UPSTREAM.md`.
 - The lock screen is a copy of the Plasma shell package, because Plasma 6 loads the lock screen only from the

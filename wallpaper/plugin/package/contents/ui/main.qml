@@ -3,6 +3,7 @@
     As in CDE each desktop can have its own pattern and color,
     so you see at once where you are. Plasma has no per-desktop wallpapers,
     so the plugin tracks the current desktop itself (TaskManager.VirtualDesktopInfo).
+    SPDX-License-Identifier: GPL-2.0-or-later
 */
 import QtQuick
 import QtQuick.Window

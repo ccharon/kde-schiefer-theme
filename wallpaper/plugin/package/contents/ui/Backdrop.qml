@@ -1,5 +1,6 @@
 /*
     One pattern layer: tile the index tile device-exact and color it in the levels of `color`.
+    SPDX-License-Identifier: GPL-2.0-or-later
 */
 import QtQuick
 import QtQuick.Window

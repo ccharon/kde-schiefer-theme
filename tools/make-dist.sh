@@ -35,40 +35,38 @@ FILES=(
 for f in "${FILES[@]}" packaging/x11-themes tools/install-overlay.sh; do
     [ -e "$ROOT/$f" ] || { echo "Missing: $f" >&2; exit 1; }
 done
-grep -qx "Version=$V" "$ROOT/greeter/sddm/schiefer/metadata.desktop" || { echo "greeter/sddm/schiefer/metadata.desktop: Version is not $V" >&2; exit 1; }
-for m in lookandfeel/schiefer.desktop wallpaper/plugin/package dock/console dock/drawer dock/endcap dock/iconbox dock/tiles; do
-    grep -q "\"Version\": \"$V\"" "$ROOT/$m/metadata.json" || { echo "$m/metadata.json: Version is not $V" >&2; exit 1; }
-done
+python3 -I "$ROOT/common/make_tables.py" --check >&2 || exit 1
 # the layout script detects the backdrop plugin by its id
 id="$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["KPlugin"]["Id"])' "$ROOT/wallpaper/plugin/package/metadata.json")"
 grep -qF "/$id/metadata.json" "$ROOT/lookandfeel/schiefer.desktop/contents/layouts/org.kde.plasma.desktop-layout.js" \
     || { echo "layout script does not look for the backdrop plugin '$id'" >&2; exit 1; }
+# development files that are no use without the repository
+SKIP='(^|/)\.upstream-base/|(^|/)comparison\.png$|^(kstyle|greeter|settings)/test/|^kstyle/(render\.sh$|preview.*\.png$)|^greeter/test-|^plymouth/(build-)?test-plymouth\.sh$|^colors/install\.sh$|^common/test_colors\.py$'
+# Ignored files never get in. Untracked ones do, but stop the script below.
+mapfile -t PACK < <(git -C "$ROOT" ls-files --cached --others --exclude-standard -- "${FILES[@]}" | grep -vE "$SKIP" | LC_ALL=C sort -u \
+    | while IFS= read -r f; do if [ -e "$ROOT/$f" ] || [ -L "$ROOT/$f" ]; then printf '%s\n' "$f"; fi; done)
+[ ${#PACK[@]} -gt 0 ] || { echo "no files to pack (not a git repository?)" >&2; exit 1; }
+# a released version must keep its tarball, or the published Manifest no longer matches
+if tag="$(git -C "$ROOT" rev-parse -q --verify "refs/tags/v$V^{commit}")" \
+    && [ "$tag" != "$(git -C "$ROOT" rev-parse HEAD)" ]; then
+    echo "v$V is tagged on another commit. Raise VERSION first." >&2
+    [ "${SCHIEFER_DIRTY:-}" = 1 ] || exit 1
+    echo "SCHIEFER_DIRTY=1: packing anyway; DISTDIR then holds a tarball that differs from the release." >&2
+fi
 # the tarball packs the working tree, which must equal HEAD; SCHIEFER_DIRTY=1 only warns (local test installs)
-if git -C "$ROOT" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-    # a released version must keep its tarball, or the published Manifest no longer matches
-    if tag="$(git -C "$ROOT" rev-parse -q --verify "refs/tags/v$V^{commit}")" \
-        && [ "$tag" != "$(git -C "$ROOT" rev-parse HEAD)" ]; then
-        echo "v$V is tagged on another commit. Raise VERSION first." >&2
-        [ "${SCHIEFER_DIRTY:-}" = 1 ] || exit 1
-        echo "SCHIEFER_DIRTY=1: packing anyway; DISTDIR then holds a tarball that differs from the release." >&2
-    fi
-    untracked="$(git -C "$ROOT" ls-files --others --exclude-standard -- "${FILES[@]}" packaging/x11-themes tools/install-overlay.sh | grep -vE '(^|/)(build|__pycache__)/|^(kstyle|greeter|settings)/test/|^kstyle/render\.sh$|comparison\.png$' || true)"
-    changed="$(git -C "$ROOT" diff --name-only HEAD -- "${FILES[@]}" packaging/x11-themes tools/install-overlay.sh)"
-    if [ -n "$untracked$changed" ]; then
-        printf 'Not committed:\n%s\n' "$(printf '%s\n%s' "$untracked" "$changed" | sed '/^$/d')" >&2
-        [ "${SCHIEFER_DIRTY:-}" = 1 ] || exit 1
-    fi
+dirty="$({ git -C "$ROOT" diff --no-renames --name-only HEAD -- "${FILES[@]}"; git -C "$ROOT" ls-files --others --exclude-standard -- "${FILES[@]}"; } | grep -vE "$SKIP" || true
+    git -C "$ROOT" status --porcelain --untracked-files=all -- packaging/x11-themes tools/install-overlay.sh)"
+if [ -n "$dirty" ]; then
+    printf 'Not committed:\n%s\n' "$dirty" >&2
+    [ "${SCHIEFER_DIRTY:-}" = 1 ] || exit 1
 fi
 rm -rf "$DIST"
 # layout.conf/repo_name: lets `ebuild` build the packages straight from dist/overlay (test without root)
 mkdir -p "$DIST/overlay/metadata" "$DIST/overlay/profiles"
 printf 'masters = gentoo\nthin-manifests = true\n' > "$DIST/overlay/metadata/layout.conf"
 echo schiefer-dist > "$DIST/overlay/profiles/repo_name"
-tar -C "$ROOT" --transform "s,^,schiefer-$V/,SH" \
-    --exclude=build --exclude=.upstream-base --exclude=__pycache__ --exclude=comparison.png \
-    --anchored --exclude='kstyle/preview*.png' --exclude=kstyle/test --exclude=greeter/test --exclude=settings/test --exclude=kstyle/render.sh \
-    --sort=name --owner=0 --group=0 --numeric-owner --mode=u+rwX,go+rX,go-w \
-    -cJf "$DIST/schiefer-$V.tar.xz" "${FILES[@]}"
+printf '%s\0' "${PACK[@]}" | tar -C "$ROOT" --transform "s,^,schiefer-$V/,SH" --null --no-recursion -T - \
+    --owner=0 --group=0 --numeric-owner --mode=u+rwX,go+rX,go-w -cJf "$DIST/schiefer-$V.tar.xz"
 
 for d in "$ROOT"/packaging/x11-themes/*/; do
     pkg="$(basename "$d")"

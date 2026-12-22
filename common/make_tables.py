@@ -199,6 +199,24 @@ def lamp_js():
     return "\n".join(out) + "\n"
 
 
+def versions():
+    """The files that carry the version, with the one of VERSION."""
+    with open(os.path.join(ROOT, "VERSION"), encoding="utf-8") as f:
+        version = f.read().strip()
+    applets = [f"dock/{a}/metadata.json" for a in ("console", "drawer", "endcap", "iconbox", "tiles")]
+    out = []
+    for rel in ("greeter/sddm/schiefer/metadata.desktop", "lookandfeel/schiefer.desktop/metadata.json",
+                "wallpaper/plugin/package/metadata.json", *applets):
+        path = os.path.join(ROOT, rel)
+        with open(path, encoding="utf-8", newline="") as f:
+            old = f.read()
+        new, count = re.subn(r'^(Version=|\s*"Version": ")[\d.]+', lambda m: m.group(1) + version, old, flags=re.M)
+        if count != 1:
+            sys.exit(f"{rel}: expected one version, found {count}")
+        out.append((path, old, new))
+    return out
+
+
 def outputs():
     """(path, current text or None, wanted text)"""
     login, desktops = scheme_defaults()
@@ -247,7 +265,7 @@ def outputs():
             with open(path, encoding="utf-8", newline="") as f:
                 old = f.read()
         out.append((path, old, make()))
-    return out
+    return out + versions()
 
 
 def main():

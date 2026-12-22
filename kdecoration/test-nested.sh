@@ -8,21 +8,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 CFG="$(mktemp -d)"
 trap 'rm -rf "$CFG"' EXIT
 cp "${XDG_CONFIG_HOME:-$HOME/.config}/kdeglobals" "$CFG/kdeglobals" 2>/dev/null || true
-# merge the Schiefer color scheme (all groups from the .colors file)
-python3 -I - "$HERE/../colors/Schiefer.colors" "$CFG/kdeglobals" <<'PY'
-import configparser, sys
-src = configparser.ConfigParser(interpolation=None, strict=False); src.optionxform = str
-with open(sys.argv[1], encoding="utf-8") as f: src.read_file(f)
-dst = configparser.ConfigParser(interpolation=None, strict=False); dst.optionxform = str
-dst.read(sys.argv[2])
-for sec in src.sections():
-    if sec == "General": continue
-    if not dst.has_section(sec): dst.add_section(sec)
-    for k, v in src.items(sec): dst.set(sec, k, v)
-if not dst.has_section("General"): dst.add_section("General")
-dst.set("General", "ColorScheme", "Schiefer")
-with open(sys.argv[2], "w") as f: dst.write(f, space_around_delimiters=False)
-PY
+python3 -I "$HERE/../tools/merge-scheme.py" "$HERE/../colors/Schiefer.colors" "$CFG/kdeglobals"
 cat > "$CFG/kwinrc" <<CFG
 [org.kde.kdecoration2]
 library=schiefer
