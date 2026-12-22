@@ -283,8 +283,8 @@ PlasmoidItem {
                         depth: 2
                         crisp: true
                     }
-                    // embossed label as in CDE (DtControl): white, shadow in the dark edge color
-                    // one pixel down and right
+                    // embossed label as in CDE (DtControl): white with a shadow in the dark edge color
+                    // one pixel down and right; where Motif writes black, black with the light edge
                     Repeater {
                         model: 2
                         delegate: PlasmaComponents3.Label {
@@ -297,7 +297,7 @@ PlasmoidItem {
                             elide: Text.ElideRight
                             textFormat: Text.PlainText
                             text: desktopInfo.desktopNames[desk.index] ?? ""
-                            color: index === 0 ? desk.motif.bottom : "#ffffff"
+                            color: index === 1 ? desk.motif.foreground : Qt.colorEqual(desk.motif.foreground, "#ffffff") ? desk.motif.bottom : desk.motif.top
                             Accessible.ignored: index === 0
                         }
                     }

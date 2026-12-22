@@ -1,7 +1,7 @@
 /*
  * An icon box entry in the icon view, drawn like a dtwm icon (WmIDecor.c): image tile and
  * label strip, the name cut to the strip. Minimized = raised in the inactive frame color, open
- * = flat on the well with the label pulled up ("shrink wrap"), attention = orange. The label of
+ * = flat on the well with the label pulled up ("shrink wrap"), attention = orange with a lamp. The label of
  * the active window and the one under the mouse widen to the name on up to two lines in the
  * active frame color, as dtwm opens the active icon label.
  * Groups carry a count badge; a click brings the most recently used window forward, or opens
@@ -76,6 +76,12 @@ Item {
                 from: 0; to: 360; duration: 1600; loops: Animation.Infinite
                 onRunningChanged: if (!running) icon.rotation = 0
             }
+        }
+        Lamp {
+            anchors.verticalCenter: parent.verticalCenter
+            height: Math.round(parent.height * 0.5)
+            on: win.attention
+            surface: win.base
         }
         // count badge for groups
         Rectangle {

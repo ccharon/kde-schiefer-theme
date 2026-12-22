@@ -80,6 +80,11 @@ QColor SchieferScheme::hoverColor(const QColor &base) const
     return QColor(third(b.red(), top.red()), third(b.green(), top.green()), third(b.blue(), top.blue()), b.alpha());
 }
 
+QColor SchieferScheme::visibleOn(const QColor &color, const QColor &surface) const
+{
+    return SchieferColors::visibleOn(color.toRgb(), surface.toRgb());
+}
+
 void SchieferScheme::tintFrames(QQuickItem *item)
 {
     if (!item || !item->window()) {

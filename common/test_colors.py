@@ -9,6 +9,8 @@ backdrops/twill.js of the SDDM theme). Also fails if common/make_tables.py has n
 Builds a small Qt program in a throwaway directory (needs g++ and pkg-config Qt6Gui) and runs the
 JS files in node.
 """
+import configparser
+import glob
 import json
 import os
 import random
@@ -40,6 +42,19 @@ int main()
         const QColor back(br, bg, bb);
         const QColor fill = SchieferColors::radioFill(QColor(hr, hg, hb), back);
         std::printf("%s %.2f\n", qPrintable(fill.name()), SchieferColors::contrast(fill, back));
+    }
+    // then the visibleOn cases in the same form
+    if (std::scanf("%d", &n) != 1) {
+        return 1;
+    }
+    for (int i = 0; i < n; ++i) {
+        int cr, cg, cb, sr, sg, sb;
+        if (std::scanf("%d %d %d %d %d %d", &cr, &cg, &cb, &sr, &sg, &sb) != 6) {
+            return 1;
+        }
+        const QColor surface(sr, sg, sb);
+        const QColor c = SchieferColors::visibleOn(QColor(cr, cg, cb), surface);
+        std::printf("%s %.2f\n", qPrintable(c.name()), SchieferColors::contrast(c, surface));
     }
     while (std::scanf("%d %d %d", &r, &g, &b) == 3) {
         const auto m = SchieferColors::motifColors(QColor(r, g, b));
@@ -138,6 +153,25 @@ RADIO = [
 ]
 
 
+def visible_cases():
+    """(what, color, surface) of the thin lines the dock draws, for every palette: the frame under the mouse
+    and the bars of the performance meter."""
+    out = []
+    for path in sorted(glob.glob(os.path.join(ROOT, "colors", "*.colors"))):
+        cp = configparser.ConfigParser(interpolation=None, strict=False)
+        cp.optionxform = str
+        with open(path, encoding="utf-8") as f:
+            cp.read_file(f)
+        name = os.path.basename(path)
+        out.append((f"{name} frame", sc.parse(cp["WM"]["activeBackground"]), sc.parse(cp["Schiefer"]["FrontPanel"])))
+        out.append((f"{name} frame, window color", sc.parse(cp["WM"]["activeBackground"]), sc.parse(cp["Colors:Window"]["BackgroundNormal"])))
+        field = sc.parse(cp["Colors:View"]["BackgroundNormal"])
+        for group, key in (("Selection", "BackgroundNormal"), ("Window", "ForegroundNegative"),
+                           ("Window", "ForegroundPositive"), ("Window", "ForegroundNeutral")):
+            out.append((f"{name} bar {key}", sc.parse(cp["Colors:" + group][key]), field))
+    return out
+
+
 def fp_flags():
     """The floating point flags of the C++ parts, from common/schiefer.cmake."""
     with open(os.path.join(HERE, "schiefer.cmake"), encoding="utf-8") as f:
@@ -159,16 +193,24 @@ def main():
         flags = tool(["pkg-config", "--cflags", "--libs", "Qt6Gui"], "pkg-config and Qt6Gui").split()
         tool(["g++", "-std=c++20", "-fPIC", "-O2"] + fp_flags() + [f"-I{HERE}", src, "-o", exe] + flags, "g++")
         inp = "%d\n" % len(RADIO) + "".join("%d %d %d %d %d %d\n" % (h + b) for h, b, _ in RADIO)
+        visible = visible_cases()
+        inp += "%d\n" % len(visible) + "".join("%d %d %d %d %d %d\n" % (c + s) for _, c, s in visible)
         inp += "".join("%d %d %d\n" % c for c in cols)
         out = tool([exe], "the test program", input=inp).splitlines()
-    if len(out) != len(RADIO) + len(cols):
-        sys.exit(f"C++ returned {len(out)} lines for {len(RADIO) + len(cols)} inputs")
+    wanted = len(RADIO) + len(visible) + len(cols)
+    if len(out) != wanted:
+        sys.exit(f"C++ returned {len(out)} lines for {wanted} inputs")
     for (h, b, want), line in zip(RADIO, out):
         fill, ratio = line.split()
         if (want and fill != want) or float(ratio) < 1.5:
             bad += 1
             print("RADIO", h, "on", b, "->", line, "want", want or ">= 1.5")
     out = out[len(RADIO):]
+    for (what, c, s), line in zip(visible, out):
+        if float(line.split()[1]) < 3:
+            bad += 1
+            print("VISIBLE", what, c, "on", s, "->", line, "want >= 3")
+    out = out[len(visible):]
     models = {}
     for c, line in zip(cols, out):
         m = sc.motif_colors(c)

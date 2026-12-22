@@ -1,6 +1,6 @@
 /*
  * Window button of the Schiefer console: raised = background, sunken = active,
- * italic/faded = minimized (like a Motif icon).
+ * italic/faded = minimized (like a Motif icon), orange with a lamp = demands attention.
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 pragma ComponentBehavior: Bound
@@ -28,11 +28,21 @@ Item {
     readonly property bool attention: model.IsDemandingAttention === true
 
     Bevel {
+        id: face
         anchors.fill: parent
         sunken: task.active || (mouse.pressed && mouse.containsMouse)
         base: task.attention ? Qt.tint(Kirigami.Theme.backgroundColor, Qt.rgba(0.85, 0.6, 0.2, 0.45))
                              : Kirigami.Theme.backgroundColor
         fill: task.active ? Qt.tint(base, Qt.rgba(1, 1, 1, 0.22)) : base
+    }
+
+    // the tint alone is hard to tell from the other colors
+    Lamp {
+        x: 3
+        anchors.verticalCenter: parent.verticalCenter
+        height: Math.round(parent.height * 0.5)
+        on: task.attention
+        surface: face.fill
     }
 
     Row {

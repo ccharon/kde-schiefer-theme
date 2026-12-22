@@ -154,6 +154,22 @@ inline double contrast(const QColor &a, const QColor &b)
     return (std::max(la, lb) + 0.05) / (std::min(la, lb) + 0.05);
 }
 
+// The color itself if it stands out from the surface (3:1), otherwise the one of it and its Motif edges
+// with the highest contrast
+inline QColor visibleOn(const QColor &color, const QColor &surface)
+{
+    QColor best = color;
+    if (contrast(color, surface) < 3) {
+        const auto m = motifColors(color);
+        for (const QColor &c : {m.topShadow, m.bottomShadow}) {
+            if (contrast(c, surface) > contrast(best, surface)) {
+                best = c;
+            }
+        }
+    }
+    return best;
+}
+
 // Motif traversal highlight on Schiefer's own focus rings; the settings module writes it as GTK @retro_focus
 inline QColor focusColor(const QColor &highlight)
 {

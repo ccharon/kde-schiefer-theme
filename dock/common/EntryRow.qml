@@ -18,7 +18,7 @@ Item {
     property bool sunken: false
     // CDE indicator lamp of a monitored control: lit while the entry wants attention
     property bool attention: false
-    property int lampX: 2
+    property int lampX: 1
     property alias acceptedButtons: mouse.acceptedButtons
     readonly property real labelWidth: rowLabel.implicitWidth
     // holds the icon; entries that draw their own put it here

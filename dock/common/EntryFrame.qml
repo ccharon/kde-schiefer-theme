@@ -1,6 +1,6 @@
 /*
  * Schiefer: frame of a flat subpanel entry (CDE): no bevel of its own; under the mouse the
- * 1 px focus frame in the active title color, while pressed sunken 1 px.
+ * 1 px focus frame in the active title color or its more visible edge color, while pressed sunken 1 px.
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 import QtQuick
@@ -14,7 +14,8 @@ Item {
         visible: parent.hovered
         color: "transparent"
         border.width: 1
-        border.color: Scheme.activeTitle.valid ? Scheme.activeTitle : Kirigami.Theme.highlightColor
+        border.color: Scheme.visibleOn(Scheme.activeTitle.valid ? Scheme.activeTitle : Kirigami.Theme.highlightColor,
+                                       Kirigami.Theme.backgroundColor)
     }
     Bevel {
         anchors.fill: parent

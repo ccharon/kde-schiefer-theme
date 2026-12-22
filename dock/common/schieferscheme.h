@@ -17,6 +17,8 @@
  *    icon box (title, well and icon labels as in dtwm).
  *  - lampColor: lit indicator lamp and attention arrow (CDE FpindcY/FpupY, iconColor6).
  *  - hoverColor(): hover tint from the Motif formula, a third of the way to the light edge.
+ *  - visibleOn(): a color for thin lines and bars on a surface, replaced by one of its Motif edges if
+ *    it would not stand out.
  *  - tintFrames(): tints the Plasma frames (panel background, popup background) in the window
  *    of an item with the front panel color, or resets them.
  * SPDX-License-Identifier: GPL-2.0-or-later
@@ -76,6 +78,8 @@ public:
     Q_INVOKABLE QVariantMap motifColors(const QColor &base) const;
     // hover tint for the base color: a third of the way to the Motif light edge (light and dark)
     Q_INVOKABLE QColor hoverColor(const QColor &base) const;
+    // color, or the Motif edge of it that stands out more from surface
+    Q_INVOKABLE QColor visibleOn(const QColor &color, const QColor &surface) const;
     // tint the Plasma frames (widgets/panel-background, dialogs/background) in the window of item
     // (usePanelColor) or reset them; runs once per window in the next event loop pass
     Q_INVOKABLE void tintFrames(QQuickItem *item);

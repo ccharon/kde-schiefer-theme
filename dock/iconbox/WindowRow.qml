@@ -1,7 +1,7 @@
 /*
  * An icon box entry in the list view (icon manager as in twm/FvwmIconMan), drawn as in the
  * dtwm icon box: minimized = raised, open = flat on the well, active = active frame color,
- * demands attention = tinted orange. Hovered or active: title on two lines.
+ * demands attention = tinted orange, with a lamp. Hovered or active: title on two lines.
  * Groups (several windows of one application) show the application, count and an arrow;
  * a click brings the most recently used window forward, or opens a drawer with the single
  * windows to the side when the application is already active. Middle click on a window closes it.
@@ -67,6 +67,15 @@ Item {
         sunken: row.sunken
         base: row.base
         fill: mouse.containsMouse && !row.active ? Scheme.hoverColor(row.base) : row.base
+    }
+
+    // the tint alone is hard to tell from the other colors
+    Lamp {
+        x: 1
+        anchors.verticalCenter: parent.verticalCenter
+        height: Math.round(parent.height * 0.5)
+        on: row.attention
+        surface: row.base
     }
 
     RowLayout {

@@ -2,6 +2,8 @@
  * Face of the performance meter drawer: one sunken activity bar per sensor, side by side,
  * as in the Solaris CDE Performance Meter (sdtperfmeter). Sensors and colors come from the
  * face controller, so the bars show what the chart in the open drawer shows.
+ * The bars stand on the field color, which the text colors of a scheme are made for; a 1 px line keeps
+ * their height readable where a color comes close to it.
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 pragma ComponentBehavior: Bound
@@ -90,6 +92,13 @@ Item {
         Qt.callLater(seedColors);
     }
 
+    Item {
+        id: field
+        Kirigami.Theme.inherit: false
+        Kirigami.Theme.colorSet: Kirigami.Theme.View
+        readonly property color color: Kirigami.Theme.backgroundColor
+    }
+
     Row {
         anchors.fill: parent
         spacing: face.gap
@@ -109,11 +118,13 @@ Item {
                 depth: 1
                 crisp: true
                 base: Kirigami.Theme.backgroundColor
-                fill: Qt.darker(base, 1.15)
+                fill: field.color
                 Rectangle {
                     anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: bar.px }
                     height: Math.round((parent.height - 2 * bar.px) * bar.level)
                     color: bar.barColor
+                    border.width: bar.px
+                    border.color: Scheme.visibleOn(color, field.color)
                 }
             }
         }
