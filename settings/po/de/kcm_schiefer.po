@@ -24,6 +24,9 @@ msgstr "%1 kann nicht geschrieben werden"
 msgid "Plasma is not running. This setting needs a running Plasma session."
 msgstr "Plasma läuft nicht. Diese Einstellung braucht eine laufende Plasma-Sitzung."
 
+msgid "Plasma does not respond."
+msgstr "Plasma antwortet nicht."
+
 msgid "Plasma script failed: %1"
 msgstr "Plasma-Skript fehlgeschlagen: %1"
 

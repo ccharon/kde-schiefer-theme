@@ -1,3 +1,4 @@
+# shellcheck shell=sh
 # Schiefer: refresh the Plasma shell copy with the Schiefer lock screen after updates.
 # Sourced by startplasma; acts only if the Schiefer lock screen is turned on.
 d="${XDG_DATA_HOME:-$HOME/.local/share}/plasma/shells/org.kde.plasma.desktop"

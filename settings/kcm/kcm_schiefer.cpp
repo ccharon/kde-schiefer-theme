@@ -182,16 +182,16 @@ void SchieferKcm::save()
     m_pendingNotes.clear();
     m_pendingErrors.clear();
 
-    auto *changes = new Schiefer::Changes;
+    Schiefer::Changes changes;
     // The palette goes first: turning on the pattern backdrop copies the desktop colors of the current scheme.
     const QString palette = m_values->value(QStringLiteral("palette")).toString();
     if (palette != m_saved.value(QStringLiteral("palette")).toString()) {
         for (const Schiefer::Palette &p : Schiefer::palettes()) {
             if (p.id == palette) {
                 try {
-                    Schiefer::applyPalette(*changes, p);
+                    Schiefer::applyPalette(changes, p);
                 } catch (const Schiefer::Error &e) {
-                    changes->errors << e.message;
+                    changes.errors << e.message;
                 }
             }
         }
@@ -203,23 +203,20 @@ void SchieferKcm::save()
             continue;
         }
         try {
-            o.write(*changes, o.isNumber() ? QVariant(v.toInt()) : QVariant(v.toBool()));
+            o.write(changes, o.isNumber() ? QVariant(v.toInt()) : QVariant(v.toBool()));
         } catch (const Schiefer::Error &e) {
-            changes->errors << e.message;
+            changes.errors << e.message;
         }
     }
     // System Settings may delete the module while the steps wait for GTK and the launcher
     QPointer<SchieferKcm> self(this);
-    Schiefer::finish(changes, [this, self, changes]() {
-        if (!self) {
-            delete changes;
-            return;
-        }
-        m_pendingNotes << changes->notes;
-        m_pendingErrors << changes->errors;
-        delete changes;
-        applySystem();
-    });
+    Schiefer::finish(changes);
+    if (!self) {
+        return;
+    }
+    m_pendingNotes << changes.notes;
+    m_pendingErrors << changes.errors;
+    applySystem();
 }
 
 void SchieferKcm::applySystem()

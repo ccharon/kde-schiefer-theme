@@ -38,7 +38,7 @@ changing the look. Read `README.md` first; it lists what the CSS covers.
 - `common/forms.css`: web form controls, without `!important`. `common/diamond.css`: only variables for
   the radio rules. Both are options; the settings module installs a comment instead when one is off.
 - `firefox/chrome.css`, `thunderbird/chrome.css`: one application each.
-- `tools/make_colors.py` and `mozillaColors()` in `settings/lib/schiefersettings.cpp`: generate the colors;
+- `tools/make_colors.py` and `mozillaColors()` in `settings/lib/mozilla.cpp`: generate the colors;
   usually unaffected by updates.
 - The settings module copies the files into the profiles (`mozillaInstall()` in the same file); usually
   unaffected. A new file in `common/` or an application directory must be added to

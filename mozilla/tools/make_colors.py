@@ -10,7 +10,8 @@ from Schiefer) the sets are taken from the KDE roles. For each set the Motif for
 gives foreground, top shadow, bottom shadow and select color.
 
 Test tool for tools/shot.sh. The settings module writes the same file with mozillaColors() in
-settings/lib/schiefersettings.cpp; keep both in step.
+settings/lib/mozilla.cpp; settings/test/settingstest.cpp compares
+the two.
 """
 import colorsys
 import configparser

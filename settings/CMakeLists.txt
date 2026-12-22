@@ -20,9 +20,19 @@ add_definitions(-DTRANSLATION_DOMAIN=\"kcm_schiefer\")
 
 include_directories(${CMAKE_CURRENT_SOURCE_DIR}/lib)
 
-add_library(schiefersettings STATIC lib/schiefersettings.cpp)
+# prefix of the system paths, set only by the tests
+set(SCHIEFER_ROOT "" CACHE STRING "Prefix of /etc, /usr and /var for tests")
+mark_as_advanced(SCHIEFER_ROOT)
+
+# all the root helper needs
+add_library(schieferpalettes STATIC lib/base.cpp lib/palettes.cpp)
+set_target_properties(schieferpalettes PROPERTIES POSITION_INDEPENDENT_CODE ON)
+target_compile_definitions(schieferpalettes PRIVATE SCHIEFER_ROOT="${SCHIEFER_ROOT}")
+target_link_libraries(schieferpalettes PUBLIC Qt6::Core Qt6::Gui KF6::ConfigCore KF6::I18n)
+
+add_library(schiefersettings STATIC lib/gtk.cpp lib/lockscreen.cpp lib/mozilla.cpp lib/options.cpp lib/session.cpp)
 set_target_properties(schiefersettings PROPERTIES POSITION_INDEPENDENT_CODE ON)
-target_link_libraries(schiefersettings PUBLIC Qt6::Core Qt6::Gui Qt6::DBus KF6::ConfigCore KF6::I18n)
+target_link_libraries(schiefersettings PUBLIC schieferpalettes Qt6::DBus)
 
 # System Settings > Colors & Themes > Schiefer
 add_subdirectory(kcm)
@@ -31,7 +41,7 @@ kcoreaddons_add_plugin(kded_schiefer SOURCES kded/schieferkded.cpp INSTALL_NAMES
 target_link_libraries(kded_schiefer PRIVATE schiefersettings KF6::DBusAddons KF6::CoreAddons)
 
 add_executable(schieferhelper auth/schieferhelper.cpp)
-target_link_libraries(schieferhelper PRIVATE schiefersettings KF6::AuthCore)
+target_link_libraries(schieferhelper PRIVATE schieferpalettes KF6::AuthCore)
 install(TARGETS schieferhelper DESTINATION ${KAUTH_HELPER_INSTALL_DIR})
 kauth_install_helper_files(schieferhelper org.kde.schiefer.system root)
 kauth_install_actions(org.kde.schiefer.system auth/org.kde.schiefer.system.actions)

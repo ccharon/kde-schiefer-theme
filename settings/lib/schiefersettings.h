@@ -33,8 +33,8 @@ struct Changes {
     QList<std::function<void(Changes &)>> later;
 };
 
-// Runs `later`, then the reloads, then `done`; blocks with nested event loops and calls `done` before returning.
-void finish(Changes *changes, const std::function<void()> &done);
+// Runs `later`, then the reloads. Blocks with nested event loops.
+void finish(Changes &changes);
 
 // ---------------------------------------------------------------- KConfig and Plasma
 
@@ -43,7 +43,8 @@ QString readEntry(const QString &file, const QStringList &groups, const QString 
 void writeEntry(const QString &file, const QStringList &groups, const QString &key, const QVariant &value, bool notify);
 
 bool plasmaRunning();
-// timeoutMs: reads while the settings page loads pass a short one, so a hung plasmashell cannot freeze it
+// For reads while the settings page loads: a hung plasmashell holds it up only once for this long.
+constexpr int ReadTimeout = 3000;
 QString plasmaJs(const QString &script, int timeoutMs = 30000);
 
 // ---------------------------------------------------------------- Options
@@ -106,6 +107,8 @@ void systemApply(const QString &palette, const QString &backdrop, QStringList &n
 // Returns the number of files that have the block; write errors go to errors.
 int gtkColorsWrite(bool on, QStringList *errors = nullptr);
 bool gtkColorsEnabled();
+// Rebuilds the user's GTK theme overlay when the installed theme has changed; without an overlay nothing.
+void gtkRefresh();
 QStringList gtkColorsFiles();
 
 // ---------------------------------------------------------------- Firefox and Thunderbird

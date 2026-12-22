@@ -66,7 +66,7 @@ EOT
         : > "$p/Mail/Local Folders/Trash"
     fi
     if [ -z "${PLAIN:-}" ]; then
-        # the same files as mozillaInstall() in settings/lib/schiefersettings.cpp
+        # the same files as mozillaInstall() in settings/lib/mozilla.cpp
         c=$p/chrome
         mkdir -p "$c/schiefer"
         cp "$HERE/common/"{motif,bevels,pages,scrollbars}.css "$HERE/$app/chrome.css" "$HERE/$app/content.css" "$c/schiefer/"

@@ -242,7 +242,7 @@ def factors(rgb):
 def login_roles(scheme_path):
     """Colors of the login and boot screens from a KDE color scheme (colors/*.colors). The roles are the
     ones the lock screen takes through Kirigami (greeter/kit/Pal.qml); the settings module maps them
-    the same way for SDDM (settings/lib/schiefersettings.cpp)."""
+    the same way for SDDM (settings/lib/palettes.cpp)."""
     import configparser
     cp = configparser.ConfigParser(interpolation=None, strict=False)
     cp.optionxform = str

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // kded module: keeps the exact Motif colors in ~/.config/gtk-{3,4}.0/colors.css. kde-gtk-config rewrites
 // those files at login and on every color scheme change, which drops the block.
+// Rebuilds the GTK theme overlay at login after an update of the theme.
 // Also keeps the Schiefer CSS in the Firefox and Thunderbird profiles in step with the scheme and the
 // installed package, and puts it into profiles made since.
 #include "schieferconfig.h"
@@ -50,6 +51,11 @@ public:
         watch();
         m_timer.start();
         m_mozillaTimer.start();
+        try {
+            Schiefer::gtkRefresh();
+        } catch (const Schiefer::Error &e) {
+            qWarning("Schiefer: %s", qPrintable(e.message));
+        }
     }
 
 private:

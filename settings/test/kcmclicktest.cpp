@@ -1,7 +1,7 @@
 /*
  * Clicks every enabled check box on every page of the Schiefer settings module with real mouse
  * events: the first click must enable Apply (needsSave), the second must disable it again
- * unless the box started mixed.
+ * unless the box started mixed. The palette box of the login page must show the saved palette.
  * Runs offscreen with an empty XDG_CONFIG_HOME; nothing is saved.
  * Other module: SCHIEFER_KCM=/path/kcm_schiefer.so
  * SPDX-License-Identifier: GPL-2.0-or-later
@@ -12,6 +12,7 @@
 #include <QGuiApplication>
 #include <QMouseEvent>
 #include <QQmlEngine>
+#include <QQmlPropertyMap>
 #include <QQuickItem>
 #include <QQuickWindow>
 #include <QTemporaryDir>
@@ -43,6 +44,19 @@ void collect(QQuickItem *item, QList<QQuickItem *> &out)
     for (QQuickItem *c : item->childItems()) {
         collect(c, out);
     }
+}
+
+QQuickItem *findPaletteBox(QQuickItem *item)
+{
+    if (item->property("valueRole").toString() == QLatin1String("id")) {
+        return item;
+    }
+    for (QQuickItem *c : item->childItems()) {
+        if (QQuickItem *found = findPaletteBox(c)) {
+            return found;
+        }
+    }
+    return nullptr;
 }
 
 // failures on the page, or -1 if the module does not load
@@ -88,9 +102,22 @@ int testPage(const KPluginMetaData &md, const QString &page)
         std::printf("%s  %-8s %s%s\n", changed && back ? "ok  " : "FAIL", qPrintable(page), qPrintable(text), mixed ? " (mixed)" : "");
         failures += !(changed && back);
     }
+    if (page == QLatin1String("login")) {
+        QQuickItem *box = findPaletteBox(ui);
+        const QString saved = kcm->property("values").value<QQmlPropertyMap *>()->value(QStringLiteral("systemPalette")).toString();
+        if (box && box->property("count").toInt() == 0) {
+            std::printf("skip  %-8s no system palettes installed\n", qPrintable(page));
+        } else {
+            const bool ok = box && box->property("currentValue").toString() == saved;
+            std::printf("%s  %-8s palette box shows %s\n", ok ? "ok  " : "FAIL", qPrintable(page), qPrintable(saved));
+            failures += !ok;
+        }
+    }
     if (boxes.isEmpty()) {
-        std::printf("FAIL  %-8s no check boxes found\n", qPrintable(page));
-        ++failures;
+        // without a Plasma session every box of a page can be disabled
+        const bool plasma = kcm->property("plasmaRunning").toBool();
+        std::printf("%s  %-8s no enabled check boxes\n", plasma ? "FAIL" : "skip", qPrintable(page));
+        failures += plasma;
     }
     delete kcm;
     return failures;

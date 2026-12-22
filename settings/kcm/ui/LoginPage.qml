@@ -9,14 +9,7 @@ import org.kde.kcmutils as KCM
 Kirigami.FormLayout {
     id: page
 
-    readonly property var systemPalette: {
-        for (const p of kcm.systemPalettes) {
-            if (p.id === kcm.values.systemPalette) {
-                return p;
-            }
-        }
-        return null;
-    }
+    readonly property var systemPalette: kcm.systemPalettes.find(p => p.id === kcm.values.systemPalette) ?? null
     readonly property bool customBackdrop: String(kcm.values.systemBackdrop).startsWith("#")
 
     OptionCheck {
@@ -45,7 +38,8 @@ Kirigami.FormLayout {
         model: kcm.systemPalettes
         textRole: "name"
         valueRole: "id"
-        currentIndex: indexOfValue(kcm.values.systemPalette)
+        // not indexOfValue(): its result does not follow the model
+        currentIndex: kcm.systemPalettes.findIndex(p => p.id === kcm.values.systemPalette)
         onActivated: kcm.values.systemPalette = currentValue
         KCM.SettingHighlighter { highlight: kcm.values.systemPalette !== "schiefer" }
     }
