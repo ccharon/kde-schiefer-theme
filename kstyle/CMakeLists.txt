@@ -56,6 +56,7 @@ set(SRCS
     breezeframeshadow.cpp
     breezehelper.cpp
     schieferhelper.cpp
+    schieferstyle.cpp
     breezemdiwindowshadow.cpp
     breezemnemonics.cpp
     breezepropertynames.cpp

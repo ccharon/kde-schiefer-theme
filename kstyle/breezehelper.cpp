@@ -564,52 +564,6 @@ void Helper::renderMenuFrame(QPainter *painter, const QRectF &rect, const QColor
     renderBevelPanel(painter, rect, color, base, false, bevelWidth());
 }
 
-void Helper::clipInsideFrame(QPainter *painter, const QRect &frameRect, int width) const
-{
-    if (const qreal scale = bevelDeviceScale(painter)) {
-        const QTransform world = painter->worldTransform();
-        const int d = qMax(1, qRound(width * scale));
-        painter->setClipRect(beginDevicePixels(painter, frameRect).adjusted(d, d, -d, -d), Qt::IntersectClip);
-        painter->setWorldTransform(world);
-        return;
-    }
-    painter->setClipRect(frameRect.adjusted(width, width, -width, -width), Qt::IntersectClip);
-}
-
-void Helper::renderBevelPanelInsideFrame(QPainter *painter,
-                                         const QRect &rect,
-                                         const QRect &frameRect,
-                                         int frameWidth,
-                                         const QColor &fill,
-                                         const QColor &base,
-                                         bool sunken,
-                                         int width) const
-{
-    const qreal scale = bevelDeviceScale(painter);
-    if (!scale) {
-        renderBevelPanel(painter, rect.intersected(frameRect.adjusted(frameWidth, frameWidth, -frameWidth, -frameWidth)), fill, base, sunken, width);
-        return;
-    }
-    QColor hi = bevelLight(base), lo = bevelDark(base);
-    if (sunken) {
-        std::swap(hi, lo);
-    }
-    painter->save();
-    painter->setRenderHint(QPainter::Antialiasing, false);
-    const QTransform world = painter->worldTransform();
-    const int d = frameWidth > 0 ? qMax(1, qRound(frameWidth * scale)) : 0;
-    const QRect inner = beginDevicePixels(painter, frameRect).adjusted(d, d, -d, -d);
-    painter->setWorldTransform(world);
-    const QRect r = beginDevicePixels(painter, rect).intersected(inner);
-    if (!r.isEmpty()) {
-        if (fill.isValid()) {
-            painter->fillRect(r, fill);
-        }
-        fillBevel(painter, r, hi, lo, qMax(1, qRound(width * scale)));
-    }
-    painter->restore();
-}
-
 QRegion Helper::menuFrameRegion(const QMenu *widget)
 {
     if (!widget) {
@@ -953,76 +907,6 @@ void Helper::renderRadioButton(QPainter *painter,
 }
 
 //______________________________________________________________________________
-// Schiefer: sunken Motif diamond in device pixels from the L1 distance of each pixel center to the
-// midpoint; corners on whole device pixels, so edge pixels are exactly half covered.
-// Upper half dark, lower half light (Motif XmeDrawDiamond splits horizontally).
-void Helper::renderRadioDiamond(QPainter *painter, const QRectF &rect, const QColor &fill, const QColor &base) const
-{
-    painter->save();
-    painter->setRenderHint(QPainter::Antialiasing, false);
-    const QTransform t = painter->deviceTransform();
-    qreal scale = 1;
-    QRectF r = rect;
-    if (t.type() <= QTransform::TxScale && t.m11() > 0 && qFuzzyCompare(t.m11(), t.m22())) {
-        scale = t.m11();
-        r = t.mapRect(rect);
-        painter->setWorldTransform(t.inverted() * painter->worldTransform()); // device coordinates from here
-    }
-
-    // half diagonal: 1 logical pixel gap to the indicator border (20 px -> 9), edge 2 px
-    const int h = qMax(3, qRound((qMin(rect.width(), rect.height()) / 2 - 1) * scale));
-    const int d = qMin(h - 1, qMax(1, qRound(2 * scale)));
-    const int cx = qRound(r.center().x()), cy = qRound(r.center().y());
-
-    const QColor top = bevelDark(base), bottom = bevelLight(base);
-    auto halfAlpha = [](QColor c) {
-        c.setAlphaF(c.alphaF() / 2);
-        return c;
-    };
-    const QColor topEdge = halfAlpha(top), bottomEdge = halfAlpha(bottom);
-    const QColor topInner = KColorUtils::mix(top, fill, 0.5), bottomInner = KColorUtils::mix(bottom, fill, 0.5);
-
-    for (int y = cy - h; y < cy + h; ++y) {
-        const int dy = qAbs(2 * (y - cy) + 1); // twice the distance (odd)
-        const bool upper = y < cy;
-        // merge a run of the same color
-        int runStart = cx - h;
-        QColor runColor;
-        bool runValid = false;
-        for (int x = cx - h; x <= cx + h; ++x) {
-            QColor c;
-            bool valid = false;
-            if (x < cx + h) {
-                const int dist = (qAbs(2 * (x - cx) + 1) + dy) / 2; // L1 distance of the pixel center
-                if (dist == h) {
-                    c = upper ? topEdge : bottomEdge;
-                    valid = true;
-                } else if (dist < h && dist > h - d) {
-                    c = upper ? top : bottom;
-                    valid = true;
-                } else if (dist == h - d) {
-                    c = upper ? topInner : bottomInner;
-                    valid = true;
-                } else if (dist < h - d) {
-                    c = fill;
-                    valid = true;
-                }
-            }
-            if (valid == runValid && (!valid || c == runColor)) {
-                continue;
-            }
-            if (runValid) {
-                painter->fillRect(QRect(runStart, y, x - runStart, 1), runColor);
-            }
-            runStart = x;
-            runColor = c;
-            runValid = valid;
-        }
-    }
-    painter->restore();
-}
-
-//______________________________________________________________________________
 void Helper::renderSliderGroove(QPainter *painter, const QRectF &rect, const QColor &fg, const QColor &bg) const
 {
     // Schiefer: sunken groove (fg is unused because Motif has no fill)
@@ -1095,36 +979,6 @@ QRectF Helper::pathForSliderHandleFocusFrame(QPainterPath &focusFramePath, const
     frameRect.adjust(-hmargin, -vmargin, hmargin, vmargin);
     focusFramePath.addEllipse(frameRect);
     return frameRect;
-}
-
-void Helper::renderRetroSliderThumb(QPainter *painter, const QRectF &rect, const QColor &color, bool horizontal) const
-{
-    // Motif handle: oblong across the groove, with an etched center line
-    QRect r = rect.toAlignedRect();
-    if (horizontal) {
-        r.adjust(0, 2, 0, -2);
-    } else {
-        r.adjust(2, 0, -2, 0);
-    }
-    if (r.isEmpty()) {
-        return; // Schiefer: too small
-    }
-    renderBevelPanel(painter, r, color, color, false, bevelWidth());
-    // etched center line only if there is room inside the edges
-    if ((horizontal ? r.height() : r.width()) <= 4) {
-        return;
-    }
-    painter->save();
-    painter->setRenderHint(QPainter::Antialiasing, false);
-    const QPoint c = r.center();
-    if (horizontal) {
-        painter->fillRect(QRect(c.x(), r.top() + 2, 1, r.height() - 4), bevelDark(color));
-        painter->fillRect(QRect(c.x() + 1, r.top() + 2, 1, r.height() - 4), bevelLight(color));
-    } else {
-        painter->fillRect(QRect(r.left() + 2, c.y(), r.width() - 4, 1), bevelDark(color));
-        painter->fillRect(QRect(r.left() + 2, c.y() + 1, r.width() - 4, 1), bevelLight(color));
-    }
-    painter->restore();
 }
 
 //______________________________________________________________________________

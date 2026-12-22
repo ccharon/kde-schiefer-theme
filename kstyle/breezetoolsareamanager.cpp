@@ -270,42 +270,6 @@ void ToolsAreaManager::configUpdated()
     }
 }
 
-void ToolsAreaManager::registerMenu(QWidget *menu)
-{
-    // a palette the application set on the menu stays
-    if (menu->testAttribute(Qt::WA_SetPalette) && !menu->property("schiefer_menu_palette").toBool()) {
-        return;
-    }
-    menu->setProperty("schiefer_header_menu", true);
-    applyMenuPalette(menu);
-}
-
-// Schiefer: plasmashell and KWin show the menus of the workspace (desktop, panels, window menu)
-static bool isWorkspaceProcess()
-{
-    static const bool workspace = [] {
-        const QString name = QCoreApplication::applicationName();
-        return name == QLatin1String("plasmashell") || name == QLatin1String("kwin") || name == QLatin1String("kwin_wayland")
-            || name == QLatin1String("kwin_x11");
-    }();
-    return workspace;
-}
-
-void ToolsAreaManager::applyMenuPalette(QWidget *menu)
-{
-    if (isWorkspaceProcess()) {
-        menu->setPalette(_workspaceMenuPalette);
-        menu->setProperty("schiefer_menu_palette", true);
-    } else if (_colorSchemeHasHeaderColor) {
-        // without header colors the menu inherits the application palette
-        menu->setPalette(_palette);
-        menu->setProperty("schiefer_menu_palette", true);
-    } else if (menu->property("schiefer_menu_palette").toBool()) {
-        menu->setPalette(QPalette());
-        menu->setProperty("schiefer_menu_palette", false);
-    }
-}
-
 bool AppListener::eventFilter(QObject *watched, QEvent *event)
 {
     Q_ASSERT(watched);
