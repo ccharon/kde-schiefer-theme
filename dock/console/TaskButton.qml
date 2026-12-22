@@ -82,10 +82,11 @@ Item {
         anchors.fill: parent
         hoverEnabled: true
         acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
-        onClicked: event => {
-            if (event.button === Qt.RightButton) {
+        onClicked: event => press(event.button)
+        function press(button) {
+            if (button === Qt.RightButton) {
                 menu.openRelative();
-            } else if (event.button === Qt.MiddleButton) {
+            } else if (button === Qt.MiddleButton) {
                 task.tasksModel.requestNewInstance(task.modelIndex);
             } else if (task.active && !task.minimized) {
                 task.tasksModel.requestToggleMinimized(task.modelIndex);
@@ -94,6 +95,14 @@ Item {
                 task.activated();
             }
         }
+    }
+    KeyItem {
+        name: task.model.display ?? ""
+        description: task.attention ? i18n("Demands attention") : task.minimized ? i18n("Minimized") : ""
+        surface: face.fill
+        hasMenu: true
+        onActivated: mouse.press(Qt.LeftButton)
+        onMenuRequested: mouse.press(Qt.RightButton)
     }
 
     // dragging onto a desktop button moves the window there

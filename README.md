@@ -196,6 +196,19 @@ The SDDM theme reads `/usr/share/sddm/themes/schiefer/theme.conf`, overridden by
 | `logo` | file | empty: emblem (workstation with a globe) | image in the picture panel on the left, path relative to the theme or absolute; the user picture replaces it after the user name |
 | `background`, `backgroundColor`, `dialogColor`, `textColor`, `fieldColor`, `fieldTextColor`, `activeColor`, `activeTextColor`, `alertColor` | file, colors | system palette | appearance |
 
+### Keyboard in the dock
+
+Plasma moves the keyboard focus to the panels with Meta+Alt+P.
+
+| Key | Effect |
+|---|---|
+| Tab, Shift+Tab | next or previous widget |
+| Arrow keys | entry in that direction; along the panel on to the next widget |
+| Enter, Space | activates the entry; on a window group opens the list of its windows |
+| Shift+Enter | on a drawer icon: new instance |
+| Menu, Shift+F10 | context menu of a window (also to minimize it), tray entry or drawer entry |
+| Escape | closes the drawer or list, or leaves the panel |
+
 ## Development
 
 ```bash
@@ -213,6 +226,7 @@ BR_WIDTH=960 BR_HEIGHT=600 SCHIEFER_TEST_HOST=workstation SCHIEFER_TEST_USER="Ja
   greeter/test-lnf.sh splash out.png       # then scaled to 640x400 as lookandfeel/.../previews/splash.png
 greeter/test-lock.sh out.png dialog        # lock screen in an isolated session
 greeter/test-keys.sh                       # keyboard handling of lock screen and login (qmltestrunner)
+dock/test-keys.sh                          # keyboard handling of the dock widgets (qmltestrunner)
 python3 plymouth/make_plymouth.py          # boot screen images and script template
 python3 konsole/make_konsole.py            # Konsole schemes and profiles; fails if a color pair is hard to read
 PLY_PREFIX=... plymouth/test-plymouth.sh out.png [boot|password|shutdown]   # see plymouth/README.md

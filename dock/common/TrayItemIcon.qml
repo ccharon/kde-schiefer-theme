@@ -86,6 +86,14 @@ Item {
             }
         }
     }
+    KeyItem {
+        enabled: item.interactive
+        name: item.title
+        description: item.subTitle
+        hasMenu: true
+        onActivated: item.activate()
+        onMenuRequested: item.contextMenu()
+    }
     PlasmaCore.ToolTipArea {
         anchors.fill: parent
         mainText: item.title

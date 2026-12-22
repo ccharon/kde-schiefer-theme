@@ -31,3 +31,12 @@ msgstr "Knopf öffnet das Programmmenü"
 
 msgid "Click on the ribs shows all windows, the mouse wheel switches the virtual desktop"
 msgstr "Klick auf die Rippen zeigt alle Fenster, das Mausrad wechselt die virtuelle Arbeitsfläche"
+
+msgid "Show Desktop"
+msgstr "Arbeitsfläche anzeigen"
+
+msgid "Program Menu"
+msgstr "Programmmenü"
+
+msgid "Overview of All Windows"
+msgstr "Übersicht aller Fenster"

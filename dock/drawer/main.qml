@@ -405,6 +405,18 @@ PlasmoidItem {
         }
     ]
 
+    // ---------- Keyboard ----------
+    KeyGroup {
+        id: keys
+        content: root
+        leave: root.vertical ? KeyGroup.Vertical : KeyGroup.Horizontal
+    }
+    Keys.onPressed: event => keys.handle(event)
+    function toggleDrawer(byKey) {
+        drawerPopup.openedByKey = byKey && !popup.visible;
+        popup.visible = !popup.visible;
+    }
+
     // ---------- Tab ----------
     // Horizontal panel: reaches into the gaps so neighboring tabs touch, and grows upward
     Item {
@@ -448,7 +460,13 @@ PlasmoidItem {
         MouseArea {
             id: tabMouse
             anchors.fill: parent
-            onClicked: popup.visible = !popup.visible
+            onClicked: root.toggleDrawer(false)
+        }
+        KeyItem {
+            name: i18n("Drawer %1", root.drawerTitle)
+            description: root.drawerAttention ? i18n("Demands attention") : ""
+            role: Accessible.ButtonMenu
+            onActivated: root.toggleDrawer(true)
         }
         // Opening the drawer here would take the drag away from the tab (the popup window gets it)
         DragAndDrop.DropArea {
@@ -528,7 +546,7 @@ PlasmoidItem {
             SystemFace {
                 tray: tray
                 model: trayActive
-                onOpenDrawer: popup.visible = !popup.visible
+                onOpenDrawer: root.toggleDrawer(false)
             }
         }
 
@@ -539,18 +557,25 @@ PlasmoidItem {
             enabled: !root.isSystem
             hoverEnabled: true
             acceptedButtons: Qt.LeftButton | Qt.MiddleButton
-            onClicked: event => {
-                const newInstance = event.button === Qt.MiddleButton || (event.modifiers & Qt.ShiftModifier);
-                if (root.isFolder) {
-                    // folder.url: already resolved ("~/...", relative paths)
-                    if (root.folderUrl) root.launch(folder.url, true); else folderDialog.open();
-                } else if (root.mainUrl) root.launch(root.mainUrl, newInstance);
-                else if (root.isTrash) root.openEntry("trash:/");
-                else if (root.face === "launcher") helper.chooseLauncher("main");
-                else popup.visible = !popup.visible;
-            }
+            onClicked: event => faceArea.press(event.button === Qt.MiddleButton || (event.modifiers & Qt.ShiftModifier), false)
+        }
+        function press(newInstance, byKey) {
+            if (root.isFolder) {
+                // folder.url: already resolved ("~/...", relative paths)
+                if (root.folderUrl) root.launch(folder.url, true); else folderDialog.open();
+            } else if (root.mainUrl) root.launch(root.mainUrl, newInstance);
+            else if (root.isTrash) root.openEntry("trash:/");
+            else if (root.face === "launcher") helper.chooseLauncher("main");
+            else root.toggleDrawer(byKey);
+        }
+        KeyItem {
+            enabled: !root.isSystem
+            name: faceTip.mainText
+            description: faceTip.subText
+            onActivated: modifiers => faceArea.press((modifiers & Qt.ShiftModifier) !== 0, true)
         }
         PlasmaCore.ToolTipArea {
+            id: faceTip
             anchors.fill: parent
             active: !root.isSystem
             mainText: root.isFolder ? (root.folderUrl ? folder.folderName : i18n("No folder chosen"))
@@ -627,6 +652,7 @@ PlasmoidItem {
         // margins and leave out the border facing the panel
         backgroundHints: PlasmaCore.Dialog.NoBackground
         mainItem: DrawerPopup {
+            id: drawerPopup
             drawer: root
             helper: helper
         }

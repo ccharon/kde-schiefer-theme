@@ -42,6 +42,10 @@ Subpanel {
     contentWidth: listWidth
     contentHeight: column.implicitHeight
     onCloseRequested: drawer.closeDrawer()
+    onEndWanted: atEnd => {
+        if (atEnd) folderList.positionViewAtEnd(); else folderList.positionViewAtBeginning();
+        folderList.forceLayout();
+    }
 
     Keys.onEscapePressed: content.Window.window.visible = false
     // popup in the front panel color like CDE drawers (option frontpanel-color)
@@ -150,9 +154,15 @@ Subpanel {
             spacing: 5
             clip: true
             boundsBehavior: Flickable.StopAtBounds
+            // rows next to the visible ones exist, so the arrow keys can reach them
+            cacheBuffer: 4 * content.rowHeight
+            // KeyGroup moves the focus; the list view would give it to its current row
+            keyNavigationEnabled: false
+            currentIndex: -1
             model: content.drawer.isFolder ? content.drawer.folder : null
             QQC2.ScrollBar.vertical: QQC2.ScrollBar { policy: folderList.count > folderList.maxRows ? QQC2.ScrollBar.AlwaysOn : QQC2.ScrollBar.AlwaysOff }
             delegate: EntryRow {
+                required property int index
                 required property string name
                 required property string iconName
                 required property string url
@@ -164,6 +174,7 @@ Subpanel {
                 elide: Text.ElideMiddle
                 info: detail
                 onClicked: content.drawer.openEntry(url)
+                onKeyFocused: folderList.positionViewAtIndex(index, ListView.Contain)
                 Component.onCompleted: content.folderLabel = Math.max(content.folderLabel, Math.min(labelWidth, Kirigami.Units.gridUnit * 20))
             }
         }

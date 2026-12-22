@@ -185,3 +185,9 @@ msgstr[1] "%1 Einträge"
 
 msgid "Empty Trash"
 msgstr "Papierkorb leeren"
+
+msgid "Drawer %1"
+msgstr "Schublade %1"
+
+msgid "Demands attention"
+msgstr "Benötigt Aufmerksamkeit"

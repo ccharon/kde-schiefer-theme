@@ -115,6 +115,20 @@ PlasmoidItem {
     // mouse over the box (Section freezes the "most recently used" order meanwhile)
     readonly property bool hovered: boxHover.hovered
     HoverHandler { id: boxHover }
+
+    // ---------- Keyboard ----------
+    KeyGroup {
+        id: keys
+        content: root
+        leave: root.vertical ? KeyGroup.Vertical : KeyGroup.Horizontal
+    }
+    Keys.onPressed: event => keys.handle(event)
+    readonly property bool keyboardInside: keys.active
+    // scrolls the well so that the entry is in view
+    function reveal(entry) {
+        const top = entry.mapToItem(sections, 0, 0).y;
+        flick.contentY = Math.max(0, Math.max(top + entry.height - flick.height, Math.min(flick.contentY, top)));
+    }
     TaskManager.VirtualDesktopInfo { id: desktopInfo }
     TaskManager.ActivityInfo { id: activityInfo }
 
@@ -133,7 +147,7 @@ PlasmoidItem {
     property string groupTitle: ""
     readonly property bool groupVisible: groupPopup.visible
 
-    function toggleGroup(model, index, anchor) {
+    function toggleGroup(model, index, anchor, byKey) {
         if (groupPopup.visible && groupAnchor === anchor) {
             closeGroup();
             return;
@@ -146,6 +160,7 @@ PlasmoidItem {
         // order by use, frozen while the list is open
         groupSnapshot = groupOrder.usageKeys(model, model.makeModelIndex(index.row));
         groupRanks = groupOrder.ranks(model, model.makeModelIndex(index.row), "", groupSnapshot);
+        groupList.openedByKey = byKey === true;
         groupPopup.visible = true;
     }
     function closeGroup() {
@@ -192,11 +207,12 @@ PlasmoidItem {
         return list;
     }
     // Click on a group: if none of its windows is active, bring the most recently used one
-    // forward; if one is active (or the list is open), open or close the list.
-    function clickGroup(model, index, anchor) {
+    // forward; if one is active (or the list is open), open or close the list. With the keyboard always
+    // the list: no window is active while the panel has the focus.
+    function clickGroup(model, index, anchor, byKey) {
         const list = groupChildren(model, index);
-        if (list.some(w => w.active) || (groupPopup.visible && groupAnchor === anchor) || list.length === 0) {
-            toggleGroup(model, index, anchor);
+        if (byKey || list.some(w => w.active) || (groupPopup.visible && groupAnchor === anchor) || list.length === 0) {
+            toggleGroup(model, index, anchor, byKey);
             return;
         }
         let pick = 0;
@@ -299,6 +315,11 @@ PlasmoidItem {
                 id: boxMenuMouse
                 anchors.fill: parent
                 onPressed: boxMenu.openRelative()
+            }
+            KeyItem {
+                name: i18n("Icon Box Menu")
+                surface: root.boxColor
+                onActivated: boxMenu.openRelative()
             }
             PlasmaExtras.Menu {
                 id: boxMenu

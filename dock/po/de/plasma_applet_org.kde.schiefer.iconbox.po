@@ -130,3 +130,12 @@ msgstr "Icon-Box einrichten …"
 
 msgid "Drop action"
 msgstr "Ablegeaktion"
+
+msgid "Demands attention"
+msgstr "Benötigt Aufmerksamkeit"
+
+msgid "Minimized"
+msgstr "Minimiert"
+
+msgid "Icon Box Menu"
+msgstr "Menü der Icon-Box"

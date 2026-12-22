@@ -28,9 +28,10 @@ settings() {
 }
 colors() { python3 "$ROOT/common/test_colors.py"; }
 greeter() { "$ROOT/greeter/test-keys.sh"; }
+dock() { "$ROOT/dock/test-keys.sh"; }
 
 declare -A pid
-for t in colors greeter decoration settings; do
+for t in colors greeter dock decoration settings; do
     "$t" > "$B/$t.log" 2>&1 &
     pid[$t]=$!
 done

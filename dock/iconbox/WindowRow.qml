@@ -49,6 +49,8 @@ Item {
                 : inGroupPopup ? Kirigami.Theme.backgroundColor : box.wellColor;
         return attention ? Qt.tint(c, Qt.rgba(0.85, 0.6, 0.2, 0.45)) : c;
     }
+    // what the focus frame lies on
+    readonly property color keySurface: base
     readonly property color textColor: active ? box.activeTextColor
                                      : inGroupPopup && flat ? Kirigami.Theme.textColor : box.boxTextColor
 

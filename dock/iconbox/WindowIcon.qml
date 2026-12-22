@@ -35,6 +35,8 @@ Item {
         const c = minimized || sunken ? box.boxColor : box.wellColor;
         return attention ? Qt.tint(c, Qt.rgba(0.85, 0.6, 0.2, 0.45)) : c;
     }
+    // what the focus frame lies on
+    readonly property color keySurface: box.wellColor
     readonly property string title: isGroup ? (model?.AppName || model?.display || "") : (model?.display ?? "")
     // label strip open to the full name (dtwm active icon label)
     readonly property bool labelOpen: active || mouse.containsMouse

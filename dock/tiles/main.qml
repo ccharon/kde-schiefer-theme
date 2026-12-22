@@ -181,6 +181,13 @@ PlasmoidItem {
         }
     ]
 
+    KeyGroup {
+        id: keys
+        content: root
+        leave: root.vertical ? KeyGroup.Vertical : KeyGroup.Horizontal
+    }
+    Keys.onPressed: event => keys.handle(event)
+
     Flow {
         id: flow
         x: root.offsetX
@@ -242,7 +249,17 @@ PlasmoidItem {
                 anchors.fill: parent
                 onClicked: listPopup.visible = !listPopup.visible
             }
+            KeyItem {
+                name: i18n("Status")
+                description: moreTip.mainText
+                role: Accessible.ButtonMenu
+                onActivated: {
+                    listPanel.openedByKey = !listPopup.visible;
+                    listPopup.visible = !listPopup.visible;
+                }
+            }
             PlasmaCore.ToolTipArea {
+                id: moreTip
                 anchors.fill: parent
                 mainText: tray.available ? i18np("%1 more entry", "%1 more entries", root.overflowCount)
                                          : i18n("No system tray in the same panel")

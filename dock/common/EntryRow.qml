@@ -25,7 +25,9 @@ Item {
     readonly property alias iconSlot: slot
     // shown at the right end
     property alias trailing: layout.data
+    // mouse event, or an object with its button and modifiers
     signal clicked(var mouse)
+    signal keyFocused()
 
     readonly property int pad: Kirigami.Units.smallSpacing + 2
     Layout.fillWidth: true
@@ -33,7 +35,7 @@ Item {
 
     EntryFrame {
         anchors.fill: parent
-        hovered: mouse.containsMouse
+        hovered: mouse.containsMouse || key.activeFocus
         pressed: row.sunken || (mouse.pressed && mouse.containsMouse)
     }
     Lamp {
@@ -76,5 +78,16 @@ Item {
         anchors.fill: parent
         hoverEnabled: true
         onClicked: event => row.clicked(event)
+    }
+    KeyItem {
+        id: key
+        name: row.text
+        description: row.info
+        role: Accessible.ListItem
+        frame: false
+        hasMenu: (row.acceptedButtons & Qt.RightButton) !== 0
+        onActivated: modifiers => row.clicked({ button: Qt.LeftButton, modifiers: modifiers })
+        onMenuRequested: row.clicked({ button: Qt.RightButton, modifiers: Qt.NoModifier })
+        onActiveFocusChanged: if (activeFocus) row.keyFocused()
     }
 }

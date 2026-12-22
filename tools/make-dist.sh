@@ -42,7 +42,7 @@ id="$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["KPlugi
 grep -qF "/$id/metadata.json" "$ROOT/lookandfeel/schiefer.desktop/contents/layouts/org.kde.plasma.desktop-layout.js" \
     || { echo "layout script does not look for the backdrop plugin '$id'" >&2; exit 1; }
 # development files that are no use without the repository
-SKIP='(^|/)\.upstream-base/|(^|/)comparison\.png$|^(kstyle|greeter|settings)/test/|^kstyle/(render\.sh$|preview.*\.png$)|^greeter/test-|^plymouth/(build-)?test-plymouth\.sh$|^common/test_colors\.py$'
+SKIP='(^|/)\.upstream-base/|(^|/)comparison\.png$|^(kstyle|greeter|dock|settings)/test/|^kstyle/(render\.sh$|preview.*\.png$)|^(greeter|dock)/test-|^plymouth/(build-)?test-plymouth\.sh$|^common/test_colors\.py$'
 # Ignored files never get in. Untracked ones do, but stop the script below.
 mapfile -t PACK < <(git -C "$ROOT" ls-files --cached --others --exclude-standard -- "${FILES[@]}" | grep -vE "$SKIP" | LC_ALL=C sort -u \
     | while IFS= read -r f; do if [ -e "$ROOT/$f" ] || [ -L "$ROOT/$f" ]; then printf '%s\n' "$f"; fi; done)

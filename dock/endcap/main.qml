@@ -66,11 +66,16 @@ PlasmoidItem {
     }
     // only the left button: the right one keeps Plasma's context menu of the widget
     component ButtonArea: MouseArea {
+        id: buttonMouse
         property Item anchorItem: parent
         anchors.fill: parent
         enabled: root.buttonActive
         acceptedButtons: Qt.LeftButton
         onClicked: root.pressButton(anchorItem)
+        KeyItem {
+            name: root.rightSide ? i18n("Show Desktop") : i18n("Program Menu")
+            onActivated: root.pressButton(buttonMouse.anchorItem)
+        }
     }
     component GripArea: MouseArea {
         anchors.fill: parent
@@ -78,6 +83,10 @@ PlasmoidItem {
         acceptedButtons: Qt.LeftButton
         onClicked: actions.kwinShortcut("Overview")
         onWheel: wheel => root.gripWheel(wheel)
+        KeyItem {
+            name: i18n("Overview of All Windows")
+            onActivated: actions.kwinShortcut("Overview")
+        }
     }
     Plasmoid.icon: "align-horizontal-left"
     toolTipMainText: ""
@@ -90,6 +99,14 @@ PlasmoidItem {
     Layout.maximumHeight: vertical ? thickness : -1
 
     DropShield { row: row }
+
+    KeyGroup {
+        id: keys
+        content: root
+        enabled: root.buttonActive || root.gripActive
+        leave: root.vertical ? KeyGroup.Vertical : KeyGroup.Horizontal
+    }
+    Keys.onPressed: event => keys.handle(event)
 
     // button in the tab row (top, or left on a vertical panel)
     Item {

@@ -4,7 +4,7 @@
  * the active title color, raised form with the 5 px offset of the subpanel form.
  * The caller puts its content in as the default property, sized by contentWidth/contentHeight
  * (the content fills the inner area: anchors.fill: parent).
- * The window menu button sends closeRequested.
+ * The window menu button sends closeRequested. The arrow keys and Tab move between the entries (KeyGroup).
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 import QtQuick
@@ -21,13 +21,29 @@ Item {
     default property alias content: holder.data
     signal closeRequested()
 
+    // set before opening it with the keyboard: the first entry gets the focus
+    property bool openedByKey: false
+
     // takes the keyboard focus when its popup opens, so the caller's Escape handler runs
     focus: true
     Connections {
         target: sub.Window.window
         function onVisibleChanged() {
             if (sub.Window.window?.visible) sub.forceActiveFocus();
+            else sub.openedByKey = false;
         }
+        // the rows of a list view exist from its first frame on, those of a folder once it is read
+        function onAfterAnimating() {
+            if (sub.openedByKey && sub.Window.window?.visible && keys.enterEnd(false)) sub.openedByKey = false;
+        }
+    }
+
+    // see KeyGroup.endWanted
+    signal endWanted(bool atEnd)
+    KeyGroup { id: keys; content: holder; onEndWanted: atEnd => sub.endWanted(atEnd) }
+    Keys.onPressed: event => {
+        openedByKey = false;
+        keys.handle(event);
     }
 
     // outer frame 1 px, form bevel 1 px, then the 5 px offset of the subpanel form

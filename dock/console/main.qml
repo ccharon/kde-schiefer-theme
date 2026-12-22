@@ -151,6 +151,13 @@ PlasmoidItem {
 
     Helper { id: helper }
 
+    KeyGroup {
+        id: keys
+        content: root
+        leave: row.vertical ? KeyGroup.Vertical : KeyGroup.Horizontal
+    }
+    Keys.onPressed: event => keys.handle(event)
+
     TaskManager.VirtualDesktopInfo { id: desktopInfo }
     TaskManager.ActivityInfo { id: activityInfo }
     TaskManager.TasksModel {
@@ -203,6 +210,7 @@ PlasmoidItem {
             crisp: true
         }
         MouseArea { id: pbMouse; anchors.fill: parent; onClicked: pb.clicked() }
+        KeyItem { name: pb.tip; description: pb.subTip; frameMargin: pb.flat ? -3 : 1; onActivated: pb.clicked() }
         PlasmaCore.ToolTipArea { anchors.fill: parent; mainText: pb.tip; subText: pb.subTip; location: Plasmoid.location }
     }
 
@@ -305,6 +313,14 @@ PlasmoidItem {
                         id: deskMouse
                         anchors.fill: parent
                         onClicked: helper.setCurrentDesktop(desk.desktopId)
+                    }
+                    KeyItem {
+                        name: desktopInfo.desktopNames[desk.index] ?? ""
+                        role: Accessible.RadioButton
+                        checkable: true
+                        checked: desk.current
+                        surface: desk.color
+                        onActivated: helper.setCurrentDesktop(desk.desktopId)
                     }
                     DropArea {
                         id: dropArea
@@ -410,7 +426,12 @@ PlasmoidItem {
                             : i18np("%1 more window", "%1 more windows", root.taskCount - root.shownTasks)
                     }
                 }
-                MouseArea { id: moreMouse; anchors.fill: parent; onClicked: overflowPopup.visible = !overflowPopup.visible }
+                MouseArea { id: moreMouse; anchors.fill: parent; onClicked: overflowPopup.toggle(false) }
+                KeyItem {
+                    name: i18np("%1 more window", "%1 more windows", root.taskCount - root.shownTasks)
+                    role: Accessible.ButtonMenu
+                    onActivated: overflowPopup.toggle(true)
+                }
             }
         }
 
@@ -485,15 +506,34 @@ PlasmoidItem {
         location: Plasmoid.location
         visualParent: moreButton
         backgroundHints: PlasmaCore.Dialog.SolidBackground
+        // the list is filled before the popup opens: the dialog takes its size from it
+        property bool filled: false
+        function toggle(byKey) {
+            if (visible) {
+                visible = false;
+                return;
+            }
+            filled = true;
+            overflowList.forceLayout();
+            visible = true;
+            overflowList.forceActiveFocus();
+            if (byKey) overflowKeys.enterEnd(false);
+        }
+        onVisibleChanged: if (!visible) filled = false
         mainItem: Column {
+            id: overflowList
             spacing: root.sp
+            focus: true
+            KeyGroup { id: overflowKeys; content: overflowList }
+            Keys.onPressed: event => overflowKeys.handle(event)
+            Keys.onEscapePressed: overflowPopup.visible = false
             width: root.taskWidth + Kirigami.Units.gridUnit * 4
             // popup in the front panel color like CDE drawers (option frontpanel-color)
             Kirigami.Theme.inherit: !Scheme.usePanelColor
             Kirigami.Theme.backgroundColor: Scheme.usePanelColor ? Scheme.panelColor : undefined
             FrameTint {}
             Repeater {
-                model: overflowPopup.visible ? tasksModel : null
+                model: overflowPopup.filled ? tasksModel : null
                 delegate: TaskButton {
                     tasksModel: tasksModel
                     width: parent.width

@@ -85,10 +85,10 @@ Column {
     // display order: rank per model row (TaskOrder); recomputed when the model changes
     TaskOrder { id: order }
     property var ranks: []
-    // "lastActivated": programs do not move while the mouse is over the box (the clicked one
-    // would jump away); the times are taken when the mouse enters, the new order shows after it leaves
+    // "lastActivated": programs do not move while the mouse or the keyboard focus is in the box (the
+    // clicked one would jump away); the times are taken when it enters, the new order shows after it leaves
     property var frozenTimes: null
-    readonly property bool freeze: (box.hovered || box.groupVisible) && box.cfg.sortMode === "lastActivated"
+    readonly property bool freeze: (box.hovered || box.keyboardInside || box.groupVisible) && box.cfg.sortMode === "lastActivated"
     onFreezeChanged: {
         frozenTimes = freeze ? order.clusterTimes(tasksModel) : null;
         rankTimer.restart();
