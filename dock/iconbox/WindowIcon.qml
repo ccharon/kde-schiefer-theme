@@ -137,31 +137,9 @@ Item {
             color: strip.stripText
         }
     }
-    MouseArea {
+    WindowMouse {
         id: mouse
         anchors.fill: parent
-        hoverEnabled: true
-        acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
-        // wheel on a group: through its windows; elsewhere the box scrolls
-        onWheel: wheel => {
-            if (!win.isGroup) { wheel.accepted = false; return; }
-            const n = win.box.wheelSteps(wheel.angleDelta.y || wheel.angleDelta.x, win);
-            if (n !== 0) win.box.cycleGroup(win.tasksModel, win.modelIndex, n < 0 ? 1 : -1);
-        }
-        onClicked: event => {
-            if (event.button === Qt.RightButton) {
-                win.box.showMenu(win.tasksModel, win.modelIndex, win);
-            } else if (win.isGroup) {
-                if (event.button === Qt.MiddleButton) win.tasksModel.requestNewInstance(win.modelIndex);
-                else win.box.clickGroup(win.tasksModel, win.modelIndex, win);
-            } else if (event.button === Qt.MiddleButton) {
-                // middle click closes the window
-                win.tasksModel.requestClose(win.modelIndex);
-            } else if (win.active && !win.minimized) {
-                win.tasksModel.requestToggleMinimized(win.modelIndex);
-            } else {
-                win.tasksModel.requestActivate(win.modelIndex);
-            }
-        }
+        entry: win
     }
 }

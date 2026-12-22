@@ -13,6 +13,7 @@
 
 #include <QDir>
 #include <QFile>
+#include <QRegularExpression>
 #include <QStandardPaths>
 
 #include <pwd.h>
@@ -64,13 +65,21 @@ QUrl SchieferFolder::url() const
     return m_url;
 }
 
-void SchieferFolder::setUrl(const QUrl &rawUrl)
+QString SchieferFolder::location() const
 {
-    QUrl url = rawUrl;
-    // allow "~/..." and bare paths (QUrl then keeps the text unchanged as the path)
-    if (url.scheme().isEmpty() && !url.isEmpty()) {
-        url = urlFromUserPath(url.path());
+    return m_location;
+}
+
+void SchieferFolder::setLocation(const QString &location)
+{
+    if (location == m_location) {
+        return;
     }
+    m_location = location;
+    Q_EMIT locationChanged();
+    // a path stays raw text: QUrl would cut it at "#" or "?"
+    static const QRegularExpression scheme(QStringLiteral("^[A-Za-z][A-Za-z0-9+.-]*:/"));
+    const QUrl url = location.isEmpty() ? QUrl() : scheme.match(location).hasMatch() ? QUrl(location) : urlFromUserPath(location);
     if (url == m_url) {
         return;
     }

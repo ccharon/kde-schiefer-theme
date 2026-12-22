@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
 // Schiefer dock: create a sample front panel (Plasma script for evaluateScript)
 // Removes existing panels at the bottom, left and right and rebuilds them:
 // dock at the bottom, control panel with status tiles and icon box at the top left.
@@ -14,23 +15,34 @@ var kept = {};
 var keptDrawers = [];
 var DRAWER = "org.kde.schiefer.drawer";
 var keepTypes = ["org.kde.schiefer.tiles", "org.kde.plasma.systemtray", "org.kde.schiefer.iconbox", "org.kde.schiefer.console", DRAWER];
+function readGroup(w, group) {
+    w.currentConfigGroup = group;
+    var cfg = {};
+    w.configKeys.forEach(function (k) { cfg[k] = w.readConfig(k); });
+    return cfg;
+}
+// a config group with all its subgroups: [{ group: path, cfg }]
+function readTree(w, group) {
+    var tree = [{ group: group, cfg: readGroup(w, group) }];
+    // copied: configGroups follows the current group
+    Array.prototype.slice.call(w.configGroups).forEach(function (g) { tree = tree.concat(readTree(w, group.concat([g]))); });
+    return tree;
+}
 panels().forEach(function (p) {
     if (["bottom", "left", "right"].indexOf(p.location) < 0) return;
     p.widgets().forEach(function (w) {
         if (keepTypes.indexOf(w.type) < 0) return;
-        w.currentConfigGroup = ["General"];
-        var cfg = {};
-        w.configKeys.forEach(function (k) { cfg[k] = w.readConfig(k); });
+        var cfg = readGroup(w, ["General"]);
         if (w.type == DRAWER) {
-            keptDrawers.push(cfg);
+            keptDrawers.push({ general: cfg, meter: readTree(w, ["Meter"]) });
         } else {
             if (!kept[w.type]) kept[w.type] = [];
             kept[w.type].push({ location: p.location, cfg: cfg });
         }
     });
 });
-function apply(w, cfg) {
-    w.currentConfigGroup = ["General"];
+function apply(w, cfg, group) {
+    w.currentConfigGroup = group || ["General"];
     for (var k in cfg) w.writeConfig(k, cfg[k]);
 }
 // skip: { location, keys }: keys dropped when the old widget sat in a panel at another edge
@@ -50,7 +62,7 @@ function T(de, en) { return { text: german ? de : en, all: [de, en] }; }
 
 function takeDrawer(face, title) {
     for (var i = 0; i < keptDrawers.length; ++i) {
-        var c = keptDrawers[i];
+        var c = keptDrawers[i].general;
         var t = c.title ? String(c.title) : "";
         var f = c.face ? String(c.face) : "launcher";
         if (title ? title.all.indexOf(t) >= 0 : (t == "" && f == face)) return keptDrawers.splice(i, 1)[0];
@@ -85,7 +97,11 @@ function drawer(face, main, list, title) {
     if (list.length) w.writeConfig("drawerUrls", list);
     if (title) w.writeConfig("title", title.text);
     var old = takeDrawer(face, title);
-    if (old) apply(w, old);
+    if (old) {
+        // sensors, face and colors of the performance meter
+        old.meter.forEach(function (m) { apply(w, m.cfg, m.group); });
+        apply(w, old.general);
+    }
     // a kept launcher drawer for trash:/ becomes the trash view
     if (face == "trash" && String(w.readConfig("mainUrl", "")) == "trash:/") {
         w.writeConfig("face", "trash");
@@ -105,7 +121,7 @@ drawer("clock", pick("org.kde.kclock"), only("org.kde.kclock"), T("Uhr", "Clock"
 drawer("date", pick("org.kde.merkuro.calendar", "org.kde.korganizer"), only("org.kde.merkuro.calendar", "org.kde.korganizer", "org.kde.kcalc"), T("Kalender", "Calendar"));
 // folder drawer: contents of the desktop folder
 var desk = drawer("folder", "", [], null);
-if (!desk.readConfig("folderUrl")) desk.writeConfig("folderUrl", "file://" + encodeURI(userDataPath("desktop")));
+if (!desk.readConfig("folderUrl")) desk.writeConfig("folderUrl", "file://" + encodeURI(userDataPath("desktop")).replace(/[#?]/g, encodeURIComponent));
 drawer("launcher", pick("org.kde.konsole"), only("org.kde.spectacle", "org.kde.plasma-systemmonitor"), T("Werkzeuge", "Tools"));
 drawer("launcher", pick("org.kde.dolphin"), only("org.kde.krusader", "org.kde.kfind", "org.kde.ark", "org.kde.filelight"), T("Dateien", "Files"));
 drawer("launcher", pick("systemsettings", "kdesystemsettings"), only("org.kde.kinfocenter", "org.kde.plasma-systemmonitor", "org.kde.discover", "org.kde.kmenuedit"), T("Einstellungen", "Settings"));

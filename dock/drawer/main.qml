@@ -312,7 +312,7 @@ PlasmoidItem {
     // ---------- Folder (face "folder" only) ----------
     FolderModel {
         id: folder
-        url: root.isFolder ? root.folderUrl : ""
+        location: root.isFolder ? root.folderUrl : ""
     }
     readonly property alias folder: folder
     Dialogs.FolderDialog {
@@ -567,6 +567,7 @@ PlasmoidItem {
                    : root.mainUrl ? [root.mainData.genericName ?? "",
                                      root.runningCount(root.mainUrl) > 0 ? i18n("Running. Click brings it forward, middle click opens a new window.") : ""].filter(t => t).join("\n")
                    : i18n("Click or drag an application here")
+            textFormat: Text.PlainText
             location: Plasmoid.location
         }
         DragAndDrop.DropArea {

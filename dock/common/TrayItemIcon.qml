@@ -89,7 +89,11 @@ Item {
     PlasmaCore.ToolTipArea {
         anchors.fill: parent
         mainText: item.title
-        subText: item.subTitle
+        // Always escaped for applets that ask for plain text (clipboard, media player): Plasma's tooltip
+        // sets the text before the format, so untrusted markup would be read once as rich text.
+        readonly property bool plain: item.appletItem?.toolTipTextFormat === Text.PlainText
+        subText: plain ? item.subTitle.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/\n/g, "<br>") : item.subTitle
+        textFormat: plain ? Text.StyledText : (item.appletItem?.toolTipTextFormat ?? Text.AutoText)
         location: Plasmoid.location
         active: item.interactive && !item.expanded
     }

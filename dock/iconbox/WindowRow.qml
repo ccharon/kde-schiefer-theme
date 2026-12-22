@@ -126,33 +126,11 @@ Item {
         }
     }
 
-    MouseArea {
+    WindowMouse {
         id: mouse
         anchors.fill: parent
-        hoverEnabled: true
-        acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
-        // wheel on a group: through its windows; elsewhere the box scrolls
-        onWheel: wheel => {
-            if (!row.isGroup) { wheel.accepted = false; return; }
-            const n = row.box.wheelSteps(wheel.angleDelta.y || wheel.angleDelta.x, row);
-            if (n !== 0) row.box.cycleGroup(row.tasksModel, row.modelIndex, n < 0 ? 1 : -1);
-        }
-        onClicked: event => {
-            if (event.button === Qt.RightButton) {
-                row.box.showMenu(row.tasksModel, row.modelIndex, row);
-            } else if (row.isGroup) {
-                if (event.button === Qt.MiddleButton) row.tasksModel.requestNewInstance(row.modelIndex);
-                else row.box.clickGroup(row.tasksModel, row.modelIndex, row);
-            } else if (event.button === Qt.MiddleButton) {
-                // middle click closes the window
-                row.tasksModel.requestClose(row.modelIndex);
-            } else if (row.active && !row.minimized) {
-                row.tasksModel.requestToggleMinimized(row.modelIndex);
-            } else {
-                row.tasksModel.requestActivate(row.modelIndex);
-                if (row.inGroupPopup) row.box.closeGroup();
-            }
-        }
+        entry: row
+        inGroupPopup: row.inGroupPopup
     }
 
     Timer {

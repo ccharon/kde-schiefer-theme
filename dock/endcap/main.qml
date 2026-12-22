@@ -57,16 +57,10 @@ PlasmoidItem {
         if (rightSide) actions.kwinShortcut("Show Desktop");
         else actions.programMenu(Plasmoid, anchor);
     }
-    // one switch per notch (120); touchpads send many small steps
-    property int wheelAcc: 0
+    WheelNotch { id: notch }
     // ribs: click shows all windows, the wheel switches the virtual desktop
     function gripWheel(wheel) {
-        const delta = wheel.angleDelta.y || wheel.angleDelta.x;
-        if (delta === 0) return;
-        if ((delta > 0) !== (wheelAcc > 0)) wheelAcc = 0;
-        wheelAcc += delta;
-        const steps = Math.trunc(wheelAcc / 120);
-        wheelAcc -= steps * 120;
+        const steps = notch.steps(wheel.angleDelta, null);
         for (let i = 0; i < Math.abs(steps); ++i)
             actions.kwinShortcut(steps > 0 ? "Switch to Previous Desktop" : "Switch to Next Desktop");
     }

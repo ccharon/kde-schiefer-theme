@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
 // Schiefer dock: add end pieces on the left and right of the existing bottom panel
 // without rebuilding the panel (the drawer settings are kept)
 panels().forEach(function (p) {

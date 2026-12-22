@@ -6,7 +6,7 @@
  * color, pressing sinks the entry. Spacing 5 px as in the subpanel form. Drawers whose entries
  * can light an indicator lamp indent them by 15 px for the lamp, as dtwm does for monitors.
  * The dialog has no Plasma background; frame, title bar and form come from common/Subpanel.qml,
- * the entry frame from common/EntryFrame.qml.
+ * the entries from common/EntryRow.qml.
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 pragma ComponentBehavior: Bound
@@ -33,7 +33,9 @@ Subpanel {
     // launcher and system entries can light a lamp, folder entries cannot
     readonly property int lampIndent: drawer.isFolder ? 0 : 15
     readonly property int listWidth: lampIndent + Math.max(chartHolder.wantedWidth, Kirigami.Units.gridUnit * (drawer.isMeter ? 18 : drawer.isSystem ? 15 : 11), maxLabel + Kirigami.Units.iconSizes.medium + 4 * Kirigami.Units.largeSpacing)
-    property int maxLabel: 0
+    // every entry counts, visible or not; a list view only knows the rows built so far
+    readonly property real maxLabel: Math.max(folderLabel, ...Array.from(column.children, c => c.labelWidth ?? 0))
+    property real folderLabel: 0
 
     // frame, dtwm title bar and form: common/Subpanel.qml
     title: drawer.drawerTitle
@@ -83,148 +85,58 @@ Subpanel {
         }
 
         // trash drawer: empty the trash (asks first, as Dolphin does)
-        Item {
-            Layout.fillWidth: true
+        EntryRow {
             Layout.leftMargin: content.lampIndent
             visible: content.drawer.isTrash
             enabled: content.drawer.trashState.count > 0
             opacity: enabled ? 1 : 0.5
-            implicitHeight: content.rowHeight
-            EntryFrame {
-                anchors.fill: parent
-                hovered: emptyMouse.containsMouse
-                pressed: emptyMouse.pressed && emptyMouse.containsMouse
-            }
-            RowLayout {
-                anchors.fill: parent
-                anchors.margins: Kirigami.Units.smallSpacing + 2
-                spacing: Kirigami.Units.largeSpacing
-                Kirigami.Icon {
-                    Layout.preferredWidth: Kirigami.Units.iconSizes.medium
-                    Layout.preferredHeight: Kirigami.Units.iconSizes.medium
-                    source: "trash-empty"
-                }
-                EntryLabel {
-                    Layout.fillWidth: true
-                    text: i18n("Empty Trash")
-                    elide: Text.ElideRight
-                    Component.onCompleted: content.maxLabel = Math.max(content.maxLabel, implicitWidth)
-                }
-            }
-            MouseArea {
-                id: emptyMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                onClicked: {
-                    content.drawer.closeDrawer();
-                    content.drawer.trashState.emptyTrash();
-                }
+            iconSource: "trash-empty"
+            text: i18n("Empty Trash")
+            onClicked: {
+                content.drawer.closeDrawer();
+                content.drawer.trashState.emptyTrash();
             }
         }
 
         // system drawer: system tray entries
         Repeater {
             model: content.drawer.isSystem ? content.drawer.trayAllModel : null
-            delegate: Item {
+            delegate: EntryRow {
                 id: trayRow
                 required property var model
                 required property int index
-                Layout.fillWidth: true
                 Layout.leftMargin: content.lampIndent
-                implicitHeight: content.rowHeight
+                lampX: -content.lampIndent - 3
+                text: model.displayText ?? ""
+                // short info (for example volume, battery level) if it differs from the name
+                info: trayIcon.title !== model.displayText ? trayIcon.title : trayIcon.subTitle
+                sunken: trayIcon.expanded
+                attention: model.status === PlasmaCore.Types.NeedsAttentionStatus
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                onClicked: event => event.button === Qt.RightButton ? trayIcon.contextMenu() : trayIcon.activate()
 
-                EntryFrame {
+                TrayItemIcon {
+                    id: trayIcon
+                    parent: trayRow.iconSlot
                     anchors.fill: parent
-                    hovered: trayMouse.containsMouse
-                    pressed: (trayMouse.pressed && trayMouse.containsMouse) || trayIcon.expanded
-                }
-                // CDE indicator lamp of a monitored control: lit while the entry wants attention
-                Lamp {
-                    x: -content.lampIndent - 3
-                    anchors.verticalCenter: parent.verticalCenter
-                    height: Math.round(parent.height * 0.5)
-                    on: trayRow.model.status === PlasmaCore.Types.NeedsAttentionStatus
-                }
-                RowLayout {
-                    anchors.fill: parent
-                    anchors.margins: Kirigami.Units.smallSpacing + 2
-                    spacing: Kirigami.Units.largeSpacing
-                    TrayItemIcon {
-                        id: trayIcon
-                        Layout.preferredWidth: Kirigami.Units.iconSizes.medium
-                        Layout.preferredHeight: Kirigami.Units.iconSizes.medium
-                        model: trayRow.model
-                        index: trayRow.index
-                        tray: content.drawer.tray
-                        interactive: false
-                        onActivated: opensPopup => { if (!opensPopup) Qt.callLater(content.drawer.closeDrawer); }
-                    }
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: 0
-                        EntryLabel {
-                            Layout.fillWidth: true
-                            text: trayRow.model.displayText ?? ""
-                            elide: Text.ElideRight
-                            Component.onCompleted: content.maxLabel = Math.max(content.maxLabel, implicitWidth)
-                        }
-                        EntryLabel {
-                            Layout.fillWidth: true
-                            // short info (for example volume, battery level) if it differs from the name
-                            readonly property string info: trayIcon.title !== trayRow.model.displayText ? trayIcon.title : trayIcon.subTitle
-                            visible: text.length > 0
-                            text: info.split("\n")[0]
-                            font: Kirigami.Theme.smallFont
-                            opacity: 0.7
-                            elide: Text.ElideRight
-                        }
-                    }
-                }
-                MouseArea {
-                    id: trayMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    acceptedButtons: Qt.LeftButton | Qt.RightButton
-                    onClicked: event => event.button === Qt.RightButton ? trayIcon.contextMenu() : trayIcon.activate()
+                    model: trayRow.model
+                    index: trayRow.index
+                    tray: content.drawer.tray
+                    interactive: false
+                    onActivated: opensPopup => { if (!opensPopup) Qt.callLater(content.drawer.closeDrawer); }
                 }
             }
         }
 
         // system drawer: configure the system tray
-        Item {
-            Layout.fillWidth: true
+        EntryRow {
             Layout.leftMargin: content.lampIndent
             visible: content.drawer.isSystem
-            implicitHeight: content.rowHeight
-            EntryFrame {
-                anchors.fill: parent
-                hovered: cfgMouse.containsMouse
-                pressed: cfgMouse.pressed && cfgMouse.containsMouse
-            }
-            RowLayout {
-                anchors.fill: parent
-                anchors.margins: Kirigami.Units.smallSpacing + 2
-                spacing: Kirigami.Units.largeSpacing
-                Kirigami.Icon {
-                    Layout.preferredWidth: Kirigami.Units.iconSizes.medium
-                    Layout.preferredHeight: Kirigami.Units.iconSizes.medium
-                    source: "configure"
-                }
-                EntryLabel {
-                    Layout.fillWidth: true
-                    text: i18n("Configure System Tray…")
-                    elide: Text.ElideRight
-                    Component.onCompleted: content.maxLabel = Math.max(content.maxLabel, implicitWidth)
-                }
-            }
-            MouseArea {
-                id: cfgMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                onClicked: {
-                    content.drawer.closeDrawer();
-                    content.drawer.tray.configureTray();
-                }
+            iconSource: "configure"
+            text: i18n("Configure System Tray…")
+            onClicked: {
+                content.drawer.closeDrawer();
+                content.drawer.tray.configureTray();
             }
         }
 
@@ -240,56 +152,24 @@ Subpanel {
             boundsBehavior: Flickable.StopAtBounds
             model: content.drawer.isFolder ? content.drawer.folder : null
             QQC2.ScrollBar.vertical: QQC2.ScrollBar { policy: folderList.count > folderList.maxRows ? QQC2.ScrollBar.AlwaysOn : QQC2.ScrollBar.AlwaysOff }
-            delegate: Item {
-                id: fileEntry
+            delegate: EntryRow {
                 required property string name
                 required property string iconName
                 required property string url
-                required property bool isDir
                 required property string detail
                 width: folderList.width - (folderList.count > folderList.maxRows ? Kirigami.Units.gridUnit : 0)
                 height: content.rowHeight
-
-                EntryFrame {
-                    anchors.fill: parent
-                    hovered: fileMouse.containsMouse
-                    pressed: fileMouse.pressed && fileMouse.containsMouse
-                }
-                RowLayout {
-                    anchors.fill: parent
-                    anchors.margins: Kirigami.Units.smallSpacing + 2
-                    spacing: Kirigami.Units.largeSpacing
-                    Kirigami.Icon {
-                        Layout.preferredWidth: Kirigami.Units.iconSizes.medium
-                        Layout.preferredHeight: Kirigami.Units.iconSizes.medium
-                        source: fileEntry.iconName
-                    }
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: 0
-                        EntryLabel {
-                            Layout.fillWidth: true
-                            text: fileEntry.name
-                            elide: Text.ElideMiddle
-                            Component.onCompleted: content.maxLabel = Math.max(content.maxLabel, Math.min(implicitWidth, Kirigami.Units.gridUnit * 20))
-                        }
-                        EntryLabel {
-                            Layout.fillWidth: true
-                            visible: text.length > 0
-                            text: fileEntry.detail
-                            font: Kirigami.Theme.smallFont
-                            opacity: 0.7
-                            elide: Text.ElideRight
-                        }
-                    }
-                }
-                MouseArea {
-                    id: fileMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    onClicked: content.drawer.openEntry(fileEntry.url)
-                }
+                iconSource: iconName
+                text: name
+                elide: Text.ElideMiddle
+                info: detail
+                onClicked: content.drawer.openEntry(url)
+                Component.onCompleted: content.folderLabel = Math.max(content.folderLabel, Math.min(labelWidth, Kirigami.Units.gridUnit * 20))
             }
+        }
+        Connections {
+            target: content.drawer.folder
+            function onUrlChanged() { content.folderLabel = 0; }
         }
         PlasmaComponents3.Label {
             textFormat: Text.PlainText
@@ -302,45 +182,23 @@ Subpanel {
         }
 
         // drop field ("Install Icon"); sinks while something is dragged over it (XmDRAG_UNDER_SHADOW_IN)
-        Item {
+        EntryRow {
+            id: dropField
             visible: !content.drawer.isSystem && !content.drawer.isFolder
-            Layout.fillWidth: true
-            implicitHeight: content.rowHeight
-            EntryFrame {
-                anchors.fill: parent
-                hovered: dropMouse.containsMouse
-                pressed: (dropMouse.pressed && dropMouse.containsMouse) || dropZone.urlDragInside
-            }
-            RowLayout {
-                anchors.fill: parent
-                anchors.margins: Kirigami.Units.smallSpacing + 2
-                spacing: Kirigami.Units.largeSpacing
-                Item {
-                    Layout.preferredWidth: Kirigami.Units.iconSizes.medium
-                    Layout.preferredHeight: Kirigami.Units.iconSizes.medium
-                    // whole icon pixels that fit the icon field, placed on device pixels
-                    CdePixmap {
-                        readonly property real dpr: Window.window?.devicePixelRatio ?? Screen.devicePixelRatio
-                        wantedScale: Math.max(1, Math.floor(parent.width * dpr / 32))
-                        x: Math.round((parent.width - width) / 2 * dpr) / dpr
-                        y: Math.round((parent.height - height) / 2 * dpr) / dpr
-                        width: implicitWidth
-                        height: implicitHeight
-                        source: ":/schiefer/cde/Fpdropz.m.pm"
-                        base: Kirigami.Theme.backgroundColor
-                    }
-                }
-                EntryLabel {
-                    Layout.fillWidth: true
-                    text: i18n("Install Icon")
-                    elide: Text.ElideRight
-                }
-            }
-            MouseArea {
-                id: dropMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                onClicked: content.helper.chooseLauncher("drawer")
+            text: i18n("Install Icon")
+            sunken: dropZone.urlDragInside
+            onClicked: content.helper.chooseLauncher("drawer")
+            // whole icon pixels that fit the icon field, placed on device pixels
+            CdePixmap {
+                parent: dropField.iconSlot
+                readonly property real dpr: Window.window?.devicePixelRatio ?? Screen.devicePixelRatio
+                wantedScale: Math.max(1, Math.floor(parent.width * dpr / 32))
+                x: Math.round((parent.width - width) / 2 * dpr) / dpr
+                y: Math.round((parent.height - height) / 2 * dpr) / dpr
+                width: implicitWidth
+                height: implicitHeight
+                source: ":/schiefer/cde/Fpdropz.m.pm"
+                base: Kirigami.Theme.backgroundColor
             }
             DragAndDrop.DropArea {
                 id: dropZone
@@ -368,65 +226,34 @@ Subpanel {
 
         Repeater {
             model: content.drawer.drawerUrls
-            delegate: Item {
+            delegate: EntryRow {
                 id: entry
                 required property string modelData
                 required property int index
-                readonly property var info: content.helper.launcherData(modelData)
+                readonly property var launcher: content.helper.launcherData(modelData)
                 readonly property var windows: content.drawer.windowsOf(modelData)
                 readonly property int running: windows.windows.length
                 // open windows for the context menu, read when it opens
                 property var menuWindows: []
 
-                Layout.fillWidth: true
                 Layout.leftMargin: content.lampIndent
-                implicitHeight: content.rowHeight
-
-                EntryFrame {
-                    anchors.fill: parent
-                    hovered: mouse.containsMouse
-                    pressed: (mouse.pressed && mouse.containsMouse) || entryDrop.dragInside
+                lampX: -content.lampIndent - 3
+                iconSource: launcher.icon
+                text: launcher.name
+                sunken: entryDrop.dragInside
+                attention: windows.attention
+                acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
+                trailing: RunningMark {
+                    Layout.alignment: Qt.AlignVCenter
+                    visible: entry.running > 0
                 }
-                Lamp {
-                    x: -content.lampIndent - 3
-                    anchors.verticalCenter: parent.verticalCenter
-                    height: Math.round(parent.height * 0.5)
-                    on: entry.windows.attention
-                }
-                RowLayout {
-                    anchors.fill: parent
-                    anchors.margins: Kirigami.Units.smallSpacing + 2
-                    spacing: Kirigami.Units.largeSpacing
-                    Kirigami.Icon {
-                        Layout.preferredWidth: Kirigami.Units.iconSizes.medium
-                        Layout.preferredHeight: Kirigami.Units.iconSizes.medium
-                        source: entry.info.icon
-                    }
-                    EntryLabel {
-                        Layout.fillWidth: true
-                        text: entry.info.name
-                        elide: Text.ElideRight
-                        Component.onCompleted: content.maxLabel = Math.max(content.maxLabel, implicitWidth)
-                    }
-                    RunningMark {
-                        Layout.alignment: Qt.AlignVCenter
-                        visible: entry.running > 0
-                    }
-                }
-                MouseArea {
-                    id: mouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
-                    onClicked: mouseEvent => {
-                        if (mouseEvent.button === Qt.RightButton) {
-                            entry.menuWindows = content.drawer.windowsNow(entry.modelData).windows;
-                            menu.visualParent = entry;
-                            menu.openRelative();
-                        } else {
-                            content.drawer.launch(entry.modelData, mouseEvent.button === Qt.MiddleButton
-                                                                   || (mouseEvent.modifiers & Qt.ShiftModifier));
-                        }
+                onClicked: event => {
+                    if (event.button === Qt.RightButton) {
+                        entry.menuWindows = content.drawer.windowsNow(entry.modelData).windows;
+                        menu.visualParent = entry;
+                        menu.openRelative();
+                    } else {
+                        content.drawer.launch(entry.modelData, event.button === Qt.MiddleButton || (event.modifiers & Qt.ShiftModifier));
                     }
                 }
                 // launchers are inserted here, other files go to the entry (open with it, copy into it)

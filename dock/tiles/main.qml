@@ -276,103 +276,40 @@ PlasmoidItem {
 
             ColumnLayout {
                 id: list
-                property int maxLabel: 0
+                readonly property real maxLabel: Math.max(0, ...Array.from(children, c => (c.item ?? c).labelWidth ?? 0))
                 width: Math.max(Kirigami.Units.gridUnit * 15, maxLabel + Kirigami.Units.iconSizes.medium + 4 * Kirigami.Units.largeSpacing)
                 height: implicitHeight
                 spacing: 3
 
-                component ListRow: Item {
-                    id: row
-                    property alias iconSource: rowIcon.source
-                    property alias text: rowLabel.text
-                    property string info
-                    property bool sunken: false
-                    property bool attention: false
-                    signal clicked(var mouse)
-                    signal labelWidth(int w)
-                    Layout.fillWidth: true
-                    implicitHeight: Kirigami.Units.iconSizes.medium + 2 * Kirigami.Units.smallSpacing + 4
-                    // flat entry as in a CDE subpanel: focus frame on hover, sunken while pressed
-                    EntryFrame {
-                        anchors.fill: parent
-                        hovered: rowMouse.containsMouse
-                        pressed: row.sunken || (rowMouse.pressed && rowMouse.containsMouse)
-                    }
-                    // CDE indicator lamp: lit while the entry wants attention
-                    Lamp {
-                        x: 2
-                        anchors.verticalCenter: parent.verticalCenter
-                        height: Math.round(parent.height * 0.5)
-                        on: row.attention
-                    }
-                    // icon slot on the left; entries put their TrayItemIcon there (iconSlot)
-                    readonly property alias iconSlot: slot
-                    Item {
-                        id: slot
-                        x: Kirigami.Units.smallSpacing + 2
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: Kirigami.Units.iconSizes.medium
-                        height: width
-                        Kirigami.Icon { id: rowIcon; anchors.fill: parent; visible: source !== "" }
-                    }
-                    ColumnLayout {
-                        x: slot.x + slot.width + Kirigami.Units.largeSpacing
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: parent.width - x - Kirigami.Units.smallSpacing - 2
-                        spacing: 0
-                        EntryLabel {
-                            id: rowLabel
-                            Layout.fillWidth: true
-                            elide: Text.ElideRight
-                            Component.onCompleted: row.labelWidth(implicitWidth)
-                        }
-                        EntryLabel {
-                            Layout.fillWidth: true
-                            visible: text.length > 0
-                            text: row.info.split("\n")[0]
-                            font: Kirigami.Theme.smallFont
-                            opacity: 0.7
-                            elide: Text.ElideRight
-                        }
-                    }
-                    MouseArea {
-                        id: rowMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        acceptedButtons: Qt.LeftButton | Qt.RightButton
-                        onClicked: mouse => row.clicked(mouse)
-                    }
-                }
-
                 // active entries that got no tile, then the others
                 Component {
                     id: listEntry
-                    ListRow {
-                            id: entry
-                            // from the enclosing Loader (repeater delegate)
-                            readonly property var model: parent?.model ?? null
-                            readonly property int index: parent?.index ?? -1
-                            text: model?.displayText ?? ""
-                            info: entryIcon.title !== text ? entryIcon.title : entryIcon.subTitle
-                            sunken: entryIcon.expanded
-                            // effectiveStatus folds NeedsAttention into Active
-                            attention: model?.status === PlasmaCore.Types.NeedsAttentionStatus
-                            onLabelWidth: w => list.maxLabel = Math.max(list.maxLabel, w)
-                            onClicked: mouse => mouse.button === Qt.RightButton ? entryIcon.contextMenu() : entryIcon.activate()
-                            TrayItemIcon {
-                                id: entryIcon
-                                parent: entry.iconSlot
-                                anchors.fill: parent
-                                model: entry.model
-                                index: entry.index
-                                tray: tray
-                                interactive: false
-                                anchorSelf: false
-                                onAboutToActivate: tray.popupAnchor = moreTile
-                                // deferred: closing the list destroys this delegate
-                                onActivated: opensPopup => { if (!opensPopup) Qt.callLater(() => listPopup.visible = false); }
-                            }
+                    EntryRow {
+                        id: entry
+                        // from the enclosing Loader (repeater delegate)
+                        readonly property var model: parent?.model ?? null
+                        readonly property int index: parent?.index ?? -1
+                        text: model?.displayText ?? ""
+                        info: entryIcon.title !== text ? entryIcon.title : entryIcon.subTitle
+                        sunken: entryIcon.expanded
+                        // effectiveStatus folds NeedsAttention into Active
+                        attention: model?.status === PlasmaCore.Types.NeedsAttentionStatus
+                        acceptedButtons: Qt.LeftButton | Qt.RightButton
+                        onClicked: mouse => mouse.button === Qt.RightButton ? entryIcon.contextMenu() : entryIcon.activate()
+                        TrayItemIcon {
+                            id: entryIcon
+                            parent: entry.iconSlot
+                            anchors.fill: parent
+                            model: entry.model
+                            index: entry.index
+                            tray: tray
+                            interactive: false
+                            anchorSelf: false
+                            onAboutToActivate: tray.popupAnchor = moreTile
+                            // deferred: closing the list destroys this delegate
+                            onActivated: opensPopup => { if (!opensPopup) Qt.callLater(() => listPopup.visible = false); }
                         }
+                    }
                 }
                 Repeater {
                     model: listPopup.visible ? trayActive : null
@@ -394,10 +331,9 @@ PlasmoidItem {
                         sourceComponent: listEntry
                     }
                 }
-                ListRow {
+                EntryRow {
                     iconSource: "configure"
                     text: i18n("Configure System Tray…")
-                    onLabelWidth: w => list.maxLabel = Math.max(list.maxLabel, w)
                     onClicked: {
                         listPopup.visible = false;
                         tray.configureTray();

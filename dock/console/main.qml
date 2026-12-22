@@ -295,6 +295,7 @@ PlasmoidItem {
                             height: desk.height
                             verticalAlignment: Text.AlignVCenter
                             elide: Text.ElideRight
+                            textFormat: Text.PlainText
                             text: desktopInfo.desktopNames[desk.index] ?? ""
                             color: index === 0 ? desk.motif.bottom : "#ffffff"
                             Accessible.ignored: index === 0
@@ -325,17 +326,12 @@ PlasmoidItem {
                     }
                 }
             }
-            // the mouse wheel switches desktops, one per notch (120); touchpads send many small steps
+            // the mouse wheel switches desktops, one per notch
+            WheelNotch { id: notch }
             WheelHandler {
-                property int acc: 0
                 onWheel: event => {
-                    const d = event.angleDelta.y || event.angleDelta.x;
-                    if (d === 0) return;
-                    if ((d > 0) !== (acc > 0)) acc = 0;
-                    acc += d;
-                    const steps = Math.trunc(acc / 120);
+                    const steps = notch.steps(event.angleDelta, null);
                     if (steps === 0) return;
-                    acc -= steps * 120;
                     const ids = desktopInfo.desktopIds;
                     if (ids.length === 0) return;
                     const cur = ids.indexOf(desktopInfo.currentDesktop);

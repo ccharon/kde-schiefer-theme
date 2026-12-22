@@ -103,6 +103,7 @@ Item {
         active: task.showTooltip && !dragHandler.active
         mainText: task.model.display ?? ""
         subText: task.model.AppName && task.model.AppName !== task.model.display ? task.model.AppName : ""
+        textFormat: Text.PlainText
         icon: task.model.decoration
         location: Plasmoid.location
     }

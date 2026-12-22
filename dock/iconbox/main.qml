@@ -231,19 +231,9 @@ PlasmoidItem {
             && !model.data(index, TaskManager.AbstractTasksModel.AppName);
     }
 
-    // wheel on a group: one window per notch (120); touchpads send many small steps.
-    // A rest is kept only for the same group, so it never moves another one.
-    property int wheelAcc: 0
-    property var wheelTarget: null
-    function wheelSteps(delta, target) {
-        if (delta === 0) return 0;
-        if (target !== wheelTarget) { wheelTarget = target; wheelAcc = 0; }
-        if ((delta > 0) !== (wheelAcc > 0)) wheelAcc = 0;
-        wheelAcc += delta;
-        const steps = Math.trunc(wheelAcc / 120);
-        wheelAcc -= steps * 120;
-        return steps;
-    }
+    // wheel on a group: one window per notch
+    WheelNotch { id: notch }
+    readonly property alias wheelNotch: notch
 
     // ---------- Shared window menu ----------
     // persistent, so an action hits the same window after rows moved; null once it is gone
