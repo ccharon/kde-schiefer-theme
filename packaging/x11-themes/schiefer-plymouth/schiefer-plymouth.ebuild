@@ -3,8 +3,8 @@
 EAPI=8
 
 DESCRIPTION="Schiefer boot screen: Plymouth theme in the style of a workstation console"
-SRC_URI="https://github.com/ccharon/kde-schiefer-theme/releases/download/v${PV}/schiefer-${PV}.tar.xz"
 HOMEPAGE="https://github.com/ccharon/kde-schiefer-theme"
+SRC_URI="https://github.com/ccharon/kde-schiefer-theme/releases/download/v${PV}/schiefer-${PV}.tar.xz"
 S="${WORKDIR}/schiefer-${PV}/plymouth"
 
 LICENSE="GPL-2+ OFL-1.1"
@@ -37,13 +37,16 @@ src_install() {
 }
 
 pkg_postinst() {
-	# the script with the machine details and the images of the system palette; dracut rewrites
-	# both for every initramfs
-	"${EROOT}"/usr/libexec/schiefer/schiefer-plymouth-info \
-		--template "${EROOT}"/usr/share/plymouth/themes/schiefer/schiefer.script.in \
-		--palettes "${EROOT}"/usr/share/schiefer/plymouth \
-		--out "${EROOT}"/var/lib/schiefer/plymouth/schiefer.script \
-		|| ewarn "could not write ${EROOT}/var/lib/schiefer/plymouth/schiefer.script"
+	# The script with the machine details and the images of the system palette; dracut rewrites both for
+	# every initramfs. Not for another root: the details and the palette would be those of the build host.
+	if [[ -z ${ROOT} ]]; then
+		"${EROOT}"/usr/libexec/schiefer/schiefer-plymouth-info \
+			--template "${EROOT}"/usr/share/plymouth/themes/schiefer/schiefer.script.in \
+			--palettes "${EROOT}"/usr/share/schiefer/plymouth \
+			--palette-file "${EROOT}"/etc/schiefer/palette \
+			--out "${EROOT}"/var/lib/schiefer/plymouth/schiefer.script \
+			|| ewarn "could not write ${EROOT}/var/lib/schiefer/plymouth/schiefer.script"
+	fi
 
 	elog "Activate the boot screen (rebuilds the initramfs of the running kernel with dracut):"
 	elog "  plymouth-set-default-theme -R schiefer"

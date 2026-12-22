@@ -3,11 +3,11 @@
 EAPI=8
 
 PYTHON_COMPAT=( python3_{11..14} )
-inherit multiprocessing python-any-r1
+inherit multiprocessing optfeature python-any-r1
 
-DESCRIPTION="Schiefer: color schemes, Plasma style, GTK theme, cursors, window switcher, wallpaper, Konsole colors, mc skin, kmscon palettes and Firefox/Thunderbird CSS in Motif/CDE style"
-SRC_URI="https://github.com/ccharon/kde-schiefer-theme/releases/download/v${PV}/schiefer-${PV}.tar.xz"
+DESCRIPTION="Schiefer color schemes, Plasma and GTK themes, cursors, wallpaper and more"
 HOMEPAGE="https://github.com/ccharon/kde-schiefer-theme"
+SRC_URI="https://github.com/ccharon/kde-schiefer-theme/releases/download/v${PV}/schiefer-${PV}.tar.xz"
 S="${WORKDIR}/schiefer-${PV}"
 
 LICENSE="GPL-2+ LGPL-2.1+"
@@ -93,4 +93,5 @@ pkg_postinst() {
 	elog "Firefox and Thunderbird: System Settings > Colors & Themes > Schiefer > Colors"
 	elog "Pixel-exact image wallpaper for any resolution: schiefer-wallpaper [pattern]"
 	elog "(pattern per virtual desktop: package x11-themes/schiefer-backdrop)"
+	optfeature "schiefer-wallpaper" "dev-python/pillow dev-qt/qttools:6[qdbus] kde-plasma/libkscreen"
 }

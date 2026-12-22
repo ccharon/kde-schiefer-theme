@@ -5,8 +5,8 @@ EAPI=8
 inherit cmake
 
 DESCRIPTION="Schiefer dock: Plasma widgets in the style of the CDE front panel"
-SRC_URI="https://github.com/ccharon/kde-schiefer-theme/releases/download/v${PV}/schiefer-${PV}.tar.xz"
 HOMEPAGE="https://github.com/ccharon/kde-schiefer-theme"
+SRC_URI="https://github.com/ccharon/kde-schiefer-theme/releases/download/v${PV}/schiefer-${PV}.tar.xz"
 S="${WORKDIR}/schiefer-${PV}/dock"
 
 LICENSE="GPL-2+ LGPL-2+ LGPL-2.1+ || ( GPL-2 GPL-3 )"

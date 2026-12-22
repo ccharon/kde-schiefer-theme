@@ -4,9 +4,9 @@ EAPI=8
 
 inherit cmake
 
-DESCRIPTION="Schiefer Patterns: Plasma wallpaper with a pattern and color per virtual desktop (CDE)"
-SRC_URI="https://github.com/ccharon/kde-schiefer-theme/releases/download/v${PV}/schiefer-${PV}.tar.xz"
+DESCRIPTION="Schiefer wallpaper plugin: a pattern and color per virtual desktop (CDE)"
 HOMEPAGE="https://github.com/ccharon/kde-schiefer-theme"
+SRC_URI="https://github.com/ccharon/kde-schiefer-theme/releases/download/v${PV}/schiefer-${PV}.tar.xz"
 S="${WORKDIR}/schiefer-${PV}/wallpaper/plugin"
 
 LICENSE="GPL-2+"

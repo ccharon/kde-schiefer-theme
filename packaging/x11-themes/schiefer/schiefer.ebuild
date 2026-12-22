@@ -4,17 +4,17 @@ EAPI=8
 
 inherit cmake
 
-DESCRIPTION="Schiefer: global theme (splash, logout), lock screen, SDDM login, settings module, meta package"
-SRC_URI="https://github.com/ccharon/kde-schiefer-theme/releases/download/v${PV}/schiefer-${PV}.tar.xz"
+DESCRIPTION="Schiefer global theme, lock screen, SDDM login and settings module"
 HOMEPAGE="https://github.com/ccharon/kde-schiefer-theme"
+SRC_URI="https://github.com/ccharon/kde-schiefer-theme/releases/download/v${PV}/schiefer-${PV}.tar.xz"
 S="${WORKDIR}/schiefer-${PV}"
 CMAKE_USE_DIR="${S}/settings"
 
 LICENSE="GPL-2+ LGPL-2+ LGPL-2.1+"
 SLOT="0"
 KEYWORDS="amd64 arm64"
-RESTRICT="test"
 IUSE="+backdrop +dock +kde +plymouth +themes"
+RESTRICT="test"
 
 DEPEND="
 	dev-qt/qtbase:6=[dbus,gui]

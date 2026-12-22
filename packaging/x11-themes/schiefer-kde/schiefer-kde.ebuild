@@ -4,9 +4,9 @@ EAPI=8
 
 inherit cmake
 
-DESCRIPTION="Schiefer: window decoration and Qt widget style in Motif/CDE style (fork of Breeze)"
-SRC_URI="https://github.com/ccharon/kde-schiefer-theme/releases/download/v${PV}/schiefer-${PV}.tar.xz"
+DESCRIPTION="Schiefer window decoration and Qt widget style (Motif/CDE, fork of Breeze)"
 HOMEPAGE="https://github.com/ccharon/kde-schiefer-theme"
+SRC_URI="https://github.com/ccharon/kde-schiefer-theme/releases/download/v${PV}/schiefer-${PV}.tar.xz"
 S="${WORKDIR}/schiefer-${PV}"
 
 LICENSE="GPL-2+ LGPL-2.1+ MIT || ( GPL-2 GPL-3 )"

@@ -4,18 +4,19 @@
 # Also copies the images of the system palette (/etc/schiefer/palette, set by
 # the Login page of the Schiefer settings module) into the image directory, images/ next to the script.
 #   schiefer-plymouth-info [--kernel VERSION] [--template FILE] [--out FILE] [--screen-mm MM]
-#                          [--palette NAME] [--palettes DIR]
+#                          [--palette NAME] [--palettes DIR] [--palette-file FILE]
 # --screen-mm: screen height in mm for the UI scale (default: from the EDID, 0 = by pixel height)
 # Called by the dracut module 90schiefer-plymouth for every initramfs build.
 set -u
 TEMPLATE=/usr/share/plymouth/themes/schiefer/schiefer.script.in
 OUT=/var/lib/schiefer/plymouth/schiefer.script
 PALETTES=/usr/share/schiefer/plymouth
+PALETTE_FILE=/etc/schiefer/palette
 KERNEL="$(uname -r)"
 SCREEN_MM=""
 PALETTE=""
 usage() {
-    echo "usage: $0 [--kernel VERSION] [--template FILE] [--out FILE] [--screen-mm MM] [--palette NAME] [--palettes DIR]" >&2
+    echo "usage: $0 [--kernel VERSION] [--template FILE] [--out FILE] [--screen-mm MM] [--palette NAME] [--palettes DIR] [--palette-file FILE]" >&2
     exit 2
 }
 while [ $# -gt 0 ]; do
@@ -27,11 +28,12 @@ while [ $# -gt 0 ]; do
         --screen-mm) SCREEN_MM="$2"; shift 2 ;;
         --palette) PALETTE="$2"; shift 2 ;;
         --palettes) PALETTES="$2"; shift 2 ;;
+        --palette-file) PALETTE_FILE="$2"; shift 2 ;;
         *) usage ;;
     esac
 done
 
-[ -n "$PALETTE" ] || PALETTE="$(sed -n '/^[[:space:]]*[^#[:space:]]/{s/[[:space:]]//g;p;q}' /etc/schiefer/palette 2>/dev/null)"
+[ -n "$PALETTE" ] || PALETTE="$(sed -n '/^[[:space:]]*[^#[:space:]]/{s/[[:space:]]//g;p;q}' "$PALETTE_FILE" 2>/dev/null)"
 PALETTE="$(printf %s "${PALETTE:-schiefer}" | tr 'A-Z' 'a-z')"
 case "$PALETTE" in */*|.*) PALETTE=schiefer ;; esac
 if [ ! -r "$PALETTES/$PALETTE/palette.script" ]; then

@@ -25,6 +25,7 @@ install() {
     if ! "${dracutsysrootdir-}$SCHIEFER_INFO" --kernel "${kernel:-$(uname -r)}" \
         --template "${dracutsysrootdir-}/usr/share/plymouth/themes/schiefer/schiefer.script.in" \
         --palettes "${dracutsysrootdir-}/usr/share/schiefer/plymouth" \
+        --palette-file "${dracutsysrootdir-}/etc/schiefer/palette" \
         --out "${dracutsysrootdir-}$SCHIEFER_SCRIPT"; then
         dwarn "schiefer-plymouth: could not write $SCHIEFER_SCRIPT"
         failed=1
