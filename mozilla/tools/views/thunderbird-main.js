@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
 // folder list, message list and a message
 w.maximize();
 //---

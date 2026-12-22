@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-or-later
 # Renders the test gallery offscreen with the Schiefer style and color scheme.
 #   ./render.sh out.png [style] [gallery arguments ...]   (style: Schiefer (default) or Breeze for comparison)
 #   SCHIEFERRC=file ./render.sh ...  -> use this schieferrc (to test options); defaults apply otherwise

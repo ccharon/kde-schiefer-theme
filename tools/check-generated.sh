@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-or-later
 # Exits 1 if a committed generated file differs from what its generator writes now.
 # Order as in the dependency chain: palettes -> colors -> tables, konsole, plymouth; patterns -> index tiles -> SDDM twill; GTK scroll bar arrows.
 set -uo pipefail

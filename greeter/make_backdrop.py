@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
 """Twill tile in a desktop color, colored exactly like the backdrop plugin does it
 (index tile + ramp from common/schiefercolors.py).
    python3 greeter/make_backdrop.py '#8fa3bf' out.png [pattern]

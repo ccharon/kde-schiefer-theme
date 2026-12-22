@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
 """Tileable retro wallpaper patterns (original designs in a CDE-like mood).
    python3 make_patterns.py            -> tiles/*.png + comparison.png
-   python3 make_patterns.py --check    exit 1 if these files are out of date
+   python3 make_patterns.py --check    exit 1 if the tiles are out of date
 """
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
@@ -141,6 +142,6 @@ if __name__ == "__main__":
         with generated.tempdir() as tmp:
             with contextlib.redirect_stdout(io.StringIO()):
                 main(os.path.join(tmp, "tiles"), os.path.join(tmp, "comparison.png"))
-            sys.exit(max(generated.compare(os.path.join(tmp, "tiles"), OUT, exact=True),
-                         generated.compare(tmp, HERE)))
+            # not the sheet: its captions depend on the installed font
+            sys.exit(generated.compare(os.path.join(tmp, "tiles"), OUT, exact=True))
     main(OUT, os.path.join(HERE, "comparison.png"))

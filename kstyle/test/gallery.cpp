@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
 // Test gallery for Schiefer: shows typical controls.
 //   retrogallery                       -> show the window
 //   retrogallery --grab out.png        -> render offscreen to PNG (including an open menu)

@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-or-later
 # Creates an *unmodified*, only renamed fork of the widget style from a Breeze source
 # tarball (namespace Schiefer, plugin key Schiefer, config schieferrc).
 #   tools/import-upstream.sh /var/cache/distfiles/breeze-6.7.6.tar.xz /target/directory

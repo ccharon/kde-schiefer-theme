@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-or-later
 # Offscreen image of the SDDM theme (no window): greeter/test-sddm.sh out.png [WIDTH HEIGHT]
 #   SCHIEFER_TEST_STAGE=empty|user|pass|busy  SCHIEFER_TEST_MENU=1  SCHIEFER_TEST_MSG=1  SCHIEFER_TEST_HOST=name
 set -euo pipefail

@@ -28,13 +28,17 @@ def files(base):
     return out
 
 
-def compare(new, old, exact=False):
+def compare(new, old, exact=False, same=None):
     """Compares the files generated into new with those in old. exact: old must hold no other files
-    (a directory the generator owns as a whole). Prints what is out of date; returns the exit code."""
+    (a directory the generator owns as a whole). same(new file, old file) replaces the comparison byte by
+    byte. Prints what is out of date; returns the exit code."""
+    if same is None:
+        def same(a, b):
+            return filecmp.cmp(a, b, shallow=False)
     names = files(new) | (files(old) if exact else set())
     stale = [os.path.join(old, n) for n in sorted(names)
              if not (os.path.isfile(os.path.join(new, n)) and os.path.isfile(os.path.join(old, n))
-                     and filecmp.cmp(os.path.join(new, n), os.path.join(old, n), shallow=False))]
+                     and same(os.path.join(new, n), os.path.join(old, n)))]
     for path in stale:
         print("out of date:", os.path.relpath(path, ROOT))
     if stale:

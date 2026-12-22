@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-or-later
 # Puts Schiefer into a local overlay (default: /var/db/repos/local, otherwise REPO=/path).
 #
 #   In the project:    tools/install-overlay.sh       packs dist/ first (make-dist.sh), then installs

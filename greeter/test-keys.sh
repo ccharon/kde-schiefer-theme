@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-or-later
 # Keyboard tests of the lock screen and the SDDM theme (greeter/test/) offscreen, with mock objects.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"

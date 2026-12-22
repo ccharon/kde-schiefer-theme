@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
 // Schiefer patterns: tile the index tile device-exact and color it.
 // Each device pixel p reads the tile point floor(p / pixelScale) mod tileSize (texel center,
 // no filtering) and takes the color of that palette level: no intermediate tones, no blur.

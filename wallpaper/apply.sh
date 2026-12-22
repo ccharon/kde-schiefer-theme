@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-or-later
 # Sets a Schiefer pattern as the wallpaper on all screens.
 #   schiefer-wallpaper [pattern]    (default: koeper; choices: the file names in tiles/)
 #

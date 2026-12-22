@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later */
 /* Schiefer: radio buttons as a diamond (Motif 1.2 / CDE). Disabled by leaving out its import in gtk.css.
  *
  * Sunken diamond, filled with the select color when checked. CSS cannot draw a diamond (no clip-path, no

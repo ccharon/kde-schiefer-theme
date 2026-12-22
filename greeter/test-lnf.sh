@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-or-later
 # Captures the splash screen or the logout dialog in isolation (own KWin session):
 #   greeter/test-lnf.sh splash out.png        ksplashqml --test (stages advance by themselves in test mode)
 #   greeter/test-lnf.sh logout out.png        ksmserver-logout-greeter --windowed

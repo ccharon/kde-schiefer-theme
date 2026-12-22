@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-or-later
 # Builds what the tests need outside the source tree and runs all of them. Needs no session and changes no settings.
 #   tools/run-tests.sh [BUILD_DIR]      (default: a temporary directory; a kept one makes the next run faster)
 # Exit code 1 if a test failed; the log of a failed test is printed.

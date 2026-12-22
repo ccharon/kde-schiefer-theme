@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
 // svgbounds <file.svg[z]> <element-id>...: prints element sizes as Plasma sees them
 #include <QGuiApplication>
 #include <QSvgRenderer>

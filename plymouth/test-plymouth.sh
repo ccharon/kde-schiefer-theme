@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-or-later
 # Captures the boot screen in isolation: Plymouth with its x11 renderer in its own KWin session,
 # as namespace root (bwrap) with a private /dev, /run and network, so neither the real Plymouth,
 # the graphics card nor the consoles are touched.

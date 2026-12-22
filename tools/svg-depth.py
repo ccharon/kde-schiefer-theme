@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
 """Find SVGs that Qt 6.11's renderer rejects as too deeply nested (limit 32, <use> resolved).
 Usage: tools/svg-depth.py DIR_OR_FILE...   prints "depth file" for every file over the limit.
 Exits 1 if a file is over the limit, unreadable, or a path does not exist."""

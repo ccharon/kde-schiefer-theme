@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-or-later
 # Isolated screenshot of all Schiefer parts (decoration + Qt style + color scheme) with real applications.
 # Runs in a separate KWin session with its own D-Bus; the real session stays untouched.
 #   tools/screenshot.sh out.png [application ...]   (default: dolphin kwrite)

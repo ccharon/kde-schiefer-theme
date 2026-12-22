@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
 """Schiefer mouse cursors: modern vector version of the classic X11 core cursors.
 
 The shapes follow the glyphs of the X cursor font (left_ptr with a narrow tail, pocket watch,

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
 """Boot screen (Plymouth script theme) in the style of a workstation PROM console.
 
    python3 plymouth/make_plymouth.py      -> plymouth/schiefer/ (schiefer.script.in, schiefer.plymouth)
@@ -16,12 +17,14 @@ Every palette in colors/ gets its own image set with the roles of the login scre
 (/etc/schiefer/palette) into the image directory of the theme.
 """
 import contextlib
+import filecmp
 import io
 import os
+import re
 import shutil
 import sys
 import subprocess
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -181,6 +184,57 @@ def main():
                 "ScriptFile=/var/lib/schiefer/plymouth/schiefer.script\n")
 
 
+GLYPHS = re.compile(r'^(MakeFont\("[^"]+", \d+), .*$', re.M)      # font name and height, then positions and widths
+
+
+def read(path):
+    with open(path, encoding="utf-8") as f:
+        return f.read()
+
+
+def broken_glyphs(script):
+    """Committed glyph images that are empty or do not have the size of their table in the script."""
+    out = []
+    for m in re.finditer(r'^MakeFont\("([^"]+)", (\d+), \[([\d, ]+)\], \[([\d, ]+)\]', script, re.M):
+        size = int(m[3].split(",")[-1]) + int(m[4].split(",")[-1]), int(m[2])
+        for short in sorted(os.listdir(PALETTES)):
+            path = os.path.join(PALETTES, short, m[1] + ".png")
+            if os.path.exists(path):
+                with Image.open(path) as img:
+                    if img.size != size or not img.convert("RGBA").getchannel("A").getbbox():
+                        out.append(path)
+    return out
+
+
+def check(new_theme, new_palettes):
+    """Compares with the committed files. Another version of Noto gives other glyph widths; the glyph
+    images and tables cannot be compared then, only with each other. The renderer may round colors differently by one."""
+    script = "schiefer.script.in"
+    new, old = read(os.path.join(new_theme, script)), read(os.path.join(THEME, script))
+    other_font = new != old and GLYPHS.sub(r"\1", new) == GLYPHS.sub(r"\1", old)
+    if other_font:
+        print("plymouth: glyphs not compared, the committed ones come from another version of the Noto fonts")
+
+    def same(a, b):
+        name = os.path.basename(a)
+        if other_font and (name == script or name.startswith(("mono-", "host-"))):
+            return True
+        if filecmp.cmp(a, b, shallow=False):
+            return True
+        if not name.endswith(".png"):
+            return False
+        with Image.open(a) as x, Image.open(b) as y:
+            return x.size == y.size and all(hi <= 1 for _, hi in ImageChops.difference(
+                x.convert("RGBA"), y.convert("RGBA")).getextrema())
+
+    broken = broken_glyphs(old) if other_font else []
+    for path in broken:
+        print("does not match its glyph table:", os.path.relpath(path, ROOT))
+    return max(1 if broken else 0,
+               generated.compare(new_theme, THEME, exact=True, same=same),
+               generated.compare(new_palettes, PALETTES, exact=True, same=same))
+
+
 if __name__ == "__main__":
     if generated.wants_check():
         with generated.tempdir() as tmp:
@@ -189,6 +243,7 @@ if __name__ == "__main__":
             os.makedirs(PALETTES)
             with contextlib.redirect_stdout(io.StringIO()):
                 main()
-            sys.exit(max(generated.compare(THEME, committed[0], exact=True),
-                         generated.compare(PALETTES, committed[1], exact=True)))
+            made = THEME, PALETTES
+            THEME, PALETTES = committed
+            sys.exit(check(*made))
     main()

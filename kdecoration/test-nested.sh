@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-or-later
 # Starts a nested KWin window with the Schiefer decoration.
 # Installs nothing; your configuration stays untouched (separate test config directory).
 #   ./test-nested.sh            -> opens KWrite and Konsole in the test window

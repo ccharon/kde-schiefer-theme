@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
 """Generates the index tiles of the backdrop plugin from ../tiles/*.png.
 
 The patterns from make_patterns.py only use levels of the RAMP palette (six tones of

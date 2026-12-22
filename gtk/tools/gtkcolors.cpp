@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 // gtkcolors: prints the colors.css that kde-gtk-config would generate from kdeglobals in $XDG_CONFIG_HOME.
 // colors() is copied unchanged from kde-gtk-config 6.7.6 (configvalueprovider.cpp)
 // (GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL).

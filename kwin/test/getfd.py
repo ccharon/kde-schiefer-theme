@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
 import gi, sys, subprocess
 gi.require_version("Gio","2.0")
 from gi.repository import Gio, GLib

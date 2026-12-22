@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
 """GTK4 test gallery for Schiefer (header bar like GNOME applications).
 
     --popover  open the header bar menu

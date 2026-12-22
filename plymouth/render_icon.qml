@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
 // Renders the emblem (greeter/kit/Emblem.qml) or a dialog pictogram (greeter/kit/Pictogram.qml) as PNG
 // for the boot screen. The lock gets a tile like the emblem, the warning sign stands free.
 // qml6 -platform offscreen plymouth/render_icon.qml -- <out.png> <size> <emblem|lock|warning> [<dialog color> <active color>]

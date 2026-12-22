@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-or-later
 # Writes the Schiefer boot screen script with the details of this machine (host name, system,
 # kernel, machine, CPU, memory, boot device). Plymouth cannot read them itself at boot time.
 # Also copies the images of the system palette (/etc/schiefer/palette, set by

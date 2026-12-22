@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later */
 /* Schiefer for GTK4: Breeze GTK (spacing, sizes, behavior) plus Motif drawing from retro.css
  * plus optional parts (opt-*.css; list and descriptions: ../options.txt).
  * Order: Breeze, retro.css, then the options. Disabling an option means leaving out its @import line

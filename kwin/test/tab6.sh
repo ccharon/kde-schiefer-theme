@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-or-later
 # Shows and captures the window switcher in the test session (as BR_SHELL_CMD of tools/screenshot.sh):
 #   B=<directory for eikey and images> BR_DATA_DIRS=<directory with kwin/tabbox/schiefer> \
 #   BR_SHELL_CMD="bash kwin/test/tab6.sh" tools/screenshot.sh out.png dolphin kwrite

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
 // eiclick FD X Y BUTTON(evdev: 272 left, 273 right, 274 middle) HOLD_SECONDS
 #include <libei.h>
 #include <stdio.h>

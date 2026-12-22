@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
 // compose window (needs the POP identity of shot-wayland.sh)
 w.maximize();
 //---

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
 """GTK3 test gallery for Schiefer. Window with a header bar (CSD) like Firefox/Thunderbird.
 
     --popover  open the header bar menu

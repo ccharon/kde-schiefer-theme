@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-or-later
 # dracut module: writes the Schiefer boot screen script with the details of this machine and
 # the kernel being built (Plymouth reads it from ScriptFile in schiefer.plymouth) and the images of
 # the system palette (ImageDir), and copies both into the initramfs. Active only while "schiefer"

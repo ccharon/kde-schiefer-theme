@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
 // eikey FD HOLD_SECONDS TABS: hold Alt, press Tab TABS times, hold HOLD_SECONDS, then release
 #include <libei.h>
 #include <stdio.h>

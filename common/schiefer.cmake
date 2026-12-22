@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
 # Settings shared by every C++ part; include before project().
 file(STRINGS ${CMAKE_CURRENT_LIST_DIR}/../VERSION SCHIEFER_VERSION LIMIT_COUNT 1)
 set(CMAKE_CXX_STANDARD 20)

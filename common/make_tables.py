@@ -130,7 +130,7 @@ def twill_js():
     if len(tokens) != 4 + w * h or any(t not in "012345" or len(t) != 1 for t in tokens[4:]):
         sys.exit(f"koeper.pgm: needs {w * h} levels 0-5 after the header")
     levels = "".join(tokens[4:])
-    return (f"// {BEGIN} from common/schiefercolors.py and koeper.pgm\n"
+    return (f"// SPDX-License-Identifier: GPL-2.0-or-later\n// {BEGIN} from common/schiefercolors.py and koeper.pgm\n"
             "// Ramp level (0-5) per pixel of the twill, row by row, and the backdrop ramp.\n"
             ".pragma library\n"
             f"var width = {w};\n"

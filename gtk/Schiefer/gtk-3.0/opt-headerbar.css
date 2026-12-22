@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later */
 /* Schiefer: Motif header bar for windows with client-side decorations. Disabled by leaving out its
  * import in gtk.css; the Breeze-like header bar from retro.css then applies.
  *

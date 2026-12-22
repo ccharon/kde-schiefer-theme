@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
 """Konsole color schemes and profiles "Schiefer" and "Schiefer Broica", a matching Midnight Commander skin,
 and kmscon palettes for the text console in the colors of the boot screen.
 

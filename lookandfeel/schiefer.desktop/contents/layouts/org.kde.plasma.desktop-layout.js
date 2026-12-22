@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
 // Desktop layout of the Schiefer global theme (applied with "Desktop and window layout").
 // Same defaults as the Schiefer settings module: front panel, pattern backdrop, desktop menu on the
 // right button, window list on the middle button.

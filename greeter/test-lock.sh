@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-or-later
 # Captures the lock screen in isolation (own KWin session, kscreenlocker_greet --testing):
 #   greeter/test-lock.sh out.png [dialog]     "dialog" shows the password panel right away
 # Builds the shell copy with settings/build/bin/schiefer-lockscreen-refresh in a test directory; the real

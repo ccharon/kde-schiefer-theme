@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
 // web form controls (forms.css), bookmarks tool bar, find bar
 d.documentElement.removeAttribute("remotecontrol"); w.maximize();
 w.setToolbarVisibility(d.getElementById("PersonalToolbar"), true);

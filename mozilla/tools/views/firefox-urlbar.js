@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
 // address field results with history rows; the third row under the pointer
 d.documentElement.removeAttribute("remotecontrol"); w.maximize();
 const {PlacesUtils} = ChromeUtils.importESModule("resource://gre/modules/PlacesUtils.sys.mjs");

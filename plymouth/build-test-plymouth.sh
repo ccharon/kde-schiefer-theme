@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-or-later
 # Builds Plymouth 22 for test-plymouth.sh into a user directory (nothing is installed system-wide):
 # with tracing, and with an x11 renderer that redraws right away (under Xwayland no X event wakes
 # its event loop, so the window would keep showing the first frame).
